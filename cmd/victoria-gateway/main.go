@@ -144,6 +144,7 @@ func runServe(args []string) {
 		os.Exit(1)
 	}
 	summarizer := buildSummarizer(cfg.Summarizer)
+	summarizer.SetLanguage(cfg.SummaryLanguage)
 	counters := &metrics.Counters{}
 	counters.SetBuildInfo(version, commit)
 	summarizer.SetObserver(counters)

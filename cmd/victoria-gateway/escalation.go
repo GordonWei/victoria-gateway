@@ -43,7 +43,7 @@ func (h *handler) tryEscalationSteps(steps []escalationStep, alert aiops.Alert, 
 	var failures []string
 	for i, step := range steps {
 		start := time.Now()
-		result, err := aiops.SummarizeWithLLM(step.llm, alert, logs, ragContext)
+		result, err := aiops.SummarizeWithLLMInLanguage(step.llm, h.summarizer.Language(), alert, logs, ragContext)
 		h.metrics.ObserveCloudLLMDuration(step.display, time.Since(start))
 		if err == nil {
 			if step.name != "" {

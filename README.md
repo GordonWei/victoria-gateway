@@ -237,6 +237,8 @@ summarizer:
   # breaker_failures: 2       # optional; circuit breaker, 0 = off
   # breaker_cooldown_sec: 120 # optional; see "Health checks and the circuit breaker"
 
+# summary_language: "en"  # optional; "zh-TW" (default) or "en", see "Summary language"
+
 telegram:
   bot_token: ""   # leave empty to disable the push
   chat_id: 0
@@ -247,6 +249,29 @@ on startup if either is missing (unless `log_source.type` switches away
 from Loki, see below). Everything else has a default or is optional. See
 `deploy/config.docker.yaml` for the same shape with container-specific
 comments (including the optional sections below).
+
+### Summary language
+
+The AI summary is written in Traditional Chinese by default. Set
+`summary_language: "en"` to get it in English instead:
+
+```yaml
+summary_language: "en"   # "zh-TW" (default) or "en"
+```
+
+It applies to the local summarizer and to cloud escalations alike, so
+an escalated alert comes back in the same language as a local one. The
+switch replaces the whole prompt — system prompt, field labels and the
+data-block markers — not just an "answer in English" line, because small
+local models follow the language the prompt is written in much more
+reliably than an instruction to switch. Any other value fails config
+validation at startup (`doctor` reports it too) rather than quietly
+falling back.
+
+What it doesn't change: the alert, log and past-incident text is sent as
+is (a RAG entry written in Chinese stays Chinese), and the fixed text
+around the summary — Telegram message headings and buttons, tracker
+issue boilerplate, the web UI — is still Chinese.
 
 ### Environment variable overrides
 
@@ -2278,6 +2303,14 @@ directory's README for why), a direct translation of the same
 Either path uses the same binary, the same `config.yaml`, and every
 feature above works identically regardless of which one runs it — pick
 whichever matches where you already run things.
+
+## Unreleased
+
+- `summary_language` (`zh-TW` default, or `en`) picks the language of the
+  AI summary, for the local summarizer and cloud escalations alike. It
+  swaps the whole prompt, not just one line; leaving it unset keeps the
+  existing zh-TW prompt byte for byte. Unsupported values fail config
+  validation. See "Summary language".
 
 ## v1.15.0
 

@@ -303,6 +303,10 @@ summarizer:
 #   #   # X-Hub-Signature-256 header instead.
 #   #   # webhook_secret: "REPLACE-a-real-secret"
 
+# Optional. Language of the AI summary: "zh-TW" (default) or "en". Applies to
+# cloud escalations too. Anything else fails validation at startup.
+# summary_language: "en"
+
 telegram:
   # Push each alert's LLM summary to this chat. Leave bot_token empty to
   # disable — the summary is still computed either way, it just won't be

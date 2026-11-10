@@ -43,7 +43,13 @@ type Config struct {
 	// Loki-specific, just historically homed on that block.
 	LogSource  *LogSourceConfig `yaml:"log_source"`
 	Summarizer LLMConfig        `yaml:"summarizer"`
-	Cloud      *CloudConfig     `yaml:"cloud"` // optional: cloud model for escalated alerts
+	// SummaryLanguage is the language the AI summary is written in, for
+	// the local summarizer and cloud escalations alike: "zh-TW" (the
+	// default when empty) or "en". It switches the whole prompt, not just
+	// one "answer in X" line — small local models follow the prompt's own
+	// language far more reliably than an instruction to switch.
+	SummaryLanguage string       `yaml:"summary_language"`
+	Cloud           *CloudConfig `yaml:"cloud"` // optional: cloud model for escalated alerts
 	// CloudFallbacks are tried in order when the legacy cloud block's own
 	// escalation call fails (connection error, timeout, non-2xx). Legacy
 	// mode only — with hybrid_routes, list several targets in a route's
@@ -773,6 +779,9 @@ func (c *Config) Validate() error {
 	if c.Summarizer.Endpoint == "" {
 		return fmt.Errorf("summarizer.endpoint is not set in config.yaml")
 	}
+	if err := validateSummaryLanguage(c.SummaryLanguage); err != nil {
+		return err
+	}
 	if c.Summarizer.TimeoutSec < 0 {
 		return fmt.Errorf("summarizer.timeout_sec must be >= 0 (0 means the 60s default)")
 	}
@@ -1463,4 +1472,23 @@ func SameListenAddr(a, b string) bool {
 	}
 	wild := func(h string) bool { return h == "" || h == "0.0.0.0" || h == "::" }
 	return ah == bh || wild(ah) || wild(bh)
+}
+
+// summaryLanguages mirrors aiops.SupportedLanguages (pkg/config doesn't
+// import pkg/aiops); TestSummaryLanguagesMatchAiops keeps them in step.
+var summaryLanguages = []string{"zh-TW", "en"}
+
+// validateSummaryLanguage rejects any summary_language other than ""
+// and the supported values. A typo ("zh_TW", "english") fails at startup
+// rather than silently summarizing in the default language.
+func validateSummaryLanguage(lang string) error {
+	if lang == "" {
+		return nil
+	}
+	for _, l := range summaryLanguages {
+		if lang == l {
+			return nil
+		}
+	}
+	return fmt.Errorf("summary_language %q is not supported (use one of %s, or leave it empty for zh-TW)", lang, strings.Join(summaryLanguages, ", "))
 }
