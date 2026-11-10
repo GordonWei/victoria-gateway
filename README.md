@@ -473,11 +473,11 @@ They are set at build time:
 
 ```bash
 docker build \
-  --build-arg VERSION=v1.15.0 \
+  --build-arg VERSION=v1.16.0 \
   --build-arg COMMIT=$(git rev-parse --short HEAD) \
-  -t victoria-gateway:v1.15.0 .
+  -t victoria-gateway:v1.16.0 .
 # or, without Docker:
-go build -ldflags "-X main.version=v1.15.0 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
+go build -ldflags "-X main.version=v1.16.0 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
 ```
 
 Without the build args the image reports `version="docker"`,
@@ -2304,7 +2304,9 @@ Either path uses the same binary, the same `config.yaml`, and every
 feature above works identically regardless of which one runs it — pick
 whichever matches where you already run things.
 
-## Unreleased
+## v1.16.0
+
+Released 2026-11-10. One config option; nothing changes unless you set it.
 
 - `summary_language` (`zh-TW` default, or `en`) picks the language of the
   AI summary, for the local summarizer and cloud escalations alike. It
