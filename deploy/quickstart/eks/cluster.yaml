@@ -1,0 +1,51 @@
+# eksctl cluster for the EKS quickstart — see this directory's README.md.
+#
+# Kept deliberately small and cheap for a few hours of trying things out:
+# - no NAT gateway: nodes sit in public subnets with a public IP, so
+#   nothing bills per hour just for egress (a NAT gateway would be the
+#   biggest line item here otherwise)
+# - two Graviton nodes, no GPU: the local model is a 1.5B model on CPU
+# - no EBS volumes: every component in this quickstart uses emptyDir,
+#   so deleting the cluster leaves no volumes behind
+# - EKS Pod Identity for Bedrock: the gateway pod gets an IAM role
+#   without any access key in its config
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: vg-quickstart
+  region: us-east-1   # pick a region where your Bedrock model is available
+
+vpc:
+  nat:
+    gateway: Disable
+
+addons:
+  - name: eks-pod-identity-agent
+
+iam:
+  podIdentityAssociations:
+    - namespace: victoria-gateway
+      serviceAccountName: victoria-gateway
+      createServiceAccount: false   # created by vg/serviceaccount.yaml
+      permissionPolicy:
+        Version: "2012-10-17"
+        Statement:
+          # A cross-region inference profile (the us. prefix) routes to
+          # the model in several US regions, and the call is authorized
+          # against both the profile and the underlying model in
+          # whichever region serves it — so both ARNs, any region.
+          - Effect: Allow
+            Action: ["bedrock:InvokeModel"]
+            Resource:
+              - "arn:aws:bedrock:*:*:inference-profile/us.anthropic.claude-haiku-4-5-*"
+              - "arn:aws:bedrock:*::foundation-model/anthropic.claude-haiku-4-5-*"
+
+managedNodeGroups:
+  - name: ng-arm
+    instanceType: t4g.large   # 2 vCPU / 8 GiB, arm64
+    desiredCapacity: 2
+    minSize: 2
+    maxSize: 2
+    volumeSize: 30
+    privateNetworking: false
