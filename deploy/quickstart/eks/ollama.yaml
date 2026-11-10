@@ -1,0 +1,60 @@
+# A local model inside the cluster: Ollama on CPU with a 1.5B model.
+# Small and slow on purpose — it only has to produce a first-pass summary;
+# the quickstart escalates its test alert to Claude on Bedrock anyway
+# (see config.yaml, escalation.always_cloud). The model is pulled into an
+# emptyDir at startup, so a restarted pod pulls it again (~1 GB).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: llm
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama
+  namespace: llm
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: ollama }
+  template:
+    metadata:
+      labels: { app: ollama }
+    spec:
+      containers:
+        - name: ollama
+          image: ollama/ollama:0.40.15
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              ollama serve &
+              until ollama list >/dev/null 2>&1; do sleep 1; done
+              ollama pull qwen2.5:1.5b
+              touch /tmp/model-ready
+              wait
+          env:
+            - { name: OLLAMA_KEEP_ALIVE, value: "24h" }
+          ports:
+            - { containerPort: 11434, name: http }
+          readinessProbe:
+            exec:
+              command: ["test", "-f", "/tmp/model-ready"]
+            periodSeconds: 5
+          resources:
+            requests: { cpu: "1", memory: 2Gi }
+            limits: { memory: 4Gi }
+          volumeMounts:
+            - { name: models, mountPath: /root/.ollama }
+      volumes:
+        - name: models
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama
+  namespace: llm
+spec:
+  selector: { app: ollama }
+  ports:
+    - { name: http, port: 11434, targetPort: http }

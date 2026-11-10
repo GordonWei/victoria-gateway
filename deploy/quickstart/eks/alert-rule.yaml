@@ -1,0 +1,21 @@
+# Fires within a few minutes of demo-app.yaml going into CrashLoopBackOff.
+# The labels it carries (namespace, pod, container — from
+# kube-state-metrics) are what victoria-gateway uses to find that pod's
+# logs in Loki. The stock KubePodCrashLooping rule would also work but
+# waits 15 minutes; this one is tuned for a quickstart.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: vg-quickstart
+  namespace: monitoring
+spec:
+  groups:
+    - name: vg-quickstart
+      rules:
+        - alert: VGQuickstartCrashLoop
+          expr: increase(kube_pod_container_status_restarts_total{namespace="demo"}[5m]) > 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} keeps restarting"

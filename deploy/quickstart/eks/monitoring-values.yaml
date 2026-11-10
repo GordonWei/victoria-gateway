@@ -1,0 +1,42 @@
+# kube-prometheus-stack, trimmed to what the quickstart needs: Prometheus,
+# Alertmanager, kube-state-metrics. No Grafana, no node-exporter, no
+# persistent volumes.
+grafana:
+  enabled: false
+nodeExporter:
+  enabled: false
+prometheus-node-exporter:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    # pick up PrometheusRule objects from any namespace, not only ones
+    # carrying this release's labels — alert-rule.yaml is applied separately
+    ruleSelectorNilUsesHelmValues: false
+    retention: 6h
+    resources:
+      requests: { cpu: 100m, memory: 400Mi }
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 20m, memory: 64Mi }
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      receiver: "null"
+      group_by: ["alertname", "namespace", "pod"]
+      group_wait: 10s
+      group_interval: 1m
+      repeat_interval: 4h
+      routes:
+        - receiver: victoria-gateway
+          matchers:
+            - alertname = "VGQuickstartCrashLoop"
+    receivers:
+      - name: "null"
+      - name: victoria-gateway
+        webhook_configs:
+          - url: http://victoria-gateway.victoria-gateway.svc.cluster.local:8090/webhook/alertmanager
+            send_resolved: true

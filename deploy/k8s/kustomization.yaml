@@ -1,0 +1,9 @@
+# Lets other kustomizations (e.g. deploy/quickstart/eks/vg) build on these
+# three manifests without copying them. `kubectl apply -f` on the files
+# directly, as this directory's README.md describes, still works the same.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml

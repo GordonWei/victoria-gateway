@@ -1,0 +1,32 @@
+# deploy/k8s plus the two things EKS needs: the Pod Identity
+# ServiceAccount and your image. Set the image with
+#   kustomize edit set image REPLACE-your-registry/victoria-gateway=<your ECR image>
+# (or `kubectl kustomize`-compatible: edit newName/newTag below by hand).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../k8s
+  - serviceaccount.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: victoria-gateway
+    patch: |-
+      - op: add
+        path: /spec/template/spec/serviceAccountName
+        value: victoria-gateway
+      # The Telegram bot token from its own Secret (README.md, step 5),
+      # so config.yaml holds no credential at all.
+      - op: add
+        path: /spec/template/spec/containers/0/env
+        value:
+          - name: VICTORIA_GATEWAY_TELEGRAM_BOT_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: victoria-gateway-telegram
+                key: bot_token
+                optional: true
+images:
+  - name: REPLACE-your-registry/victoria-gateway
+    newName: REPLACE-your-ecr-repo-uri
+    newTag: latest
