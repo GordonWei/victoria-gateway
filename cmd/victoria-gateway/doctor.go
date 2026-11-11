@@ -196,8 +196,18 @@ func runDoctorChecks(cfg *config.Config, opts doctorOptions, env doctorEnv) []ch
 		})
 	}
 
-	// 2. Local summarizer and its fallbacks.
-	llms := append([]config.LLMConfig{cfg.Summarizer}, cfg.Summarizer.Fallbacks...)
+	// 2. Local summarizer and its fallbacks. A cloud-only config has none:
+	// nothing to probe, but worth a WARN — a failed cloud call leaves the
+	// alert with an error and no answer at all.
+	var llms []config.LLMConfig
+	if cfg.CloudOnly() {
+		out = append(out,
+			checkResult{Category: "local model", Name: "summarizer", Status: statusSkip, Detail: "no summarizer.endpoint configured (cloud-only)"},
+			checkResult{Category: "local model", Name: "fallback", Status: statusWarn, Detail: "no local model to fall back to: if the cloud call fails or escalation.max_per_hour is used up, the alert gets an error instead of an answer"},
+		)
+	} else {
+		llms = append([]config.LLMConfig{cfg.Summarizer}, cfg.Summarizer.Fallbacks...)
+	}
 	for i, lc := range llms {
 		name := "summarizer"
 		if i > 0 {

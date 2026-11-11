@@ -20,6 +20,39 @@ import (
 // escalation target instead of failing outright.
 const reasonLocalUnavailable = "local LLM unavailable"
 
+// reasonCloudOnly is the escalation reason when no local summarizer is
+// configured (summarizer.endpoint left empty): every alert goes to the
+// cloud because there is nothing else to analyze it with.
+const reasonCloudOnly = "no local summarizer configured (cloud-only)"
+
+// cloudFirst reports whether summarizeOne should send this alert to the
+// route's escalation target before (or instead of) the local model, and
+// the reason it logs and audits. Two cases: no local summarizer at all
+// (cloud-only), or the alertname is on escalation.always_cloud. Either
+// way the route needs an escalation target — a route without one keeps
+// the old behavior (analyze locally; startupNotes already warns about
+// always_cloud alerts landing there, and config validation refuses a
+// cloud-only config that has nowhere to escalate).
+func (h *handler) cloudFirst(alertName string, route alertRoute) (bool, string) {
+	if len(route.escalations) == 0 {
+		return false, ""
+	}
+	if h.summarizer == nil {
+		return true, reasonCloudOnly
+	}
+	return aiops.MatchAlwaysCloud(alertName, h.escalation.AlwaysCloud)
+}
+
+// summaryLanguage is the language the cloud prompt is written in: the
+// local summarizer's when there is one (so both models get the same
+// prompt), otherwise summary_language as set for a cloud-only gateway.
+func (h *handler) summaryLanguage() string {
+	if h.summarizer != nil {
+		return h.summarizer.Language()
+	}
+	return h.cloudOnlyLanguage
+}
+
 // runEscalation tries the route's escalation steps in order and returns
 // the first successful result along with the step that produced it. The
 // caller has already charged escalation.max_per_hour once for this alert;
@@ -43,7 +76,7 @@ func (h *handler) tryEscalationSteps(steps []escalationStep, alert aiops.Alert, 
 	var failures []string
 	for i, step := range steps {
 		start := time.Now()
-		result, err := aiops.SummarizeWithLLMInLanguage(step.llm, h.summarizer.Language(), alert, logs, ragContext)
+		result, err := aiops.SummarizeWithLLMInLanguage(step.llm, h.summaryLanguage(), alert, logs, ragContext)
 		h.metrics.ObserveCloudLLMDuration(step.display, time.Since(start))
 		if err == nil {
 			if step.name != "" {
@@ -175,6 +208,26 @@ func buildSummarizer(c config.LLMConfig) *aiops.Summarizer {
 	return aiops.NewSummarizerWithFallbacks(backends)
 }
 
+// summarizerBanner is the startup banner's summarizer field: the
+// endpoint and model, or a plain statement that there's no local model.
+func summarizerBanner(cfg *config.Config) string {
+	if cfg.CloudOnly() {
+		return "none (cloud-only)"
+	}
+	return fmt.Sprintf("%s (%s)", cfg.Summarizer.Endpoint, cfg.Summarizer.Model)
+}
+
+// cloudOnlyLanguage is summary_language for the handler of a cloud-only
+// gateway, normalized the way Summarizer.SetLanguage does it ("" for the
+// default). A gateway with a summarizer reads the language from it
+// instead, so this is "" there.
+func cloudOnlyLanguage(cfg *config.Config) string {
+	if !cfg.CloudOnly() || !aiops.IsSupportedLanguage(cfg.SummaryLanguage) {
+		return ""
+	}
+	return cfg.SummaryLanguage
+}
+
 // startupNotes returns the extra lines printed under the startup banner:
 // fallback counts when fallbacks are configured, and warnings about
 // settings that parse fine but won't do what they look like they do. A
@@ -201,6 +254,9 @@ func startupNotes(cfg *config.Config) []string {
 			notes = append(notes, fmt.Sprintf("⚠️  escalation.always_cloud is set, but route(s) %s have no escalation target — always_cloud alerts routed there stay on the local result",
 				strings.Join(missing, ", ")))
 		}
+	}
+	if cfg.CloudOnly() {
+		notes = append(notes, "⚠️  no summarizer configured: every alert goes to the cloud, and if that call fails (or escalation.max_per_hour is used up) the alert gets an error instead of a local answer")
 	}
 	notes = append(notes, pollBeyondGraceNotes(cfg)...)
 	return notes

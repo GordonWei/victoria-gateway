@@ -626,10 +626,8 @@ func parseSummarizeReply(reply string) SummarizeResult {
 // confidence, so an operator-defined allowlist of alert names always
 // wins regardless of what the local model thinks.
 func ShouldEscalate(alertName string, local SummarizeResult, alwaysCloud []string) (escalate bool, reason string) {
-	for _, name := range alwaysCloud {
-		if strings.EqualFold(strings.TrimSpace(name), alertName) {
-			return true, fmt.Sprintf("alertname %q is in the always_cloud escalation list", alertName)
-		}
+	if ok, why := MatchAlwaysCloud(alertName, alwaysCloud); ok {
+		return true, why
 	}
 	if local.Escalate {
 		if local.Reason != "" {
@@ -721,4 +719,19 @@ func buildPromptText(t *promptText, alert Alert, logs []LogEntry, ragContext str
 	}
 
 	return b.String(), nil
+}
+
+// MatchAlwaysCloud reports whether alertName is on the operator's
+// escalation.always_cloud list (case-insensitive, surrounding spaces
+// ignored), with the reason string ShouldEscalate uses for it. The
+// gateway checks this before running the local model at all: an alert
+// the operator already decided needs the cloud model goes there first,
+// and the local model only runs if that call can't be made or fails.
+func MatchAlwaysCloud(alertName string, alwaysCloud []string) (bool, string) {
+	for _, name := range alwaysCloud {
+		if strings.EqualFold(strings.TrimSpace(name), alertName) {
+			return true, fmt.Sprintf("alertname %q is in the always_cloud escalation list", alertName)
+		}
+	}
+	return false, ""
 }
