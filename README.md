@@ -2337,7 +2337,7 @@ whichever matches where you already run things.
 
 ## v1.17.0
 
-Unreleased. A behavior change for `always_cloud`, and one new mode.
+Released 2026-11-11. A behavior change for `always_cloud`, and one new mode.
 
 - `escalation.always_cloud` alerts go to the cloud first. The local model
   used to run before every escalation, so these alerts waited for an
