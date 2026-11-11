@@ -237,6 +237,8 @@ summarizer:
   # breaker_failures: 2       # optional; circuit breaker, 0 = off
   # breaker_cooldown_sec: 120 # optional; see "Health checks and the circuit breaker"
 
+# summary_language: "en"  # optional; "zh-TW" (default) or "en", see "Summary language"
+
 telegram:
   bot_token: ""   # leave empty to disable the push
   chat_id: 0
@@ -244,9 +246,33 @@ telegram:
 
 `loki.endpoint` and `summarizer.endpoint` are required — the process exits
 on startup if either is missing (unless `log_source.type` switches away
-from Loki, see below). Everything else has a default or is optional. See
+from Loki, see below, or there's no local model at all: see "Cloud-only"
+under "Triage"). Everything else has a default or is optional. See
 `deploy/config.docker.yaml` for the same shape with container-specific
 comments (including the optional sections below).
+
+### Summary language
+
+The AI summary is written in Traditional Chinese by default. Set
+`summary_language: "en"` to get it in English instead:
+
+```yaml
+summary_language: "en"   # "zh-TW" (default) or "en"
+```
+
+It applies to the local summarizer and to cloud escalations alike, so
+an escalated alert comes back in the same language as a local one. The
+switch replaces the whole prompt — system prompt, field labels and the
+data-block markers — not just an "answer in English" line, because small
+local models follow the language the prompt is written in much more
+reliably than an instruction to switch. Any other value fails config
+validation at startup (`doctor` reports it too) rather than quietly
+falling back.
+
+What it doesn't change: the alert, log and past-incident text is sent as
+is (a RAG entry written in Chinese stays Chinese), and the fixed text
+around the summary — Telegram message headings and buttons, tracker
+issue boilerplate, the web UI — is still Chinese.
 
 ### Environment variable overrides
 
@@ -448,11 +474,11 @@ They are set at build time:
 
 ```bash
 docker build \
-  --build-arg VERSION=v1.15.0 \
+  --build-arg VERSION=v1.17.0 \
   --build-arg COMMIT=$(git rev-parse --short HEAD) \
-  -t victoria-gateway:v1.15.0 .
+  -t victoria-gateway:v1.17.0 .
 # or, without Docker:
-go build -ldflags "-X main.version=v1.15.0 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
+go build -ldflags "-X main.version=v1.17.0 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
 ```
 
 Without the build args the image reports `version="docker"`,
@@ -1063,7 +1089,13 @@ pinned by `pkg/aiops/testdata/prompt.golden`. *(v1.14.0.)*
 
 Rule (1) exists because small local models aren't reliably calibrated about
 their own confidence — an explicit allowlist you control is deterministic in
-a way a model's self-report isn't. Escalating doesn't send both answers to
+a way a model's self-report isn't. Since the answer is already decided, an
+`always_cloud` alert skips the local model and goes to the cloud first; the
+local model only runs when that can't happen (`max_per_hour` is used up)
+or the cloud call fails, and its answer is then final — no second
+escalation, no second `max_per_hour` slot. Before v1.17.0 the local model
+ran first for these alerts too, adding its latency to every one of them. A
+route with no escalation target still analyzes them locally, as before. Escalating doesn't send both answers to
 Telegram; the cloud result replaces the local one (marked 🔍 instead of 🚨 in
 the push, and `analyzed_by: "cloud"` in the JSON response) so you get one
 answer, not a diff to reconcile yourself. If the cloud call itself fails
@@ -1073,6 +1105,30 @@ failing the alert outright — check the process logs for
 **Fallbacks** below). Notifications and the JSON response also say which
 target answered (`escalated_to`; in this single-`cloud` mode that's the
 provider name, e.g. `bedrock`), without changing `analyzed_by`'s values.
+
+### Cloud-only: no local model at all
+
+If you don't run a local model, leave `summarizer` out of config.yaml and
+configure `cloud` (with `hybrid_routes`, give every route an
+`escalation`). Every alert then goes straight to the cloud model; there is
+nothing to fall back to, so a failed call — or one refused because
+`escalation.max_per_hour` is used up — becomes the alert's error instead of
+a local answer. `summary_language` still applies, the startup banner shows
+`summarizer: none (cloud-only)` with a warning, and `doctor` reports the
+summarizer as SKIP plus a WARN about the missing fallback. Any other
+`summarizer.*` setting without an `endpoint` is a startup error, so a
+half-deleted block can't quietly turn a gateway cloud-only (`api_key` alone
+is allowed, since an environment variable can set it). *(v1.17.0.)*
+
+```yaml
+cloud:
+  provider: "bedrock"
+  region: "us-east-1"
+  model: "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+escalation:
+  max_per_hour: 60   # every alert is a cloud call now: size this to your alert volume
+# no summarizer block
+```
 
 Leaving `cloud` unset (the default) disables all of this — `escalation` with
 no `cloud` configured is a startup error rather than a silent no-op. An
@@ -2278,6 +2334,30 @@ directory's README for why), a direct translation of the same
 Either path uses the same binary, the same `config.yaml`, and every
 feature above works identically regardless of which one runs it — pick
 whichever matches where you already run things.
+
+## v1.17.0
+
+Released 2026-11-11. A behavior change for `always_cloud`, and one new mode.
+
+- `escalation.always_cloud` alerts go to the cloud first. The local model
+  used to run before every escalation, so these alerts waited for an
+  answer that was going to be replaced anyway. Now it only runs when the
+  cloud can't be called (`max_per_hour` used up) or fails, and its answer
+  is final. Other alerts are unchanged: local first, escalate if asked.
+- Cloud-only: leave out `summarizer` and every alert goes to the cloud
+  model. A failed or rate-limited call becomes the alert's error, since
+  there's no local answer to fall back to; `doctor` and the startup
+  banner warn about that. See "Cloud-only" under "Triage".
+
+## v1.16.0
+
+Released 2026-11-10. One config option; nothing changes unless you set it.
+
+- `summary_language` (`zh-TW` default, or `en`) picks the language of the
+  AI summary, for the local summarizer and cloud escalations alike. It
+  swaps the whole prompt, not just one line; leaving it unset keeps the
+  existing zh-TW prompt byte for byte. Unsupported values fail config
+  validation. See "Summary language".
 
 ## v1.15.0
 

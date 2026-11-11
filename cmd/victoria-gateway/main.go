@@ -143,10 +143,17 @@ func runServe(args []string) {
 		fmt.Fprintf(os.Stderr, "❌ %v\n", err)
 		os.Exit(1)
 	}
-	summarizer := buildSummarizer(cfg.Summarizer)
 	counters := &metrics.Counters{}
 	counters.SetBuildInfo(version, commit)
-	summarizer.SetObserver(counters)
+	// A config without summarizer.endpoint is cloud-only (Validate has
+	// already checked there's a cloud target): summarizer stays nil and
+	// summarizeOne sends every alert to the escalation target.
+	var summarizer *aiops.Summarizer
+	if cfg.Summarizer.Endpoint != "" {
+		summarizer = buildSummarizer(cfg.Summarizer)
+		summarizer.SetLanguage(cfg.SummaryLanguage)
+		summarizer.SetObserver(counters)
+	}
 
 	var cloud model.LLM
 	if cfg.Cloud != nil {
@@ -170,6 +177,7 @@ func runServe(args []string) {
 		legacyEscalations: legacyEscalations,
 		legacyLogSource:   logSourceType(cfg),
 		escalation:        cfg.Escalation,
+		cloudOnlyLanguage: cloudOnlyLanguage(cfg),
 		lookback:          lookback,
 		limit:             limit,
 		webhookAuth:       cfg.WebhookAuth,
@@ -325,16 +333,16 @@ func runServe(args []string) {
 
 	fmt.Printf("🚀 victoria-gateway listening on %s (POST /webhook/alertmanager, async=%v)\n", addr, cfg.WebhookAsync)
 	if router != nil {
-		fmt.Printf("   %s | summarizer: %s (%s) | notify: %v | rag: %v\n",
-			hybridSummary(cfg), cfg.Summarizer.Endpoint, cfg.Summarizer.Model, h.notifier.Enabled(), ragEnabled)
+		fmt.Printf("   %s | summarizer: %s | notify: %v | rag: %v\n",
+			hybridSummary(cfg), summarizerBanner(cfg), h.notifier.Enabled(), ragEnabled)
 	} else {
 		srcType := logSourceType(cfg)
 		logSourceDesc := cfg.Loki.Endpoint
 		if srcType != "loki" {
 			logSourceDesc = srcType
 		}
-		fmt.Printf("   log source (%s): %s | summarizer: %s (%s) | notify: %v | cloud: %v | rag: %v\n",
-			srcType, logSourceDesc, cfg.Summarizer.Endpoint, cfg.Summarizer.Model, h.notifier.Enabled(), cloud != nil, ragEnabled)
+		fmt.Printf("   log source (%s): %s | summarizer: %s | notify: %v | cloud: %v | rag: %v\n",
+			srcType, logSourceDesc, summarizerBanner(cfg), h.notifier.Enabled(), cloud != nil, ragEnabled)
 	}
 	for _, line := range startupNotes(cfg) {
 		fmt.Printf("   %s\n", line)
@@ -512,9 +520,12 @@ type handler struct {
 	// and every alert is routed by its labels instead — see route().
 	logs       aiops.LogSource
 	router     *hybridRouter
-	summarizer *aiops.Summarizer
-	notifier   *notify.Router // nil-safe; nil or channel-less means "no pushes"
-	cloud      model.LLM      // nil if no cloud escalation target configured
+	summarizer *aiops.Summarizer // nil when no summarizer.endpoint is configured (cloud-only)
+	// cloudOnlyLanguage is summary_language for a cloud-only gateway,
+	// where there's no Summarizer to carry it; see summaryLanguage.
+	cloudOnlyLanguage string
+	notifier          *notify.Router // nil-safe; nil or channel-less means "no pushes"
+	cloud             model.LLM      // nil if no cloud escalation target configured
 	// legacyEscalations is cloud followed by cloud_fallbacks, built once
 	// at startup. Nil means "derive a one-step chain from cloud", which
 	// is what the many test-constructed handlers that only set cloud get.
@@ -1002,11 +1013,55 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 	ragContext = h.maskText(ragContext)
 	res.similar = similar
 
+	// Cloud first: an always_cloud alert, or every alert when no local
+	// summarizer is configured, goes straight to the route's escalation
+	// target — running the local model first would only add its latency
+	// to an answer that's already decided. The local model (if there is
+	// one) becomes the fallback: it runs only when the cloud call can't
+	// be made (max_per_hour used up) or fails. Jev is skipped on this
+	// path, as on the local-unavailable one below: it judges a local
+	// summary, and the escalation decision is already made.
+	cloudTried := false
+	if first, reason := h.cloudFirst(res.AlertName, route); first {
+		cloudTried = true
+		if !h.allowEscalation() {
+			h.metrics.IncEscalationRateLimitedTotal(route.escalations[0].display)
+			h.auditEscalationRateLimited(alert, reason)
+			if h.summarizer == nil {
+				log.Printf("aiops: alert %q would go to the cloud (%s) but escalation.max_per_hour is already reached this hour, and no local summarizer is configured", res.AlertName, reason)
+				res.Error = "cloud analysis skipped: escalation.max_per_hour reached, and no local summarizer is configured to fall back to"
+				return
+			}
+			log.Printf("aiops: alert %q would go to the cloud (%s) but escalation.max_per_hour is already reached this hour; analyzing with the local model instead", res.AlertName, reason)
+		} else {
+			cloudResult, step, cloudErr := h.runEscalation(route.escalations, alert, logs, ragContext, reason)
+			cloudResult = h.maskResult(cloudResult)
+			if cloudErr == nil {
+				res.AnalyzedBy = "cloud"
+				res.EscalatedTo = step.display
+				res.Summary = cloudResult.Summary
+				var issue int64
+				res.pendingID, issue = h.captureIncident(alert, logs, cloudResult, res.AnalyzedBy, res.EscalatedTo)
+				res.mitigationNote = h.mitigationNote(res.AlertName, cloudResult.Mitigation, issue)
+				return
+			}
+			if h.summarizer == nil {
+				res.Error = fmt.Sprintf("cloud analysis (%s) failed, and no local summarizer is configured to fall back to: %v", reason, cloudErr)
+				return
+			}
+			log.Printf("aiops: cloud analysis failed for alert %q (%s); falling back to the local model: %v", res.AlertName, reason, cloudErr)
+		}
+	}
+
 	localStart := time.Now()
 	local, err := h.summarizer.Summarize(alert, logs, ragContext)
 	h.metrics.ObserveLocalLLMDuration(time.Since(localStart))
 	local = h.maskResult(local)
 	if err != nil {
+		if cloudTried {
+			res.Error = fmt.Sprintf("summarize: %v (the cloud was tried first and couldn't answer either)", err)
+			return
+		}
 		if !aiops.IsLLMUnavailable(err) || len(route.escalations) == 0 {
 			res.Error = fmt.Sprintf("summarize: %v", err)
 			return
@@ -1043,8 +1098,14 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 	result := local
 	res.AnalyzedBy = "local"
 
-	escalate, reason := aiops.ShouldEscalate(res.AlertName, local, h.escalation.AlwaysCloud)
-	escalate, reason = h.applyJudge(res.AlertName, local, escalate, reason)
+	// cloudTried: this alert already had its cloud attempt above (or was
+	// refused one by max_per_hour), so the local answer is final — no
+	// second escalation, no second max_per_hour charge.
+	escalate, reason := false, ""
+	if !cloudTried {
+		escalate, reason = aiops.ShouldEscalate(res.AlertName, local, h.escalation.AlwaysCloud)
+		escalate, reason = h.applyJudge(res.AlertName, local, escalate, reason)
+	}
 
 	if escalate && len(route.escalations) == 0 {
 		if route.name != "" {

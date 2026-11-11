@@ -91,6 +91,8 @@ summarizer:
   # OpenAI-compatible endpoint (LM Studio, Ollama, vLLM, etc.). If it's on a
   # different host than this container, use its real LAN IP — it won't be
   # reachable by container/service name unless it's on the same docker network.
+  # No local model? Remove this whole block and configure `cloud` below:
+  # every alert then goes to the cloud (README: "Cloud-only").
   endpoint: "http://REPLACE-llm-host:1234"
   model: "REPLACE-model-name"
   # Optional. Only needed if `endpoint` above is a real cloud OpenAI-compatible
@@ -302,6 +304,10 @@ summarizer:
 #   #   # POST /webhook/github-issues, verified against GitHub's
 #   #   # X-Hub-Signature-256 header instead.
 #   #   # webhook_secret: "REPLACE-a-real-secret"
+
+# Optional. Language of the AI summary: "zh-TW" (default) or "en". Applies to
+# cloud escalations too. Anything else fails validation at startup.
+# summary_language: "en"
 
 telegram:
   # Push each alert's LLM summary to this chat. Leave bot_token empty to

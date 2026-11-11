@@ -43,7 +43,13 @@ type Config struct {
 	// Loki-specific, just historically homed on that block.
 	LogSource  *LogSourceConfig `yaml:"log_source"`
 	Summarizer LLMConfig        `yaml:"summarizer"`
-	Cloud      *CloudConfig     `yaml:"cloud"` // optional: cloud model for escalated alerts
+	// SummaryLanguage is the language the AI summary is written in, for
+	// the local summarizer and cloud escalations alike: "zh-TW" (the
+	// default when empty) or "en". It switches the whole prompt, not just
+	// one "answer in X" line — small local models follow the prompt's own
+	// language far more reliably than an instruction to switch.
+	SummaryLanguage string       `yaml:"summary_language"`
+	Cloud           *CloudConfig `yaml:"cloud"` // optional: cloud model for escalated alerts
 	// CloudFallbacks are tried in order when the legacy cloud block's own
 	// escalation call fails (connection error, timeout, non-2xx). Legacy
 	// mode only — with hybrid_routes, list several targets in a route's
@@ -771,7 +777,12 @@ func (c *Config) Validate() error {
 		}
 	}
 	if c.Summarizer.Endpoint == "" {
-		return fmt.Errorf("summarizer.endpoint is not set in config.yaml")
+		if err := c.validateCloudOnly(); err != nil {
+			return err
+		}
+	}
+	if err := validateSummaryLanguage(c.SummaryLanguage); err != nil {
+		return err
 	}
 	if c.Summarizer.TimeoutSec < 0 {
 		return fmt.Errorf("summarizer.timeout_sec must be >= 0 (0 means the 60s default)")
@@ -1463,4 +1474,67 @@ func SameListenAddr(a, b string) bool {
 	}
 	wild := func(h string) bool { return h == "" || h == "0.0.0.0" || h == "::" }
 	return ah == bh || wild(ah) || wild(bh)
+}
+
+// summaryLanguages mirrors aiops.SupportedLanguages (pkg/config doesn't
+// import pkg/aiops); TestSummaryLanguagesMatchAiops keeps them in step.
+var summaryLanguages = []string{"zh-TW", "en"}
+
+// validateSummaryLanguage rejects any summary_language other than ""
+// and the supported values. A typo ("zh_TW", "english") fails at startup
+// rather than silently summarizing in the default language.
+func validateSummaryLanguage(lang string) error {
+	if lang == "" {
+		return nil
+	}
+	for _, l := range summaryLanguages {
+		if lang == l {
+			return nil
+		}
+	}
+	return fmt.Errorf("summary_language %q is not supported (use one of %s, or leave it empty for zh-TW)", lang, strings.Join(summaryLanguages, ", "))
+}
+
+// CloudOnly reports whether the gateway runs without a local summarizer
+// (summarizer.endpoint left empty): every alert then goes straight to
+// its route's escalation target, and a failed cloud call is reported as
+// the alert's error — there is no local answer to fall back to.
+func (c *Config) CloudOnly() bool {
+	return c.Summarizer.Endpoint == ""
+}
+
+// validateCloudOnly checks a config with no summarizer.endpoint. That's
+// allowed only when every alert has a cloud target to go to: the cloud
+// block without hybrid_routes, or an escalation on every route with them.
+// Other summarizer settings without an endpoint are refused rather than
+// ignored — they read like a local model is configured when it isn't.
+// summarizer.api_key is the one exception, since an environment variable
+// can set it regardless of what config.yaml says.
+func (c *Config) validateCloudOnly() error {
+	s := c.Summarizer
+	if s.Model != "" || s.TimeoutSec != 0 || len(s.Fallbacks) > 0 ||
+		s.ProbeTimeoutSec != nil || s.BreakerFailures != nil || s.BreakerCooldownSec != nil {
+		return fmt.Errorf("summarizer.endpoint is not set, but other summarizer settings are — set the endpoint, or remove the summarizer block to run cloud-only")
+	}
+	if len(c.HybridRoutes) == 0 {
+		if c.Cloud == nil {
+			return fmt.Errorf("summarizer.endpoint is not set in config.yaml (set it, or configure cloud to run cloud-only)")
+		}
+		return nil
+	}
+	var missing []string
+	for i, hr := range c.HybridRoutes {
+		if len(hr.Escalation) > 0 {
+			continue
+		}
+		if hr.Default {
+			missing = append(missing, "default")
+		} else {
+			missing = append(missing, fmt.Sprintf("hybrid_routes[%d]", i))
+		}
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("summarizer.endpoint is not set, so the gateway is cloud-only, but route(s) %s have no escalation target — alerts there would have nothing to analyze them", strings.Join(missing, ", "))
+	}
+	return nil
 }

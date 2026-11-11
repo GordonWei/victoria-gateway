@@ -350,10 +350,13 @@ func TestSummarizeOne_EscalateWithoutTarget_LogsAndCounts(t *testing.T) {
 }
 
 func TestStartupNotes(t *testing.T) {
-	legacy := &config.Config{Loki: config.LokiConfig{Endpoint: "http://loki:3100"}}
+	legacy := &config.Config{Loki: config.LokiConfig{Endpoint: "http://loki:3100"}, Summarizer: config.LLMConfig{Endpoint: "http://llm", Model: "m"}}
 	if notes := startupNotes(legacy); len(notes) != 0 {
 		t.Errorf("plain legacy config got notes %v, want none (banner unchanged)", notes)
 	}
+
+	cloudOnly := &config.Config{Loki: config.LokiConfig{Endpoint: "http://loki:3100"}, Cloud: &config.CloudConfig{Provider: "bedrock"}}
+	wantContains(t, "notes", strings.Join(startupNotes(cloudOnly), "\n"), "no summarizer configured: every alert goes to the cloud")
 
 	h := hybridTestConfig()
 	h.HybridRoutes[2].Escalation = nil
@@ -375,8 +378,9 @@ func TestStartupNotes(t *testing.T) {
 // default gcp-cloud-assist doesn't trigger it.
 func TestStartupNotes_PollBeyondGrace(t *testing.T) {
 	legacy := &config.Config{
-		Loki:  config.LokiConfig{Endpoint: "http://loki:3100"},
-		Cloud: &config.CloudConfig{Provider: "gcp-cloud-assist", Project: "p"},
+		Loki:       config.LokiConfig{Endpoint: "http://loki:3100"},
+		Summarizer: config.LLMConfig{Endpoint: "http://llm", Model: "m"},
+		Cloud:      &config.CloudConfig{Provider: "gcp-cloud-assist", Project: "p"},
 	}
 	if notes := startupNotes(legacy); len(notes) != 0 {
 		t.Errorf("default gcp-cloud-assist (270s) under the default grace (300s) got notes %v, want none", notes)
