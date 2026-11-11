@@ -91,6 +91,8 @@ summarizer:
   # OpenAI-compatible endpoint (LM Studio, Ollama, vLLM, etc.). If it's on a
   # different host than this container, use its real LAN IP — it won't be
   # reachable by container/service name unless it's on the same docker network.
+  # No local model? Remove this whole block and configure `cloud` below:
+  # every alert then goes to the cloud (README: "Cloud-only").
   endpoint: "http://REPLACE-llm-host:1234"
   model: "REPLACE-model-name"
   # Optional. Only needed if `endpoint` above is a real cloud OpenAI-compatible
