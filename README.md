@@ -474,11 +474,11 @@ They are set at build time:
 
 ```bash
 docker build \
-  --build-arg VERSION=v1.17.0 \
+  --build-arg VERSION=v1.17.1 \
   --build-arg COMMIT=$(git rev-parse --short HEAD) \
-  -t victoria-gateway:v1.17.0 .
+  -t victoria-gateway:v1.17.1 .
 # or, without Docker:
-go build -ldflags "-X main.version=v1.17.0 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
+go build -ldflags "-X main.version=v1.17.1 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
 ```
 
 Without the build args the image reports `version="docker"`,
@@ -2334,6 +2334,11 @@ directory's README for why), a direct translation of the same
 Either path uses the same binary, the same `config.yaml`, and every
 feature above works identically regardless of which one runs it — pick
 whichever matches where you already run things.
+
+## v1.17.1
+
+Released 2026-11-11. Cloud-only error and log messages no longer repeat
+"no local summarizer"; behavior is unchanged.
 
 ## v1.17.0
 
