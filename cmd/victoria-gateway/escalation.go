@@ -23,7 +23,7 @@ const reasonLocalUnavailable = "local LLM unavailable"
 // reasonCloudOnly is the escalation reason when no local summarizer is
 // configured (summarizer.endpoint left empty): every alert goes to the
 // cloud because there is nothing else to analyze it with.
-const reasonCloudOnly = "no local summarizer configured (cloud-only)"
+const reasonCloudOnly = "cloud-only: no local summarizer configured"
 
 // cloudFirst reports whether summarizeOne should send this alert to the
 // route's escalation target before (or instead of) the local model, and

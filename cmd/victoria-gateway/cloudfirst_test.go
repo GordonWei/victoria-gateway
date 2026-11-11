@@ -193,7 +193,7 @@ func TestSummarizeOne_CloudOnly_OK(t *testing.T) {
 	if res.escInput != nil {
 		t.Error("a cloud answer must not offer the manual escalate button")
 	}
-	wantContains(t, "log", logs(), "escalated to cloud (no local summarizer configured (cloud-only))")
+	wantContains(t, "log", logs(), "escalated to cloud (cloud-only: no local summarizer configured)")
 }
 
 func TestSummarizeOne_CloudOnly_CloudFails(t *testing.T) {
@@ -202,7 +202,7 @@ func TestSummarizeOne_CloudOnly_CloudFails(t *testing.T) {
 	h := newCloudOnlyHandler(t, cloud.URL, 0)
 
 	res := h.summarizeOne(testAlert())
-	wantContains(t, "Error", res.Error, "cloud analysis (no local summarizer configured (cloud-only)) failed", "no local summarizer is configured to fall back to")
+	wantContains(t, "Error", res.Error, "cloud analysis failed, and there is no local summarizer to fall back to (cloud-only)")
 	if res.AnalyzedBy != "" {
 		t.Errorf("AnalyzedBy = %q, want empty on failure", res.AnalyzedBy)
 	}

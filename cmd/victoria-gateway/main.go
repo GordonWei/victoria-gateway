@@ -1028,7 +1028,7 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 			h.metrics.IncEscalationRateLimitedTotal(route.escalations[0].display)
 			h.auditEscalationRateLimited(alert, reason)
 			if h.summarizer == nil {
-				log.Printf("aiops: alert %q would go to the cloud (%s) but escalation.max_per_hour is already reached this hour, and no local summarizer is configured", res.AlertName, reason)
+				log.Printf("aiops: alert %q not analyzed: escalation.max_per_hour is already reached this hour, and there is no local summarizer to fall back to (cloud-only)", res.AlertName)
 				res.Error = "cloud analysis skipped: escalation.max_per_hour reached, and no local summarizer is configured to fall back to"
 				return
 			}
@@ -1046,7 +1046,7 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 				return
 			}
 			if h.summarizer == nil {
-				res.Error = fmt.Sprintf("cloud analysis (%s) failed, and no local summarizer is configured to fall back to: %v", reason, cloudErr)
+				res.Error = fmt.Sprintf("cloud analysis failed, and there is no local summarizer to fall back to (cloud-only): %v", cloudErr)
 				return
 			}
 			log.Printf("aiops: cloud analysis failed for alert %q (%s); falling back to the local model: %v", res.AlertName, reason, cloudErr)
