@@ -75,8 +75,8 @@ aws ecr create-repository --repository-name victoria-gateway --region us-east-1
 aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin ${REPO%%/*}
 
 # from the repo root
-docker build --platform linux/arm64 --build-arg VERSION=v1.15.0 -t $REPO:v1.15.0 ../../..
-docker push $REPO:v1.15.0
+docker build --platform linux/arm64 --build-arg VERSION=v1.17.0 -t $REPO:v1.17.0 ../../..
+docker push $REPO:v1.17.0
 ```
 
 The node group's IAM role can already pull from ECR in the same account;
@@ -124,7 +124,7 @@ kubectl -n victoria-gateway create secret generic victoria-gateway-telegram \
 Point the kustomization at your image and apply:
 
 ```sh
-cd vg && kustomize edit set image REPLACE-your-registry/victoria-gateway=$REPO:v1.15.0 && cd ..
+cd vg && kustomize edit set image REPLACE-your-registry/victoria-gateway=$REPO:v1.17.0 && cd ..
 kubectl apply -k vg
 kubectl -n victoria-gateway rollout status deploy/victoria-gateway
 ```
@@ -166,9 +166,13 @@ kubectl -n victoria-gateway logs deploy/victoria-gateway -f
 In the gateway's log:
 
 ```
-aiops: local model reply for alert "VGQuickstartCrashLoop" was not valid structured JSON; showing raw reply
 aiops: alert "VGQuickstartCrashLoop" escalated to cloud (alertname "VGQuickstartCrashLoop" is in the always_cloud escalation list)
 ```
+
+Since v1.17.0 an `always_cloud` alert goes straight to Bedrock: the local
+model isn't called at all (`victoria_gateway_local_llm_duration_seconds_count`
+stays at 0). It only runs as a fallback if the Bedrock call fails or
+`max_per_hour` is used up.
 
 and a Telegram message marked 🔍 naming `demo/checkout-api-…`, quoting
 the `no such host` lookup for `orders-db.demo.svc`, and suggesting what to
@@ -183,13 +187,14 @@ kubectl -n victoria-gateway port-forward svc/victoria-gateway 8090:8090 &
 POD=$(kubectl -n demo get pod -l app=checkout-api -o jsonpath='{.items[0].metadata.name}')
 curl -s -X POST http://localhost:8090/webhook/alertmanager -H 'Content-Type: application/json' -d '{
   "version":"4","status":"firing","receiver":"victoria-gateway",
-  "alerts":[{"status":"firing","fingerprint":"manualtest0001",
+  "alerts":[{"status":"firing","fingerprint":"manualtest0001","startsAt":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'",
     "labels":{"alertname":"VGQuickstartCrashLoop","namespace":"demo","pod":"'$POD'","container":"checkout-api"},
     "annotations":{"summary":"checkout-api keeps restarting"}}]}'
 ```
 
 It returns `"analyzed_by": "cloud", "escalated_to": "bedrock"` and the
-summary after about a minute — almost all of it the local model.
+summary in about 3 seconds. Keep `startsAt`: without it the gateway
+answers `parse startsAt` and analyzes nothing.
 
 ## 9. Delete everything
 
@@ -220,13 +225,17 @@ All three should print `[]`.
   for platform in manifest". Hence `--version 92.22.0` (operator v0.94.2,
   multi-arch). Check before moving up:
   `docker manifest inspect quay.io/prometheus-operator/prometheus-operator:<tag>`.
-- **The small model is slow and doesn't follow the format.** 54 seconds
-  for one alert on a 2-vCPU node — inside `timeout_sec: 240`, but close to
-  the 60s default. And it didn't answer in the structured JSON the
-  gateway asks for, so its own `escalate` judgment couldn't count. That's
-  what `escalation.always_cloud` is for: alerts you already know need the
-  stronger model go there no matter what the local one says. Bedrock
-  answered in 3 seconds.
+- **The small model is slow and doesn't follow the format.** In a v1.15.0
+  run it took 54 seconds for one alert on a 2-vCPU node — inside
+  `timeout_sec: 240`, but close to the 60s default — and didn't answer in
+  the structured JSON the gateway asks for, so its own `escalate` judgment
+  couldn't count. That's what `escalation.always_cloud` is for: alerts you
+  already know need the stronger model go straight to Bedrock (about 3
+  seconds), and since v1.17.0 they skip the local model entirely.
+- **The demo alert keeps coming back.** The demo never stops
+  crash-looping, and in the v1.17.0 run the gateway received the alert
+  again every ~5 minutes after the first one, each time a new Bedrock call
+  and a new Telegram message. Delete the demo app once you've seen it.
 
 ## Not production
 
