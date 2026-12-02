@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -271,6 +272,10 @@ type AnthropicClient struct {
 	apiKey   string
 	model    string
 	client   *http.Client
+	// noTemperature latches once the model rejects the temperature
+	// parameter (newer Claude models do), so later calls skip it instead
+	// of paying for a failed request first. See rejectsTemperature.
+	noTemperature atomic.Bool
 }
 
 type AnthropicClientConfig struct {
@@ -344,22 +349,40 @@ func (c *AnthropicClient) Chat(messages []Message, opts *ChatOptions) (string, e
 
 	system, chatMessages := splitSystemMessage(messages)
 
+	text, status, respBody, err := c.send(system, chatMessages, maxTokens, temperature, !c.noTemperature.Load())
+	if err == nil {
+		return text, nil
+	}
+	if status == http.StatusBadRequest && !c.noTemperature.Load() && rejectsTemperature(respBody) {
+		// Retry once without temperature and remember the model needs that.
+		c.noTemperature.Store(true)
+		text, _, _, err = c.send(system, chatMessages, maxTokens, temperature, false)
+	}
+	return text, err
+}
+
+// send performs one Messages API call. It returns the HTTP status and raw
+// error body alongside the error so Chat can decide whether a retry
+// without temperature is worthwhile.
+func (c *AnthropicClient) send(system string, chatMessages []Message, maxTokens int, temperature float64, withTemperature bool) (string, int, []byte, error) {
 	reqBody := anthropicRequest{
-		Model:       c.model,
-		System:      system,
-		Messages:    chatMessages,
-		MaxTokens:   maxTokens,
-		Temperature: temperature,
+		Model:     c.model,
+		System:    system,
+		Messages:  chatMessages,
+		MaxTokens: maxTokens,
+	}
+	if withTemperature {
+		reqBody.Temperature = &temperature
 	}
 
 	body, err := json.Marshal(reqBody)
 	if err != nil {
-		return "", fmt.Errorf("marshal request: %w", err)
+		return "", 0, nil, fmt.Errorf("marshal request: %w", err)
 	}
 
 	req, err := http.NewRequest(http.MethodPost, c.endpoint+"/v1/messages", bytes.NewReader(body))
 	if err != nil {
-		return "", fmt.Errorf("build request: %w", err)
+		return "", 0, nil, fmt.Errorf("build request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("x-api-key", c.apiKey)
@@ -367,26 +390,35 @@ func (c *AnthropicClient) Chat(messages []Message, opts *ChatOptions) (string, e
 
 	resp, err := c.client.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("request to anthropic failed: %w", err)
+		return "", 0, nil, fmt.Errorf("request to anthropic failed: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != 200 {
 		respBody, _ := io.ReadAll(resp.Body)
-		return "", fmt.Errorf("anthropic returned %d: %s", resp.StatusCode, string(respBody))
+		return "", resp.StatusCode, respBody, fmt.Errorf("anthropic returned %d: %s", resp.StatusCode, string(respBody))
 	}
 
 	var result anthropicResponse
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-		return "", fmt.Errorf("decode response: %w", err)
+		return "", resp.StatusCode, nil, fmt.Errorf("decode response: %w", err)
 	}
 
 	for _, block := range result.Content {
 		if block.Type == "text" && block.Text != "" {
-			return block.Text, nil
+			return block.Text, resp.StatusCode, nil, nil
 		}
 	}
-	return "", fmt.Errorf("anthropic returned no text content block")
+	return "", resp.StatusCode, nil, fmt.Errorf("anthropic returned no text content block")
+}
+
+// rejectsTemperature reports whether an API error body says the model does
+// not accept the temperature parameter. Newer Claude models answer a
+// request carrying it with 400 invalid_request_error ("`temperature` is
+// deprecated for this model"); matching on the parameter name rather than
+// the exact wording keeps this working if the message text changes.
+func rejectsTemperature(body []byte) bool {
+	return strings.Contains(strings.ToLower(string(body)), "temperature")
 }
 
 // Available does a lightweight reachability check. Anthropic has no
@@ -426,7 +458,7 @@ type anthropicRequest struct {
 	System      string    `json:"system,omitempty"`
 	Messages    []Message `json:"messages"`
 	MaxTokens   int       `json:"max_tokens"`
-	Temperature float64   `json:"temperature"`
+	Temperature *float64  `json:"temperature,omitempty"`
 }
 
 type anthropicResponse struct {

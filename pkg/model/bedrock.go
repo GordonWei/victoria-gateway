@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -48,6 +49,9 @@ type BedrockClient struct {
 	// construction time either; a bad endpoint or key only surfaces once
 	// something actually tries to use it).
 	loadErr error
+	// noTemperature latches once the model rejects the temperature
+	// parameter; see AnthropicClient.noTemperature.
+	noTemperature atomic.Bool
 }
 
 type BedrockClientConfig struct {
@@ -107,7 +111,7 @@ type bedrockAnthropicRequest struct {
 	System           string    `json:"system,omitempty"`
 	Messages         []Message `json:"messages"`
 	MaxTokens        int       `json:"max_tokens"`
-	Temperature      float64   `json:"temperature"`
+	Temperature      *float64  `json:"temperature,omitempty"`
 }
 
 // bedrockAnthropicVersion is the fixed value Bedrock's Anthropic Claude
@@ -171,12 +175,25 @@ func (c *BedrockClient) Chat(messages []Message, opts *ChatOptions) (string, err
 
 	system, chatMessages := splitSystemMessage(messages)
 
+	text, err := c.invoke(system, chatMessages, maxTokens, temperature, !c.noTemperature.Load())
+	if err != nil && !c.noTemperature.Load() && rejectsTemperature([]byte(err.Error())) {
+		// Same self-healing as AnthropicClient.Chat: retry once without
+		// temperature and remember that this model needs that.
+		c.noTemperature.Store(true)
+		text, err = c.invoke(system, chatMessages, maxTokens, temperature, false)
+	}
+	return text, err
+}
+
+func (c *BedrockClient) invoke(system string, chatMessages []Message, maxTokens int, temperature float64, withTemperature bool) (string, error) {
 	reqBody := bedrockAnthropicRequest{
 		AnthropicVersion: bedrockAnthropicVersion,
 		System:           system,
 		Messages:         chatMessages,
 		MaxTokens:        maxTokens,
-		Temperature:      temperature,
+	}
+	if withTemperature {
+		reqBody.Temperature = &temperature
 	}
 
 	body, err := json.Marshal(reqBody)
