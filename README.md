@@ -474,11 +474,11 @@ They are set at build time:
 
 ```bash
 docker build \
-  --build-arg VERSION=v1.17.1 \
+  --build-arg VERSION=v1.17.2 \
   --build-arg COMMIT=$(git rev-parse --short HEAD) \
-  -t victoria-gateway:v1.17.1 .
+  -t victoria-gateway:v1.17.2 .
 # or, without Docker:
-go build -ldflags "-X main.version=v1.17.1 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
+go build -ldflags "-X main.version=v1.17.2 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
 ```
 
 Without the build args the image reports `version="docker"`,
@@ -2334,6 +2334,14 @@ directory's README for why), a direct translation of the same
 Either path uses the same binary, the same `config.yaml`, and every
 feature above works identically regardless of which one runs it — pick
 whichever matches where you already run things.
+
+## v1.17.2
+
+Released 2026-12-02. Newer Claude models (for example `claude-haiku-5-5`)
+reject the `temperature` parameter with a 400. The `anthropic` and
+`bedrock` cloud providers now retry such a request once without
+`temperature` and remember that for the model, so switching to a newer
+model needs no config change. Other 400 errors are not retried.
 
 ## v1.17.1
 
