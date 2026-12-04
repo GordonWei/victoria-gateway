@@ -352,20 +352,21 @@ webhook_async: true
 #       #   Authorization: "Bearer REPLACE"
 #     # A chat product's incoming webhook wants its own JSON schema, so give
 #     # the channel a body_template (Go text/template; {{json .Text}} quotes
-#     # and escapes the notification text). Rendering is unit-tested against
+#     # and escapes the notification text; slack escapes & < > for Slack;
+#     # truncate N caps it at N bytes). Rendering is unit-tested against
 #     # local servers only — not verified against a real Slack/Teams
 #     # endpoint. See README "Slack, Teams and other chat webhooks".
 #     - name: "slack-ops"
 #       type: webhook
 #       url: "https://hooks.slack.com/services/REPLACE/REPLACE/REPLACE"
-#       body_template: '{"text": {{json .Text}}}'
+#       body_template: '{"text": {{json (slack .Text)}}}'
 #     - name: "teams-ops"
 #       type: webhook
 #       url: "REPLACE-teams-workflows-webhook-url"
 #       body_template: >-
 #         {"type":"message","attachments":[{"contentType":"application/vnd.microsoft.card.adaptive",
 #         "content":{"type":"AdaptiveCard","$schema":"http://adaptivecards.io/schemas/adaptive-card.json",
-#         "version":"1.4","body":[{"type":"TextBlock","text":{{json .Text}},"wrap":true}]}}]}
+#         "version":"1.4","body":[{"type":"TextBlock","text":{{json (truncate 20000 .Text)}},"wrap":true}]}}]}
 #   routes:
 #     - matchers:
 #         severity: critical

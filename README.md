@@ -663,14 +663,14 @@ notifications:
     - name: "slack-ops"
       type: webhook
       url: "https://hooks.slack.com/services/REPLACE/REPLACE/REPLACE"
-      body_template: '{"text": {{json .Text}}}'
+      body_template: '{"text": {{json (slack .Text)}}}'
     - name: "teams-ops"
       type: webhook
       url: "REPLACE-workflows-webhook-url"
       body_template: |
         {"type":"message","attachments":[{"contentType":"application/vnd.microsoft.card.adaptive",
         "content":{"type":"AdaptiveCard","$schema":"http://adaptivecards.io/schemas/adaptive-card.json",
-        "version":"1.4","body":[{"type":"TextBlock","text":{{json .Text}},"wrap":true}]}}]}
+        "version":"1.4","body":[{"type":"TextBlock","text":{{json (truncate 20000 .Text)}},"wrap":true}]}}]}
   routes:
     - default: true
       channels: ["slack-ops", "teams-ops"]
@@ -682,7 +682,15 @@ The template sees `.AlertName`, `.Host`, `.Summary`, `.AnalyzedBy`,
 notification pre-rendered as plain text, the same content as the Telegram
 push without its HTML. Wrap anything free-form in `{{json ...}}`, which
 quotes and escapes it: an LLM summary routinely contains quotes and
-newlines, and pasted into a template bare it breaks the JSON. The
+newlines, and pasted into a template bare it breaks the JSON. Two more
+functions help with chat products: `slack` escapes `&`, `<` and `>` into
+the entities Slack's message text expects (without it, a summary that
+mentions `<details>` or `a && b` is read as a link or mention), and
+`truncate N` cuts a string to at most N UTF-8 bytes, never mid-character,
+ending with the same 「已截斷」 marker the Telegram push uses — chat
+webhooks cap the request size, and a long cloud analysis in Chinese is
+three bytes a character. Apply both inside `json`, e.g.
+`{{json (truncate 20000 (slack .Text))}}`. The
 rendered body must be valid JSON. If it is not, the gateway refuses to
 send it, logs the reason, and counts a failed push for that channel.
 `body_template` is only valid on `type: webhook`, and a template that
@@ -695,9 +703,9 @@ Adaptive Card envelope, including a summary with quotes, newlines and
 angle brackets). Slack has been sent to a real incoming webhook
 (2026-10-04). **Teams has not**: its Adaptive Card schema comes from the
 product documentation, not a live test, so try it with a throwaway
-channel first. Two known rough edges: the text is not escaped for Slack's
-own `&`, `<`, `>` control characters, and a Teams Adaptive Card has a
-message size limit that a very long cloud analysis could exceed.
+channel first. A Teams Adaptive Card message is limited to about 28 KB,
+which is why the example above truncates the text to 20000 bytes; nothing
+truncates it unless the template asks for it.
 
 #### Getting alerts from something other than Alertmanager
 

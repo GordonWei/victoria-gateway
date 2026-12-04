@@ -1283,7 +1283,11 @@ func (c *Config) validateNotifications() error {
 			if ch.BodyTemplate != "" {
 				// Same function names as notify.bodyTemplateFuncs (this package
 				// can't import notify: notify → maintenance → config).
-				stub := template.FuncMap{"json": func(v any) (string, error) { return "", nil }}
+				stub := template.FuncMap{
+					"json":     func(v any) (string, error) { return "", nil },
+					"slack":    func(s string) string { return "" },
+					"truncate": func(max int, s string) string { return "" },
+				}
 				if _, err := template.New("body").Funcs(stub).Option("missingkey=error").Parse(ch.BodyTemplate); err != nil {
 					return fmt.Errorf("%s: body_template does not parse: %w", label, err)
 				}

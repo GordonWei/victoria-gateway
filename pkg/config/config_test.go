@@ -538,6 +538,13 @@ func TestValidate_Notifications_WebhookBodyTemplate(t *testing.T) {
 		t.Errorf("Validate() = %v, want nil for a template using the json func", err)
 	}
 
+	// slack and truncate must be known to the validation stub too, or a
+	// template the notifier accepts would be refused at startup.
+	c.Notifications.Channels[1].BodyTemplate = `{"text": {{json (truncate 20000 (slack .Text))}}}`
+	if err := c.Validate(); err != nil {
+		t.Errorf("Validate() = %v, want nil for a template using slack and truncate", err)
+	}
+
 	c.Notifications.Channels[1].BodyTemplate = `{"text": {{json .Text}`
 	wantErrContaining(t, c.Validate(), "body_template does not parse")
 

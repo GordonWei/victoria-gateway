@@ -9,6 +9,7 @@ import (
 	"strings"
 	"text/template"
 	"time"
+	"unicode/utf8"
 )
 
 // WebhookChannel POSTs each Message as JSON to an arbitrary HTTP
@@ -43,6 +44,48 @@ var bodyTemplateFuncs = template.FuncMap{
 		b, err := json.Marshal(v)
 		return string(b), err
 	},
+	// slack escapes the three characters Slack's message text treats as
+	// control characters (&, <, >) into the entities Slack documents, so
+	// an LLM summary that mentions "<details>" or "a && b" is shown as
+	// written instead of being read as a link or mention. Apply it before
+	// json: {"text": {{json (slack .Text)}}}.
+	"slack": slackEscape,
+	// truncate cuts s to at most max UTF-8 bytes (never mid-character),
+	// ending with the same 「已截斷」 marker the Telegram channel uses.
+	// Bytes, not characters, because chat webhooks cap the request size —
+	// a Teams Adaptive Card message is limited to about 28 KB, and a long
+	// cloud analysis in Chinese is three bytes a character. Apply it
+	// before json: {{json (truncate 20000 .Text)}}.
+	"truncate": truncateBytes,
+}
+
+// slackReplacer maps Slack's control characters to their entities. & must
+// be listed (strings.Replacer handles it in one pass, so an & produced by
+// the < or > replacement is never escaped a second time).
+var slackReplacer = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
+
+func slackEscape(s string) string { return slackReplacer.Replace(s) }
+
+// truncateBytes returns s unchanged if it fits in max bytes; otherwise the
+// longest prefix that, with truncationMarker appended, still fits. A max
+// too small to hold even the marker yields a plain byte-safe prefix.
+func truncateBytes(max int, s string) string {
+	if max <= 0 {
+		return ""
+	}
+	if len(s) <= max {
+		return s
+	}
+	marker := truncationMarker
+	room := max - len(marker)
+	if room <= 0 {
+		marker, room = "", max
+	}
+	cut := room
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut] + marker
 }
 
 // BodyTemplateData is what a body_template is executed against.

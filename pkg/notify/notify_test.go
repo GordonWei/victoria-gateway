@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 // fakeChannel records what it was asked to send and can be told to fail.
@@ -482,6 +483,77 @@ func TestWebhookChannel_BodyTemplate_TeamsAdaptiveCardShape(t *testing.T) {
 	}
 	if body := got.Attachments[0].Content.Body; len(body) != 1 || !strings.Contains(body[0].Text, "gemini") {
 		t.Errorf("card text should carry the notification: %s", raw)
+	}
+}
+
+func TestSlackEscape(t *testing.T) {
+	cases := map[string]string{
+		"plain":                 "plain",
+		"see <details> & retry": "see &lt;details&gt; &amp; retry",
+		"a && b > c":            "a &amp;&amp; b &gt; c",
+		"already &amp; once":    "already &amp;amp; once",
+		"<!channel> <@U123>":    "&lt;!channel&gt; &lt;@U123&gt;",
+		"中文 <tag> 不受影響":         "中文 &lt;tag&gt; 不受影響",
+	}
+	for in, want := range cases {
+		if got := slackEscape(in); got != want {
+			t.Errorf("slackEscape(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestTruncateBytes(t *testing.T) {
+	if got := truncateBytes(100, "short"); got != "short" {
+		t.Errorf("fits: got %q", got)
+	}
+	if got := truncateBytes(0, "x"); got != "" {
+		t.Errorf("max 0: got %q", got)
+	}
+	// Chinese is three bytes a character: the cut must land on a rune
+	// boundary and the result must stay within max bytes, marker included.
+	long := strings.Repeat("磁碟已滿", 2000) // 24000 bytes
+	for _, max := range []int{100, 1000, 20000, 20001, 20002} {
+		got := truncateBytes(max, long)
+		if len(got) > max {
+			t.Errorf("max %d: result is %d bytes", max, len(got))
+		}
+		if !utf8.ValidString(got) {
+			t.Errorf("max %d: result is not valid UTF-8", max)
+		}
+		if !strings.HasSuffix(got, truncationMarker) {
+			t.Errorf("max %d: missing truncation marker", max)
+		}
+	}
+	// A max smaller than the marker still returns something that fits.
+	if got := truncateBytes(5, long); len(got) > 5 || !utf8.ValidString(got) {
+		t.Errorf("tiny max: got %q (%d bytes)", got, len(got))
+	}
+}
+
+func TestWebhookChannel_BodyTemplate_SlackEscapeAndTruncate(t *testing.T) {
+	var raw []byte
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ = io.ReadAll(r.Body)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	ch := newTemplateChannel(t, srv.URL, `{"text": {{json (truncate 300 (slack .Text))}}}`)
+	msg := Message{AlertName: "InstanceDown", Host: "web01", Summary: "see <details> & retry\n" + strings.Repeat("長", 500), AnalyzedBy: "local"}
+	if err := ch.Send(msg); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	var got struct {
+		Text string `json:"text"`
+	}
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatalf("decode: %v\n%s", err, raw)
+	}
+	if !strings.Contains(got.Text, "see &lt;details&gt; &amp; retry") {
+		t.Errorf("text not escaped for Slack:\n%s", got.Text)
+	}
+	if len(got.Text) > 300 || !strings.HasSuffix(got.Text, truncationMarker) {
+		t.Errorf("text not truncated to 300 bytes with marker (%d bytes):\n%s", len(got.Text), got.Text)
 	}
 }
 
