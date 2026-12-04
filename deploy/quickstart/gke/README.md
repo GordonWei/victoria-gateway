@@ -1,8 +1,5 @@
 # Quickstart: victoria-gateway on GKE, from nothing
 
-> **Status: written, not yet run end to end.** Remove this line once a
-> full create → alert → delete run has passed.
-
 Everything needed to watch one alert go all the way through — a pod
 crash-loops, Prometheus notices, Alertmanager sends the webhook,
 victoria-gateway pulls that pod's logs from Loki, a small model in the
@@ -60,9 +57,9 @@ All commands below run from this directory unless they say otherwise.
 
 ```sh
 export PROJECT_ID=<your-project-id>
-export REGION=us-central1 ZONE=us-central1-a CLUSTER=vg-quickstart
+export REGION=us-central1 ZONE=us-central1-a CLUSTER=vg-quickstart REPO=vg-quickstart
 export PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format='value(projectNumber)')
-export IMAGE=$REGION-docker.pkg.dev/$PROJECT_ID/vg-quickstart/victoria-gateway:v1.17.2
+export IMAGE=$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/victoria-gateway:v1.17.2
 # keep this cluster's credentials out of your main kubeconfig
 export KUBECONFIG=$PWD/.kubeconfig-vg-quickstart
 ```
@@ -94,7 +91,7 @@ gcloud projects add-iam-policy-binding $PROJECT_ID --condition=None \
 ## 2. Build the image in Cloud Build
 
 ```sh
-gcloud artifacts repositories create vg-quickstart --project $PROJECT_ID \
+gcloud artifacts repositories create $REPO --project $PROJECT_ID \
   --location $REGION --repository-format docker
 
 # from the repo root
@@ -165,10 +162,11 @@ kubectl -n victoria-gateway rollout status deploy/victoria-gateway
 kubectl -n victoria-gateway exec deploy/victoria-gateway -- victoria-gateway doctor --probe-cloud
 ```
 
-Loki `/ready`, the local model's `/v1/models`, and — because of
-`--probe-cloud` — one tiny billed Vertex AI call, which is the proof that
-Workload Identity works (no key anywhere). Webhook channels show `SKIP`
-(there is no side-effect-free probe for them).
+Loki `/ready` and the local model's `/v1/models` should be `OK`. Webhook
+channels show `SKIP` (there is no side-effect-free probe for them).
+`--probe-cloud` sends one tiny billed Vertex AI call; with
+`gemini-2.5-flash` it currently reports `FAIL ... empty reply` even when
+Workload Identity works — see "What bit me". Step 8 is the real proof.
 
 ## 7. Break something
 
@@ -178,7 +176,8 @@ kubectl -n monitoring apply -f alert-rule.yaml
 ```
 
 `checkout-api` logs a DNS failure for its database and exits; the alert
-goes pending at its second restart and fires a minute later. Watch it:
+goes pending at its second restart and fires a minute later (about 2½
+minutes after `kubectl apply` in the test run). Watch it:
 
 ```sh
 kubectl -n victoria-gateway logs deploy/victoria-gateway -f
@@ -212,7 +211,9 @@ curl -s -X POST http://localhost:8090/webhook/alertmanager -H 'Content-Type: app
 ```
 
 The response says whether the local model answered it (`"analyzed_by":
-"local"`) or asked to escalate (`"escalated_to": "vertex-ai"`). Keep
+"local"`) or asked to escalate (`"escalated_to": "vertex-ai"`). In the
+test run the 1.5B model on CPU took about 110 seconds and answered it
+itself. Keep
 `startsAt`: without it the gateway answers `parse startsAt` and analyzes
 nothing.
 
@@ -221,12 +222,14 @@ nothing.
 ```sh
 kill %1 2>/dev/null   # the port-forward, if still running
 gcloud container clusters delete $CLUSTER --project $PROJECT_ID --zone $ZONE --quiet
-gcloud artifacts repositories delete vg-quickstart --project $PROJECT_ID --location $REGION --quiet
+gcloud artifacts repositories delete $REPO --project $PROJECT_ID --location $REGION --quiet
 gcloud projects remove-iam-policy-binding $PROJECT_ID --condition=None \
   --role=roles/aiplatform.user \
   --member="principal://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$PROJECT_ID.svc.id.goog/subject/ns/victoria-gateway/sa/victoria-gateway"
-# Cloud Build keeps the uploaded source tarball here:
-gcloud storage rm "gs://${PROJECT_ID}_cloudbuild/source/**" --project $PROJECT_ID
+# Cloud Build keeps the uploaded source tarball: delete the one `gcloud
+# builds submit` printed in step 2 ("Uploading tarball of [.] to [gs://…]").
+# Don't wildcard the folder if other builds in the project use it.
+gcloud storage rm "gs://${PROJECT_ID}_cloudbuild/source/<that-file>.tgz"
 rm -f .kubeconfig-vg-quickstart my-config.yaml
 ```
 
@@ -236,11 +239,30 @@ Then confirm nothing is left:
 gcloud container clusters list --project $PROJECT_ID
 gcloud compute disks list --project $PROJECT_ID --filter="name~gke-$CLUSTER"
 gcloud compute addresses list --project $PROJECT_ID
-gcloud artifacts repositories list --project $PROJECT_ID --location $REGION --filter="name~vg-quickstart"
+gcloud artifacts repositories list --project $PROJECT_ID --location $REGION --filter="name~$REPO"
 gcloud projects get-iam-policy $PROJECT_ID --format=json | grep -c "ns/victoria-gateway/sa/victoria-gateway"
 ```
 
 The first four should list nothing; the last should print `0`.
+
+## What bit me
+
+- **`doctor --probe-cloud` says `empty reply` for Vertex AI.** The probe
+  asks for at most 16 output tokens; `gemini-2.5-flash` is a thinking
+  model and spends that budget thinking, so the visible reply is empty.
+  It is not an auth failure (a missing role is a 403 with a message). The
+  real alert in step 8 went through Vertex AI fine.
+- **The small model is slow.** About 110 seconds for one alert on an
+  `e2-standard-2` node, inside `timeout_sec: 240` but far over the 60s
+  default. That is why the demo alert is in `escalation.always_cloud`: it
+  goes straight to Vertex AI and comes back in seconds.
+- **The demo alert keeps coming back.** The demo never stops
+  crash-looping, so Alertmanager re-sends it; each time is a new Vertex AI
+  call. Delete the demo app once you've seen it.
+
+Verified 2026-12-04 with v1.17.2: cluster created in ~7 minutes, Cloud
+Build ~2 minutes, monitoring stack ~2½ minutes, Ollama ready ~2 minutes,
+first escalated analysis in the sink ~2½ minutes after the demo app.
 
 ## Not production
 
