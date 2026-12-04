@@ -75,8 +75,8 @@ aws ecr create-repository --repository-name victoria-gateway --region us-east-1
 aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin ${REPO%%/*}
 
 # from the repo root
-docker build --platform linux/arm64 --build-arg VERSION=v1.17.0 -t $REPO:v1.17.0 ../../..
-docker push $REPO:v1.17.0
+docker build --platform linux/arm64 --build-arg VERSION=v1.17.2 -t $REPO:v1.17.2 ../../..
+docker push $REPO:v1.17.2
 ```
 
 The node group's IAM role can already pull from ECR in the same account;
@@ -124,7 +124,7 @@ kubectl -n victoria-gateway create secret generic victoria-gateway-telegram \
 Point the kustomization at your image and apply:
 
 ```sh
-cd vg && kustomize edit set image REPLACE-your-registry/victoria-gateway=$REPO:v1.17.0 && cd ..
+cd vg && kustomize edit set image REPLACE-your-registry/victoria-gateway=$REPO:v1.17.2 && cd ..
 kubectl apply -k vg
 kubectl -n victoria-gateway rollout status deploy/victoria-gateway
 ```
