@@ -1,0 +1,14 @@
+# Builds the gateway image in Cloud Build and pushes it to Artifact
+# Registry, so nothing has to be built or pulled on your own machine.
+# Run from the repo root (README.md, step 2):
+#   gcloud builds submit --config deploy/quickstart/gke/cloudbuild.yaml \
+#     --substitutions=_IMAGE=$IMAGE,_VERSION=v1.17.2 .
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "--build-arg", "VERSION=${_VERSION}", "-t", "${_IMAGE}", "."]
+images: ["${_IMAGE}"]
+substitutions:
+  _IMAGE: ""
+  _VERSION: "docker"
+options:
+  logging: CLOUD_LOGGING_ONLY

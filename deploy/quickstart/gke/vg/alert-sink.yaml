@@ -1,0 +1,37 @@
+# A stand-in for a chat channel: an echo server that logs every request
+# body it receives. config.yaml's `sink` webhook channel posts each
+# analysis here, so `kubectl -n victoria-gateway logs deploy/alert-sink`
+# shows the summary without a Telegram bot. Cluster-internal only.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alert-sink
+  namespace: victoria-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: alert-sink }
+  template:
+    metadata:
+      labels: { app: alert-sink }
+    spec:
+      containers:
+        - name: alert-sink
+          image: mendhak/http-https-echo:35
+          env:
+            - { name: HTTP_PORT, value: "8080" }
+            - { name: LOG_WITHOUT_NEWLINE, value: "true" }
+          ports:
+            - { containerPort: 8080, name: http }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alert-sink
+  namespace: victoria-gateway
+spec:
+  selector: { app: alert-sink }
+  ports:
+    - { name: http, port: 8080, targetPort: http }

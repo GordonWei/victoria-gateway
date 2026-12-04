@@ -1,0 +1,37 @@
+# Something to alert on: a pod that logs a believable failure and exits,
+# so it lands in CrashLoopBackOff. alert-rule.yaml fires on its restarts.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-api
+  namespace: demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: checkout-api }
+  template:
+    metadata:
+      labels: { app: checkout-api }
+    spec:
+      containers:
+        - name: checkout-api
+          image: busybox:1.37
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "level=info msg=\"starting checkout-api\" version=2.4.1"
+              echo "level=info msg=\"loading config\" path=/etc/checkout/config.yaml"
+              echo "level=info msg=\"connecting to database\" host=orders-db.demo.svc port=5432"
+              sleep 3
+              echo "level=error msg=\"database connection failed\" err=\"dial tcp: lookup orders-db.demo.svc: no such host\" attempt=1"
+              sleep 2
+              echo "level=error msg=\"database connection failed\" err=\"dial tcp: lookup orders-db.demo.svc: no such host\" attempt=2"
+              echo "level=fatal msg=\"giving up after 2 attempts, exiting\""
+              exit 1
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }

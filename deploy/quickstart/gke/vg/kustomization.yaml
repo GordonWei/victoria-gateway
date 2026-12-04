@@ -1,0 +1,34 @@
+# deploy/k8s plus what the GKE quickstart adds: the Workload Identity
+# ServiceAccount, the alert-sink echo server, and your image. Set the
+# image with
+#   kustomize edit set image REPLACE-your-registry/victoria-gateway=<your Artifact Registry image>
+# (or edit newName/newTag below by hand).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../k8s
+  - serviceaccount.yaml
+  - alert-sink.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: victoria-gateway
+    patch: |-
+      - op: add
+        path: /spec/template/spec/serviceAccountName
+        value: victoria-gateway
+      # Optional Telegram bot token from its own Secret (README step 5),
+      # so config.yaml holds no credential at all.
+      - op: add
+        path: /spec/template/spec/containers/0/env
+        value:
+          - name: VICTORIA_GATEWAY_TELEGRAM_BOT_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: victoria-gateway-telegram
+                key: bot_token
+                optional: true
+images:
+  - name: REPLACE-your-registry/victoria-gateway
+    newName: REPLACE-your-artifact-registry-repo
+    newTag: latest
