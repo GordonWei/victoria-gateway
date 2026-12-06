@@ -45,9 +45,12 @@ type Config struct {
 	Summarizer LLMConfig        `yaml:"summarizer"`
 	// SummaryLanguage is the language the AI summary is written in, for
 	// the local summarizer and cloud escalations alike: "zh-TW" (the
-	// default when empty) or "en". It switches the whole prompt, not just
-	// one "answer in X" line — small local models follow the prompt's own
-	// language far more reliably than an instruction to switch.
+	// default when empty), "zh-CN" or "en". It switches the whole prompt,
+	// not just one "answer in X" line — small local models follow the
+	// prompt's own language far more reliably than an instruction to
+	// switch. Since v1.19.0 it also sets the language of the fixed text
+	// around the summary: notifications, Telegram buttons, the tracker
+	// issue body and the /pending, /incidents and /audit pages.
 	SummaryLanguage string       `yaml:"summary_language"`
 	Cloud           *CloudConfig `yaml:"cloud"` // optional: cloud model for escalated alerts
 	// CloudFallbacks are tried in order when the legacy cloud block's own
@@ -1573,7 +1576,7 @@ func SameListenAddr(a, b string) bool {
 
 // summaryLanguages mirrors aiops.SupportedLanguages (pkg/config doesn't
 // import pkg/aiops); TestSummaryLanguagesMatchAiops keeps them in step.
-var summaryLanguages = []string{"zh-TW", "en"}
+var summaryLanguages = []string{"zh-TW", "zh-CN", "en"}
 
 // validateSummaryLanguage rejects any summary_language other than ""
 // and the supported values. A typo ("zh_TW", "english") fails at startup

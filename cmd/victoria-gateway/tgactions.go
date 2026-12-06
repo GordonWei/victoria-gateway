@@ -5,6 +5,8 @@ package main
 // checks that come first (chat, user allowlist, HMAC, single-use nonce).
 
 import (
+	"github.com/gordonwei/victoria-gateway/pkg/i18n"
+
 	"context"
 	"fmt"
 	"log"
@@ -84,6 +86,7 @@ func newTelegramActions(cfg *config.Config, h *handler, apiBase string, sil sile
 			h.recordAudit(actx, audit.Entry{Actor: actor, Action: action, Target: target, Detail: detail})
 		},
 		Count: h.metrics.IncTelegramActionsTotal,
+		Lang:  h.summaryLanguage(),
 	}
 	return ta
 }
@@ -116,10 +119,11 @@ func (h *handler) telegramButtons(res alertResult, labels map[string]string) []n
 		log.Printf("telegram_actions: could not issue buttons, sending without them: %v", err)
 		return nil
 	}
+	lang := h.summaryLanguage()
 	label := map[tgactions.Kind]string{
-		tgactions.KindAck:      "✅ 確認",
-		tgactions.KindEscalate: "☁️ 立即升級",
-		tgactions.KindSilence:  "🔕 靜默 " + shortDuration(ta.silenceFor),
+		tgactions.KindAck:      i18n.T(lang, "✅ 確認"),
+		tgactions.KindEscalate: i18n.T(lang, "☁️ 立即升級"),
+		tgactions.KindSilence:  i18n.T(lang, "🔕 靜默 ") + shortDuration(ta.silenceFor),
 	}
 	out := make([]notify.Action, 0, len(kinds))
 	for _, k := range kinds {
@@ -144,28 +148,30 @@ func telegramWho(u tgactions.User) string {
 
 // execTelegramAction carries out one verified press.
 func (h *handler) execTelegramAction(ctx context.Context, kind tgactions.Kind, payload any, user tgactions.User) tgactions.Outcome {
+	lang := h.summaryLanguage()
 	p, ok := payload.(*actionPayload)
 	if !ok {
-		return tgactions.Outcome{Result: "error", Toast: "內部錯誤：無法辨識這個按鈕。"}
+		return tgactions.Outcome{Result: "error", Toast: i18n.T(lang, "內部錯誤：無法辨識這個按鈕。")}
 	}
 	subject := fmt.Sprintf("alertname=%s host=%s", p.alertName, p.host)
 	switch kind {
 	case tgactions.KindAck:
 		return tgactions.Outcome{
-			Result: "ok", Detail: subject, Toast: "已確認。",
-			Reply: fmt.Sprintf("✅ %s 已確認處理 %s（%s）", telegramWho(user), p.alertName, p.host),
+			Result: "ok", Detail: subject, Toast: i18n.T(lang, "已確認。"),
+			Reply: i18n.Tf(lang, "✅ %s 已確認處理 %s（%s）", telegramWho(user), p.alertName, p.host),
 		}
 	case tgactions.KindEscalate:
 		return h.telegramEscalate(p, user, subject)
 	case tgactions.KindSilence:
 		return h.telegramSilence(ctx, p, user, subject)
 	}
-	return tgactions.Outcome{Result: "error", Detail: subject, Toast: "不支援的動作。"}
+	return tgactions.Outcome{Result: "error", Detail: subject, Toast: i18n.T(lang, "不支援的動作。")}
 }
 
 func (h *handler) telegramEscalate(p *actionPayload, user tgactions.User, subject string) tgactions.Outcome {
+	lang := h.summaryLanguage()
 	if p.esc == nil || len(p.esc.steps) == 0 {
-		return tgactions.Outcome{Result: "no_target", Detail: subject, Toast: "這則告警沒有可升級的雲端目標。"}
+		return tgactions.Outcome{Result: "no_target", Detail: subject, Toast: i18n.T(lang, "這則告警沒有可升級的雲端目標。")}
 	}
 	reason := fmt.Sprintf("telegram button by user %d", user.ID)
 	if !h.allowEscalation() {
@@ -173,7 +179,7 @@ func (h *handler) telegramEscalate(p *actionPayload, user tgactions.User, subjec
 		h.auditEscalationRateLimited(p.esc.alert, reason)
 		return tgactions.Outcome{
 			Result: "rate_limited", Detail: subject, Release: true,
-			Toast: "已達 escalation.max_per_hour 上限，這個按鈕稍後還能再按。",
+			Toast: i18n.T(lang, "已達 escalation.max_per_hour 上限，這個按鈕稍後還能再按。"),
 		}
 	}
 	// A cloud call can take minutes; the press is answered now and the
@@ -184,9 +190,9 @@ func (h *handler) telegramEscalate(p *actionPayload, user tgactions.User, subjec
 	go func() {
 		defer h.inFlight.Done()
 		result, step, err := h.runEscalation(esc.steps, esc.alert, esc.logs, esc.ragContext, reason)
-		msg := notify.Message{AlertName: p.alertName, Host: p.host}
+		msg := notify.Message{AlertName: p.alertName, Host: p.host, Lang: lang}
 		if err != nil {
-			msg.Error = "立即升級失敗：" + h.maskText(err.Error())
+			msg.Error = i18n.T(lang, "立即升級失敗：") + h.maskText(err.Error())
 		} else {
 			result = h.maskResult(result)
 			msg.Summary = result.Summary
@@ -196,8 +202,8 @@ func (h *handler) telegramEscalate(p *actionPayload, user tgactions.User, subjec
 		h.notifier.Dispatch(msg, p.labels)
 	}()
 	return tgactions.Outcome{
-		Result: "ok", Detail: subject + " started=true", Toast: "已送出升級，結果會另外推播。",
-		Reply: fmt.Sprintf("☁️ %s 要求立即升級 %s（%s），分析中…", telegramWho(user), p.alertName, p.host),
+		Result: "ok", Detail: subject + " started=true", Toast: i18n.T(lang, "已送出升級，結果會另外推播。"),
+		Reply: i18n.Tf(lang, "☁️ %s 要求立即升級 %s（%s），分析中…", telegramWho(user), p.alertName, p.host),
 	}
 }
 
@@ -218,9 +224,10 @@ func silenceMatchers(labels map[string]string) []alertmanager.Matcher {
 }
 
 func (h *handler) telegramSilence(ctx context.Context, p *actionPayload, user tgactions.User, subject string) tgactions.Outcome {
+	lang := h.summaryLanguage()
 	ta := h.tgActions
 	if ta == nil || ta.silencer == nil || p.labels["alertname"] == "" {
-		return tgactions.Outcome{Result: "no_target", Detail: subject, Toast: "沒有設定 Alertmanager，無法靜默。"}
+		return tgactions.Outcome{Result: "no_target", Detail: subject, Toast: i18n.T(lang, "沒有設定 Alertmanager，無法靜默。")}
 	}
 	dur := ta.silenceFor
 	if limit := time.Duration(config.TelegramActionsMaxSilenceSec) * time.Second; dur > limit {
@@ -233,10 +240,10 @@ func (h *handler) telegramSilence(ctx context.Context, p *actionPayload, user tg
 		fmt.Sprintf("Silenced for %s from a victoria-gateway Telegram button; expires on its own.", dur))
 	if err != nil {
 		log.Printf("telegram_actions: create silence for %s: %v", subject, err)
-		return tgactions.Outcome{Result: "error", Detail: subject, Release: true, Toast: "建立靜默失敗，請稍後再試或到 Alertmanager 手動處理。"}
+		return tgactions.Outcome{Result: "error", Detail: subject, Release: true, Toast: i18n.T(lang, "建立靜默失敗，請稍後再試或到 Alertmanager 手動處理。")}
 	}
 	return tgactions.Outcome{
-		Result: "ok", Detail: fmt.Sprintf("%s silence_id=%s duration=%s", subject, id, dur), Toast: "已靜默。",
-		Reply: fmt.Sprintf("🔕 %s 已靜默 %s（%s）%s，到期自動解除（silence %s）", telegramWho(user), p.alertName, p.host, shortDuration(dur), id),
+		Result: "ok", Detail: fmt.Sprintf("%s silence_id=%s duration=%s", subject, id, dur), Toast: i18n.T(lang, "已靜默。"),
+		Reply: i18n.Tf(lang, "🔕 %s 已靜默 %s（%s）%s，到期自動解除（silence %s）", telegramWho(user), p.alertName, p.host, shortDuration(dur), id),
 	}
 }

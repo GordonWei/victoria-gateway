@@ -345,6 +345,9 @@ func runServe(args []string) {
 		fmt.Printf("   log source (%s): %s | summarizer: %s | notify: %v | cloud: %v | rag: %v\n",
 			srcType, logSourceDesc, summarizerBanner(cfg), h.notifier.Enabled(), cloud != nil, ragEnabled)
 	}
+	if cfg.SummaryLanguage != "" {
+		fmt.Printf("   summary_language: %s (summaries, notifications, Telegram buttons and web pages)\n", cfg.SummaryLanguage)
+	}
 	for _, line := range startupNotes(cfg) {
 		fmt.Printf("   %s\n", line)
 	}
@@ -1255,7 +1258,7 @@ func (h *handler) captureIncident(alert aiops.Alert, logs []aiops.LogEntry, resu
 		if escalatedTo != "" {
 			analyzedLabel = fmt.Sprintf("%s → %s", analyzedBy, escalatedTo)
 		}
-		n, err := h.tracker.CreateIssue(context.Background(), title, issueBody(analyzedLabel, result))
+		n, err := h.tracker.CreateIssue(context.Background(), title, issueBody(h.summaryLanguage(), analyzedLabel, result))
 		if err != nil {
 			log.Printf("aiops: create issue failed, capturing without a linked issue: %v", err)
 			h.metrics.IncTrackerCreateIssueFailuresTotal()
@@ -1342,7 +1345,7 @@ func (h *handler) retrieveRAGContext(alert aiops.Alert, logs []aiops.LogEntry) (
 		h.metrics.IncRAGSearchFailuresTotal()
 		return "", nil
 	}
-	return rag.FormatContext(records), h.similarIncidents(records)
+	return rag.FormatContextInLanguage(h.summaryLanguage(), records), h.similarIncidents(records)
 }
 
 // similarIncidents converts search hits above the similarity threshold
@@ -1402,6 +1405,7 @@ func (h *handler) notifyResult(res alertResult, labels map[string]string) {
 		PendingURL:  pendingURL,
 
 		MitigationNote: res.mitigationNote,
+		Lang:           h.summaryLanguage(),
 		Actions:        h.telegramButtons(res, labels),
 	}, labels)
 }

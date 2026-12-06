@@ -23,6 +23,40 @@ response body. So the Telegram push is the only place the LLM's answer
 actually reaches anyone; without it, the summary would be computed and then
 silently discarded.
 
+## 简体中文快速开始
+
+Victoria Gateway 收到 Alertmanager 告警后，先捞同一台主机、同一时间窗口的日志，交给本地模型整理成摘要，再推送到 Telegram。设置 `summary_language: "zh-CN"` 之后，摘要、通知、Telegram 按钮、Issue 内容和 `/pending`、`/incidents`、`/audit` 页面都会用简体中文。
+
+1. 构建镜像（在跑 Loki／Alertmanager 的那台服务器上，于 repo 根目录执行）：
+
+   ```bash
+   docker build -t victoria-gateway:latest .
+   ```
+
+2. 复制配置文件，填好所有 `REPLACE` 标记（Loki 地址、本地模型的 endpoint 和 model、Telegram bot token／chat_id），并打开简体中文：
+
+   ```bash
+   mkdir -p ./victoria-gateway
+   cp deploy/config.docker.yaml ./victoria-gateway/config.yaml
+   ```
+
+   ```yaml
+   summary_language: "zh-CN"
+   ```
+
+3. 把 `deploy/docker-compose.snippet.yml` 里的服务贴进现有的 `docker-compose.yml`（`networks` 要和 Loki／Alertmanager 在同一个网络），然后启动：
+
+   ```bash
+   docker compose up -d victoria-gateway
+   docker compose exec victoria-gateway victoria-gateway doctor
+   ```
+
+   `doctor` 没有 `FAIL` 就代表配置可用，`summary_language` 那一行会显示 `zh-CN`。
+
+4. 在 Alertmanager 加一个 webhook receiver 指向 `http://victoria-gateway:8090/webhook/alertmanager`（范例见 `deploy/alertmanager_receiver_example.md`）。webhook 不要暴露在公网，请设置 `webhook_auth`。
+
+完整步骤见 `DEPLOYMENT.md`（英文）。AI 的分析在人确认之前都只是未验证的猜测；确认过的案例才会进入 RAG，成为下一次相似告警的参考。
+
 ## How it works
 
 Swimlanes below group each step by who actually does it — useful for seeing
@@ -275,7 +309,7 @@ summarizer:
   # breaker_failures: 2       # optional; circuit breaker, 0 = off
   # breaker_cooldown_sec: 120 # optional; see "Health checks and the circuit breaker"
 
-# summary_language: "en"  # optional; "zh-TW" (default) or "en", see "Summary language"
+# summary_language: "en"  # optional; "zh-TW" (default), "zh-CN" or "en", see "Summary language"
 
 telegram:
   bot_token: ""   # leave empty to disable the push
@@ -292,10 +326,10 @@ comments (including the optional sections below).
 ### Summary language
 
 The AI summary is written in Traditional Chinese by default. Set
-`summary_language: "en"` to get it in English instead:
+`summary_language` to get it in Simplified Chinese or English instead:
 
 ```yaml
-summary_language: "en"   # "zh-TW" (default) or "en"
+summary_language: "zh-CN"   # "zh-TW" (default), "zh-CN" or "en"
 ```
 
 It applies to the local summarizer and to cloud escalations alike, so
@@ -303,14 +337,23 @@ an escalated alert comes back in the same language as a local one. The
 switch replaces the whole prompt — system prompt, field labels and the
 data-block markers — not just an "answer in English" line, because small
 local models follow the language the prompt is written in much more
-reliably than an instruction to switch. Any other value fails config
-validation at startup (`doctor` reports it too) rather than quietly
-falling back.
+reliably than an instruction to switch. The zh-CN prompt is written with
+mainland technical terms (日志, 告警, 数据), not converted character by
+character from the zh-TW one. Any other value fails config validation at
+startup (`doctor` reports it too) rather than quietly falling back.
+
+Since v1.19.0 the same setting also picks the language of the fixed text
+around the summary: notification headings, Telegram button labels and
+replies, the tracker issue body, and the `/pending`, `/incidents` and
+`/audit` pages. With `summary_language` unset (or `"zh-TW"`) all of it is
+byte for byte what earlier versions sent. Only labels change; Telegram
+button callback data doesn't depend on the language.
 
 What it doesn't change: the alert, log and past-incident text is sent as
-is (a RAG entry written in Chinese stays Chinese), and the fixed text
-around the summary — Telegram message headings and buttons, tracker
-issue boilerplate, the web UI — is still Chinese.
+is (a RAG entry written in Chinese stays Chinese), the audit log's action
+names and the gateway's own log lines stay English, and a custom
+`body_template` keeps whatever text you wrote in it (its `.Text` and
+`truncate` follow the language).
 
 ### Environment variable overrides
 
@@ -2433,6 +2476,21 @@ directory's README for why), a direct translation of the same
 Either path uses the same binary, the same `config.yaml`, and every
 feature above works identically regardless of which one runs it — pick
 whichever matches where you already run things.
+
+## v1.19.0 (Unreleased)
+
+One config value added; nothing changes unless you set it.
+
+- `summary_language: "zh-CN"`: Simplified Chinese, with a prompt written in
+  mainland technical terms rather than converted from zh-TW.
+- `summary_language` now also sets the language of the fixed text around
+  the summary: notifications (Telegram, webhook `.Text`), Telegram buttons
+  and their replies, the tracker issue body, the RAG block in the prompt,
+  and the `/pending`, `/incidents` and `/audit` pages. In `en` mode these
+  were still Chinese before.
+- zh-TW (the default) is unchanged byte for byte; a golden test rendered
+  from v1.18.0 pins it.
+- `doctor` lists the language, and the startup banner prints it when set.
 
 ## v1.18.0
 

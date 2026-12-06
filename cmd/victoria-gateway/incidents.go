@@ -10,7 +10,6 @@ package main
 
 import (
 	"errors"
-	"html/template"
 	"log"
 	"net/http"
 	"strconv"
@@ -43,9 +42,9 @@ form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7d
 form.filter button:hover { background: #343a46; }
 `
 
-var incidentListTmpl = template.Must(template.New("list").Parse(`<!doctype html>
+var incidentListTmpl = newPageTemplates("list", `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>victoria-gateway incidents</title><style>` + incidentsBaseCSS + incidentsFormCSS + `</style></head>
+<title>victoria-gateway incidents</title><style>`+incidentsBaseCSS+incidentsFormCSS+`</style></head>
 <body>
 <h1>已確認事件（{{if or .AlertName .Host}}符合篩選條件{{else}}最近{{end}} {{len .Records}} 筆）</h1>
 <form class="filter" method="get" action="/incidents">
@@ -71,11 +70,11 @@ var incidentListTmpl = template.Must(template.New("list").Parse(`<!doctype html>
 <p class="muted">還沒有任何已確認的事件。</p>
 {{end}}
 <p class="muted">victoria-gateway · 只列 Confirmed 記錄；?limit=N 可調（上限 100）、?alertname=/?host= 可做子字串篩選</p>
-</body></html>`))
+</body></html>`)
 
-var incidentDetailTmpl = template.Must(template.New("detail").Parse(`<!doctype html>
+var incidentDetailTmpl = newPageTemplates("detail", `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>incident/{{.ID}} — {{.AlertName}}</title><style>` + incidentsBaseCSS + `</style></head>
+<title>incident/{{.ID}} — {{.AlertName}}</title><style>`+incidentsBaseCSS+`</style></head>
 <body>
 <h1>incident/{{.ID}} — {{.AlertName}}</h1>
 <table>
@@ -90,7 +89,7 @@ var incidentDetailTmpl = template.Must(template.New("detail").Parse(`<!doctype h
 <div class="mono">{{.Summary}}</div>
 {{if .LogExcerpt}}<h1>當時的 log 片段</h1><div class="mono">{{.LogExcerpt}}</div>{{end}}
 <p class="muted"><a href="/incidents">← 全部事件</a></p>
-</body></html>`))
+</body></html>`)
 
 // handleIncidentsList serves GET /incidents. Registered only when RAG is
 // enabled (see runServe), so h.rag is always non-nil here.
@@ -128,7 +127,7 @@ func (h *handler) handleIncidentsList(w http.ResponseWriter, r *http.Request) {
 		Host      string
 		Limit     int
 	}{records, filter.AlertName, filter.Host, limit}
-	if err := incidentListTmpl.Execute(w, page); err != nil {
+	if err := incidentListTmpl.For(h.summaryLanguage()).Execute(w, page); err != nil {
 		log.Printf("incidents: render list: %v", err)
 	}
 }
@@ -156,7 +155,7 @@ func (h *handler) handleIncidentDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := incidentDetailTmpl.Execute(w, rec); err != nil {
+	if err := incidentDetailTmpl.For(h.summaryLanguage()).Execute(w, rec); err != nil {
 		log.Printf("incidents: render detail: %v", err)
 	}
 }

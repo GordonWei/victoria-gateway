@@ -370,3 +370,26 @@ func TestProcessor_ReleaseAllowsRetry(t *testing.T) {
 		t.Fatalf("counts %v, want %s", r.counts, want)
 	}
 }
+
+// Refusal toasts are in the configured language; zh-TW ("") is the text
+// v1.18.0 sent. The callback data and refusal reasons don't change.
+func TestProcessor_RefusalToastLanguage(t *testing.T) {
+	for lang, want := range map[string]string{
+		"":      "你沒有權限使用這些按鈕。",
+		"zh-CN": "你没有权限使用这些按钮。",
+		"en":    "You're not allowed to use these buttons.",
+	} {
+		r := newProcRig(t)
+		r.p.Lang = lang
+		r.p.Handle(context.Background(), press(7, -1001, r.button(t, KindAck)))
+		r.api.mu.Lock()
+		answers := append([]string(nil), r.api.answers...)
+		r.api.mu.Unlock()
+		if len(answers) != 1 || !strings.Contains(answers[0], want) {
+			t.Errorf("%q: answers %v, want %q", lang, answers, want)
+		}
+		if len(r.counts) != 1 || r.counts[0] != "denied/"+DeniedUser {
+			t.Errorf("%q: counts %v", lang, r.counts)
+		}
+	}
+}

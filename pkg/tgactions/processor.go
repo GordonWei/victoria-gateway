@@ -1,6 +1,8 @@
 package tgactions
 
 import (
+	"github.com/gordonwei/victoria-gateway/pkg/i18n"
+
 	"context"
 	"errors"
 	"fmt"
@@ -44,6 +46,9 @@ type Processor struct {
 	// Count, if set, is told every outcome: action is the kind or
 	// "denied", result the outcome or the refusal reason.
 	Count func(action, result string)
+	// Lang is the language of the refusal toasts (see i18n.Supported;
+	// "" is zh-TW). Callback data never depends on it.
+	Lang string
 }
 
 // Refusal reasons, as recorded in audit and metrics.
@@ -67,26 +72,26 @@ func (p *Processor) Handle(ctx context.Context, cq CallbackQuery) {
 		p.answer(ctx, cq.ID, toast)
 	}
 	if cq.Message == nil || cq.Message.Chat.ID != p.ChatID {
-		deny(DeniedChat, "這個按鈕不屬於本服務的通知群組。")
+		deny(DeniedChat, i18n.T(p.Lang, "這個按鈕不屬於本服務的通知群組。"))
 		return
 	}
 	msgID = cq.Message.MessageID
 	if !p.Allowed[cq.From.ID] {
-		deny(DeniedUser, "你沒有權限使用這些按鈕。")
+		deny(DeniedUser, i18n.T(p.Lang, "你沒有權限使用這些按鈕。"))
 		return
 	}
 	nonce, err := p.Signer.Verify(cq.Data)
 	if err != nil {
-		deny(DeniedSignature, "按鈕資料無效。")
+		deny(DeniedSignature, i18n.T(p.Lang, "按鈕資料無效。"))
 		return
 	}
 	kind, payload, err := p.Store.Claim(nonce)
 	switch {
 	case errors.Is(err, ErrUsed):
-		deny(DeniedReplay, "這個按鈕已經處理過了。")
+		deny(DeniedReplay, i18n.T(p.Lang, "這個按鈕已經處理過了。"))
 		return
 	case err != nil:
-		deny(DeniedExpired, "這個按鈕已過期（或服務重啟過），請到 /pending 頁面處理。")
+		deny(DeniedExpired, i18n.T(p.Lang, "這個按鈕已過期（或服務重啟過），請到 /pending 頁面處理。"))
 		return
 	}
 	out := p.Exec(ctx, kind, payload, cq.From)

@@ -220,14 +220,14 @@ func TestTruncateTelegramHTML_DoesNotCutEntityOrTag(t *testing.T) {
 	// to before the '&'.
 	padding := strings.Repeat("a", 50)
 	text := padding + "&amp;" + strings.Repeat("b", 100)
-	cut := truncateTelegramHTML(text, 52+len([]rune(truncationMarker)))
+	cut := truncateTelegramHTML(text, 52+len([]rune(truncationMarker)), truncationMarker)
 	if strings.Contains(cut, "&a") && !strings.Contains(cut, "&amp;") {
 		t.Errorf("cut landed inside an entity: %q", cut)
 	}
 
 	// A cut right after an opening <b> must close it.
 	text2 := "<b>" + strings.Repeat("c", 200) + "</b>"
-	cut2 := truncateTelegramHTML(text2, 50+len([]rune(truncationMarker)))
+	cut2 := truncateTelegramHTML(text2, 50+len([]rune(truncationMarker)), truncationMarker)
 	if strings.Count(cut2, "<b>") != strings.Count(cut2, "</b>") {
 		t.Errorf("unbalanced <b> after truncation: %q", cut2)
 	}

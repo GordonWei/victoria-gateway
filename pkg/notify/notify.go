@@ -55,6 +55,11 @@ type Message struct {
 	// Telegram caps a message at 4096 characters.
 	MitigationNote string
 
+	// Lang is the language the fixed text around the summary is written
+	// in (see i18n.Supported; "" is zh-TW, the text every version before
+	// v1.19.0 sent). The summary itself is whatever the model wrote.
+	Lang string
+
 	// Actions are inline buttons to offer with this message (see
 	// telegram_actions). Only a TelegramChannel with EnableActions renders
 	// them; every other channel ignores them.

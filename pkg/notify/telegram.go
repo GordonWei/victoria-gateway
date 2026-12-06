@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/gordonwei/victoria-gateway/pkg/i18n"
 )
 
 // telegramMaxLen is Telegram sendMessage's documented per-message limit
@@ -20,8 +22,8 @@ import (
 // buys nothing over a visible 「已截斷」 marker.
 const telegramMaxLen = 4000
 
-// truncationMarker is appended when a message had to be cut. In Chinese
-// like the rest of the notification text.
+// truncationMarker is appended when a message had to be cut, translated
+// like the rest of the notification text (see i18n).
 const truncationMarker = "\n…（訊息過長，已截斷；完整內容見 log／issue）"
 
 // TelegramChannel pushes messages to a single chat via the Telegram Bot
@@ -141,16 +143,17 @@ func (t *TelegramChannel) post(text string, markup any) (retryable bool, err err
 // not — Telegram's HTML parse_mode rejects the whole message on an
 // unescaped '<', '>', or '&', so those must be escaped.
 func FormatTelegramText(msg Message) string {
+	lang := msg.Lang
 	var text string
 	switch {
 	case msg.Error != "":
-		text = fmt.Sprintf("⚠️ <b>%s</b> (%s)\n無法產生摘要：%s",
+		text = i18n.Tf(lang, "⚠️ <b>%s</b> (%s)\n無法產生摘要：%s",
 			html.EscapeString(msg.AlertName), html.EscapeString(msg.Host), html.EscapeString(msg.Error))
 	case msg.AnalyzedBy == "cloud" && msg.EscalatedTo != "":
-		text = fmt.Sprintf("🔍 <b>%s</b> (%s)\n<i>已升級至 cloud model（%s）深度分析</i>\n\n%s",
+		text = i18n.Tf(lang, "🔍 <b>%s</b> (%s)\n<i>已升級至 cloud model（%s）深度分析</i>\n\n%s",
 			html.EscapeString(msg.AlertName), html.EscapeString(msg.Host), html.EscapeString(msg.EscalatedTo), html.EscapeString(msg.Summary))
 	case msg.AnalyzedBy == "cloud":
-		text = fmt.Sprintf("🔍 <b>%s</b> (%s)\n<i>已升級至 cloud model 深度分析</i>\n\n%s",
+		text = i18n.Tf(lang, "🔍 <b>%s</b> (%s)\n<i>已升級至 cloud model 深度分析</i>\n\n%s",
 			html.EscapeString(msg.AlertName), html.EscapeString(msg.Host), html.EscapeString(msg.Summary))
 	default:
 		text = fmt.Sprintf("🚨 <b>%s</b> (%s)\n\n%s",
@@ -162,12 +165,12 @@ func FormatTelegramText(msg Message) string {
 	}
 
 	if msg.PendingURL != "" {
-		text += "\n\n✅ 確認這筆：\n" + html.EscapeString(msg.PendingURL)
+		text += i18n.T(lang, "\n\n✅ 確認這筆：\n") + html.EscapeString(msg.PendingURL)
 	}
 
 	if len(msg.Similar) > 0 {
 		var b strings.Builder
-		b.WriteString("\n\n📎 相似歷史事件：")
+		b.WriteString(i18n.T(lang, "\n\n📎 相似歷史事件："))
 		for _, s := range msg.Similar {
 			fmt.Fprintf(&b, "\n • %s — %s", html.EscapeString(s.Ref), html.EscapeString(s.Date))
 			if s.URL != "" {
@@ -177,7 +180,7 @@ func FormatTelegramText(msg Message) string {
 		text += b.String()
 	}
 
-	return truncateTelegramHTML(text, telegramMaxLen)
+	return truncateTelegramHTML(text, telegramMaxLen, i18n.T(lang, truncationMarker))
 }
 
 // truncateTelegramHTML cuts text to at most max runes without breaking
@@ -186,13 +189,12 @@ func FormatTelegramText(msg Message) string {
 // here is closed (only <b> and <i>, emitted by FormatTelegramText
 // itself; everything else is escaped), so balancing means at most
 // appending the missing closer(s).
-func truncateTelegramHTML(text string, max int) string {
+func truncateTelegramHTML(text string, max int, marker string) string {
 	runes := []rune(text)
 	if len(runes) <= max {
 		return text
 	}
-	marker := []rune(truncationMarker)
-	head := string(runes[:max-len(marker)])
+	head := string(runes[:max-len([]rune(marker))])
 
 	// Never cut mid-entity: an '&' after the last ';' means an entity
 	// was opened but its terminator fell past the cut.
@@ -212,5 +214,5 @@ func truncateTelegramHTML(text string, max int) string {
 			head += "</" + tag + ">"
 		}
 	}
-	return head + truncationMarker
+	return head + marker
 }

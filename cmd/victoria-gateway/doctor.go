@@ -15,6 +15,8 @@ package main
 // redactor, so secrets from the config never reach the terminal.
 
 import (
+	"github.com/gordonwei/victoria-gateway/pkg/i18n"
+
 	"context"
 	"flag"
 	"fmt"
@@ -170,6 +172,14 @@ func runDoctorChecks(cfg *config.Config, opts doctorOptions, env doctorEnv) []ch
 	run := func(category, name string, fn func(ctx context.Context) (doctorStatus, string)) {
 		out = append(out, runCheck(category, name, opts.timeout, fn))
 	}
+
+	// 0. Language: what summaries, notifications and the web pages are
+	// written in. Config validation already rejected anything else.
+	lang := cfg.SummaryLanguage
+	if lang == "" {
+		lang = i18n.ZhTW + " (default)"
+	}
+	out = append(out, checkResult{Category: "language", Name: "summary_language", Status: statusOK, Detail: lang + " — summaries, notifications, Telegram buttons and web pages"})
 
 	// 1. Log sources.
 	if len(cfg.LogSources) > 0 {
@@ -447,8 +457,9 @@ func notificationChecks(cfg *config.Config, opts doctorOptions, env doctorEnv) [
 				err = c.Send(notify.Message{
 					AlertName:  "[TEST] victoria-gateway doctor",
 					Host:       "victoria-gateway",
-					Summary:    "[TEST] victoria-gateway doctor --send-test：這是一則測試訊息，可以忽略。",
+					Summary:    i18n.T(cfg.SummaryLanguage, "[TEST] victoria-gateway doctor --send-test：這是一則測試訊息，可以忽略。"),
 					AnalyzedBy: "local",
+					Lang:       cfg.SummaryLanguage,
 				})
 				if err != nil {
 					return statusFail, err.Error()

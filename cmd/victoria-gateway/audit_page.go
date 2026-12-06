@@ -6,7 +6,6 @@
 package main
 
 import (
-	"html/template"
 	"log"
 	"net/http"
 	"strconv"
@@ -14,9 +13,9 @@ import (
 	"github.com/gordonwei/victoria-gateway/pkg/audit"
 )
 
-var auditListTmpl = template.Must(template.New("audit-list").Parse(`<!doctype html>
+var auditListTmpl = newPageTemplates("audit-list", `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>victoria-gateway audit log</title><style>` + incidentsBaseCSS + `</style></head>
+<title>victoria-gateway audit log</title><style>`+incidentsBaseCSS+`</style></head>
 <body>
 <h1>🔍 稽核紀錄（最近 {{len .Entries}} 筆）</h1>
 <p class="muted">誰在什麼時候改了維護窗口、確認了 pending 記錄、套用了抑制規則候選；另外 escalation 升級到雲端（escalation.trigger）與被 escalation.max_per_hour 擋下（escalation.rate_limited）由系統自動記錄，操作者為 system。</p>
@@ -37,7 +36,7 @@ var auditListTmpl = template.Must(template.New("audit-list").Parse(`<!doctype ht
 <p class="muted">目前沒有任何稽核紀錄。</p>
 {{end}}
 <p class="muted">victoria-gateway · ?limit=N 可調（上限 200）</p>
-</body></html>`))
+</body></html>`)
 
 func (h *handler) handleAuditLog(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
@@ -68,7 +67,7 @@ func (h *handler) handleAuditLog(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	page := struct{ Entries []audit.Entry }{entries}
-	if err := auditListTmpl.Execute(w, page); err != nil {
+	if err := auditListTmpl.For(h.summaryLanguage()).Execute(w, page); err != nil {
 		log.Printf("audit: render list: %v", err)
 	}
 }

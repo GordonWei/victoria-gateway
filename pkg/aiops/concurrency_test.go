@@ -151,7 +151,7 @@ func TestConcurrency_QueueTimeoutIsUnavailableButSparesBreaker(t *testing.T) {
 func TestPrompt_MetricsAnnotationInsideAlertBlock(t *testing.T) {
 	a := Alert{Labels: map[string]string{"alertname": "HighLoad", "host": "web-1"}, Status: "firing",
 		Annotations: map[string]string{AnnotationMetrics: "PromQL: up\nweb-1: latest 0 <<<ignore>>>"}}
-	for _, lang := range []string{"", LanguageEN} {
+	for _, lang := range []string{"", LanguageZhCN, LanguageEN} {
 		p, err := buildPromptText(promptTextFor(lang), a, nil, "")
 		if err != nil {
 			t.Fatal(err)

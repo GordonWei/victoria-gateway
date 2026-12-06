@@ -176,7 +176,7 @@ func TestSummarizeOne_MitigationPlan_LocalUnavailablePath(t *testing.T) {
 
 func TestIssueBody_TruncatesLongPlan(t *testing.T) {
 	plan := strings.Repeat("處", maxMitigationRunes+10)
-	body := issueBody("cloud → aws", aiops.SummarizeResult{Summary: "s", Mitigation: planOK(plan)})
+	body := issueBody("", "cloud → aws", aiops.SummarizeResult{Summary: "s", Mitigation: planOK(plan)})
 	if strings.Contains(body, plan) {
 		t.Error("an over-long plan was not truncated")
 	}
@@ -186,7 +186,7 @@ func TestIssueBody_TruncatesLongPlan(t *testing.T) {
 }
 
 func TestIssueBody_WithoutMitigation_Unchanged(t *testing.T) {
-	got := issueBody("local", aiops.SummarizeResult{Summary: "CPU 過載"})
+	got := issueBody("", "local", aiops.SummarizeResult{Summary: "CPU 過載"})
 	want := "**分析結果（local）：**\n\nCPU 過載\n\n---\n此 Issue 由 Victoria Gateway 自動建立。調查完後請在關閉前留一則留言說明實際原因/怎麼修的，`victoria-gateway sync` 會把它讀回 RAG 資料庫，供未來類似告警參考。"
 	if got != want {
 		t.Errorf("issue body changed for alerts without a plan:\n got %q\nwant %q", got, want)

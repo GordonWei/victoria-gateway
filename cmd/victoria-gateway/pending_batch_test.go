@@ -330,7 +330,7 @@ func TestHandlePendingBatch_TooManyGroups(t *testing.T) {
 // Partial failure must not read as success: someone who submitted two
 // groups and had one fail would otherwise believe the list is clear.
 func TestBatchMessage_ReportsEveryFailureMode(t *testing.T) {
-	msg := batchMessage(2, 38, 1, 1, []string{"#7 確認失敗"})
+	msg := batchMessage("", 2, 38, 1, 1, []string{"#7 確認失敗"})
 	for _, want := range []string{
 		"2 群", "38 筆", "36 筆標記為同群代表列的重複",
 		"1 群在你送出前已被確認過", "1 個送上來的 id 無法解析", "#7 確認失敗",
@@ -344,7 +344,7 @@ func TestBatchMessage_ReportsEveryFailureMode(t *testing.T) {
 // Every group being a single row means there are no duplicates — saying
 // "0 筆標記為重複" would be noise.
 func TestBatchMessage_NoDuplicateNoteForSingletons(t *testing.T) {
-	msg := batchMessage(2, 2, 0, 0, nil)
+	msg := batchMessage("", 2, 2, 0, 0, nil)
 	if strings.Contains(msg, "重複") {
 		t.Errorf("singleton groups should not mention duplicates: %s", msg)
 	}
@@ -364,7 +364,7 @@ func TestSpanText(t *testing.T) {
 		{"singleton", rag.PendingGroup{Size: 1, NewestAt: base, OldestAt: base}, ""},
 	}
 	for _, c := range cases {
-		if got := spanText(c.g); !strings.Contains(got, c.want) || (c.want == "" && got != "") {
+		if got := spanText("", c.g); !strings.Contains(got, c.want) || (c.want == "" && got != "") {
 			t.Errorf("%s: spanText = %q, want to contain %q", c.name, got, c.want)
 		}
 	}

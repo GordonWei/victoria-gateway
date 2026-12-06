@@ -10,6 +10,8 @@ import (
 	"text/template"
 	"time"
 	"unicode/utf8"
+
+	"github.com/gordonwei/victoria-gateway/pkg/i18n"
 )
 
 // WebhookChannel POSTs each Message as JSON to an arbitrary HTTP
@@ -70,13 +72,18 @@ func slackEscape(s string) string { return slackReplacer.Replace(s) }
 // longest prefix that, with truncationMarker appended, still fits. A max
 // too small to hold even the marker yields a plain byte-safe prefix.
 func truncateBytes(max int, s string) string {
+	return truncateBytesMarker(max, s, truncationMarker)
+}
+
+// truncateBytesMarker is truncateBytes with the marker given, so a
+// non-zh-TW message ends with the marker in its own language.
+func truncateBytesMarker(max int, s, marker string) string {
 	if max <= 0 {
 		return ""
 	}
 	if len(s) <= max {
 		return s
 	}
-	marker := truncationMarker
 	room := max - len(marker)
 	if room <= 0 {
 		marker, room = "", max
@@ -229,7 +236,19 @@ func (w *WebhookChannel) renderTemplate(msg Message) ([]byte, error) {
 		Similar:        msg.Similar,
 		Text:           FormatPlainText(msg),
 	}
-	if err := w.tmpl.Execute(&out, data); err != nil {
+	tmpl := w.tmpl
+	if marker := i18n.T(msg.Lang, truncationMarker); marker != truncationMarker {
+		// The template was parsed once with the zh-TW truncate; a clone
+		// with a truncate that ends in this message's language.
+		c, err := w.tmpl.Clone()
+		if err != nil {
+			return nil, fmt.Errorf("clone body_template for channel %q: %w", w.name, err)
+		}
+		tmpl = c.Funcs(template.FuncMap{"truncate": func(max int, s string) string {
+			return truncateBytesMarker(max, s, marker)
+		}})
+	}
+	if err := tmpl.Execute(&out, data); err != nil {
 		return nil, fmt.Errorf("render body_template for channel %q: %w", w.name, err)
 	}
 	if !json.Valid(out.Bytes()) {
@@ -245,11 +264,11 @@ func FormatPlainText(msg Message) string {
 	var b strings.Builder
 	switch {
 	case msg.Error != "":
-		fmt.Fprintf(&b, "⚠️ %s (%s)\n無法產生摘要：%s", msg.AlertName, msg.Host, msg.Error)
+		b.WriteString(i18n.Tf(msg.Lang, "⚠️ %s (%s)\n無法產生摘要：%s", msg.AlertName, msg.Host, msg.Error))
 	case msg.AnalyzedBy == "cloud" && msg.EscalatedTo != "":
-		fmt.Fprintf(&b, "🔍 %s (%s)\n已升級至 cloud model（%s）深度分析\n\n%s", msg.AlertName, msg.Host, msg.EscalatedTo, msg.Summary)
+		b.WriteString(i18n.Tf(msg.Lang, "🔍 %s (%s)\n已升級至 cloud model（%s）深度分析\n\n%s", msg.AlertName, msg.Host, msg.EscalatedTo, msg.Summary))
 	case msg.AnalyzedBy == "cloud":
-		fmt.Fprintf(&b, "🔍 %s (%s)\n已升級至 cloud model 深度分析\n\n%s", msg.AlertName, msg.Host, msg.Summary)
+		b.WriteString(i18n.Tf(msg.Lang, "🔍 %s (%s)\n已升級至 cloud model 深度分析\n\n%s", msg.AlertName, msg.Host, msg.Summary))
 	default:
 		fmt.Fprintf(&b, "🚨 %s (%s)\n\n%s", msg.AlertName, msg.Host, msg.Summary)
 	}
@@ -257,10 +276,10 @@ func FormatPlainText(msg Message) string {
 		b.WriteString("\n\n🛠 " + msg.MitigationNote)
 	}
 	if msg.PendingURL != "" {
-		b.WriteString("\n\n✅ 確認這筆：\n" + msg.PendingURL)
+		b.WriteString(i18n.T(msg.Lang, "\n\n✅ 確認這筆：\n") + msg.PendingURL)
 	}
 	if len(msg.Similar) > 0 {
-		b.WriteString("\n\n📎 相似歷史事件：")
+		b.WriteString(i18n.T(msg.Lang, "\n\n📎 相似歷史事件："))
 		for _, s := range msg.Similar {
 			fmt.Fprintf(&b, "\n • %s — %s", s.Ref, s.Date)
 			if s.URL != "" {

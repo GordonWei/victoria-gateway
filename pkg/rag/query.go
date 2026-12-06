@@ -1,6 +1,8 @@
 package rag
 
 import (
+	"github.com/gordonwei/victoria-gateway/pkg/i18n"
+
 	"fmt"
 	"strings"
 )
@@ -42,13 +44,20 @@ func BuildQueryText(alertName, host, description string, logLines []string) stri
 // ragContext parameter). Returns "" for an empty slice so callers can
 // pass the result straight through without an extra empty check.
 func FormatContext(records []Record) string {
+	return FormatContextInLanguage("", records)
+}
+
+// FormatContextInLanguage is FormatContext with the fixed labels in lang
+// (see i18n.Supported; "" is zh-TW), so the block reads in the same
+// language as the prompt it is inserted into.
+func FormatContextInLanguage(lang string, records []Record) string {
 	if len(records) == 0 {
 		return ""
 	}
 	var b strings.Builder
 	for i, r := range records {
-		fmt.Fprintf(&b, "%d. [%s] %s（主機：%s）\n   後來確認：%s\n",
-			i+1, r.CreatedAt.Format("2006-01-02"), r.AlertName, r.Host, r.Resolution)
+		b.WriteString(i18n.Tf(lang, "%d. [%s] %s（主機：%s）\n   後來確認：%s\n",
+			i+1, r.CreatedAt.Format("2006-01-02"), r.AlertName, r.Host, r.Resolution))
 	}
 	return b.String()
 }

@@ -324,9 +324,14 @@ summarizer:
 #   #   # X-Hub-Signature-256 header instead.
 #   #   # webhook_secret: "REPLACE-a-real-secret"
 
-# Optional. Language of the AI summary: "zh-TW" (default) or "en". Applies to
-# cloud escalations too. Anything else fails validation at startup.
-# summary_language: "en"
+# Optional. Language of the AI summary and of the fixed text around it
+# (notification headings, Telegram buttons, tracker issue body, the /pending,
+# /incidents and /audit pages). Applies to cloud escalations too. Anything
+# else fails validation at startup. Pick one of:
+#   "zh-TW"  Traditional Chinese (the default when unset; unchanged since v1.18.0)
+#   "zh-CN"  Simplified Chinese, mainland terms (日志, 告警, 配置, 数据库)
+#   "en"     English
+# summary_language: "zh-CN"
 
 telegram:
   # Push each alert's LLM summary to this chat. Leave bot_token empty to

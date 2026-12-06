@@ -11,9 +11,10 @@
 package main
 
 import (
+	"github.com/gordonwei/victoria-gateway/pkg/i18n"
+
 	"context"
 	"fmt"
-	"html/template"
 	"log"
 	"net/http"
 	"strconv"
@@ -27,9 +28,9 @@ import (
 // can change for anything that posts here directly.
 const maxBatchGroups = 200
 
-var batchDoneTmpl = template.Must(template.New("pending-batch-done").Parse(`<!doctype html>
+var batchDoneTmpl = newPageTemplates("pending-batch-done", `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>批次確認結果</title><style>` + incidentsBaseCSS + `
+<title>批次確認結果</title><style>`+incidentsBaseCSS+`
 .ok { background:#1d2f22; border-left:3px solid #3a7a4e; padding:.6rem .8rem; margin:1rem 0; }
 .warn { background:#3a2a1d; border-left:3px solid #d18b3a; padding:.6rem .8rem; margin:1rem 0; }
 </style></head>
@@ -37,7 +38,7 @@ var batchDoneTmpl = template.Must(template.New("pending-batch-done").Parse(`<!do
 <h1>{{.Title}}</h1>
 <div class="{{if .OK}}ok{{else}}warn{{end}}">{{.Message}}</div>
 <p class="muted"><a href="/pending">← 回到待確認清單</a></p>
-</body></html>`))
+</body></html>`)
 
 type batchDone struct {
 	Title   string
@@ -56,13 +57,14 @@ func (h *handler) handlePendingBatch(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "rag is disabled", http.StatusServiceUnavailable)
 		return
 	}
+	lang := h.summaryLanguage()
 	grouper, ok := h.rag.(pendingGrouper)
 	if !ok || !h.batchConfirm {
 		// Reachable if someone posts here on a deployment that hasn't run
 		// migrate_0003 — the list page wouldn't have rendered the form.
 		h.renderBatchDone(w, batchDone{
-			Title:   "批次確認未啟用",
-			Message: "這個資料庫還沒有 dup_of 欄位。跑 pkg/rag/migrate_0003_dup_of.sql 後重啟即可。",
+			Title:   i18n.T(lang, "批次確認未啟用"),
+			Message: i18n.T(lang, "這個資料庫還沒有 dup_of 欄位。跑 pkg/rag/migrate_0003_dup_of.sql 後重啟即可。"),
 		})
 		return
 	}
@@ -74,23 +76,23 @@ func (h *handler) handlePendingBatch(w http.ResponseWriter, r *http.Request) {
 	resolution := strings.TrimSpace(r.PostForm.Get("resolution"))
 	if resolution == "" {
 		h.renderBatchDone(w, batchDone{
-			Title:   "沒有填寫結論",
-			Message: "批次確認會把同一份結論寫進每一筆，所以結論不能空白。",
+			Title:   i18n.T(lang, "沒有填寫結論"),
+			Message: i18n.T(lang, "批次確認會把同一份結論寫進每一筆，所以結論不能空白。"),
 		})
 		return
 	}
 	reps := r.PostForm["rep"]
 	if len(reps) == 0 {
 		h.renderBatchDone(w, batchDone{
-			Title:   "沒有勾選任何群組",
-			Message: "請至少勾選一列再送出。",
+			Title:   i18n.T(lang, "沒有勾選任何群組"),
+			Message: i18n.T(lang, "請至少勾選一列再送出。"),
 		})
 		return
 	}
 	if len(reps) > maxBatchGroups {
 		h.renderBatchDone(w, batchDone{
-			Title:   "一次送出的群組太多",
-			Message: fmt.Sprintf("一次最多 %d 群，這次收到 %d 群。", maxBatchGroups, len(reps)),
+			Title:   i18n.T(lang, "一次送出的群組太多"),
+			Message: i18n.Tf(lang, "一次最多 %d 群，這次收到 %d 群。", maxBatchGroups, len(reps)),
 		})
 		return
 	}
@@ -113,7 +115,7 @@ func (h *handler) handlePendingBatch(w http.ResponseWriter, r *http.Request) {
 		ids, err := grouper.GroupMemberIDs(ctx, repID)
 		if err != nil {
 			log.Printf("pending batch: group members for %d: %v", repID, err)
-			failures = append(failures, fmt.Sprintf("#%d 查詢同群成員失敗", repID))
+			failures = append(failures, i18n.Tf(lang, "#%d 查詢同群成員失敗", repID))
 			continue
 		}
 		if len(ids) == 0 {
@@ -124,7 +126,7 @@ func (h *handler) handlePendingBatch(w http.ResponseWriter, r *http.Request) {
 		confirmedIDs, err := grouper.ConfirmPendingGroup(ctx, ids, resolution, repID)
 		if err != nil {
 			log.Printf("pending batch: confirm group %d: %v", repID, err)
-			failures = append(failures, fmt.Sprintf("#%d 確認失敗", repID))
+			failures = append(failures, i18n.Tf(lang, "#%d 確認失敗", repID))
 			continue
 		}
 		n := len(confirmedIDs)
@@ -155,16 +157,16 @@ func (h *handler) handlePendingBatch(w http.ResponseWriter, r *http.Request) {
 			Actor:  actor,
 			Action: "pending.batch_confirm",
 			Target: fmt.Sprintf("id=%d", repID),
-			Detail: fmt.Sprintf("批次確認同群 %d 筆：%s", n, resolution),
+			Detail: i18n.Tf(lang, "批次確認同群 %d 筆：%s", n, resolution),
 		})
 	}
 
-	msg := batchMessage(doneGroups, confirmedRows, skippedGroups, badIDs, failures)
+	msg := batchMessage(lang, doneGroups, confirmedRows, skippedGroups, badIDs, failures)
 	if doneGroups == 0 {
-		h.renderBatchDone(w, batchDone{Title: "沒有任何群組被確認", Message: msg})
+		h.renderBatchDone(w, batchDone{Title: i18n.T(lang, "沒有任何群組被確認"), Message: msg})
 		return
 	}
-	h.renderBatchDone(w, batchDone{Title: "批次確認完成", Message: msg, OK: true})
+	h.renderBatchDone(w, batchDone{Title: i18n.T(lang, "批次確認完成"), Message: msg, OK: true})
 }
 
 // closeBatchIssues mirrors the single-record confirm's close-the-issue
@@ -198,33 +200,32 @@ func (h *handler) closeBatchIssues(ctx context.Context, g pendingGrouper, ids []
 // Reporting only the successes would let an operator who submitted 20
 // groups and had 12 go through read "確認完成" and believe the list is
 // clear. A failure nobody is told about is worse than the failure.
-func batchMessage(groups, rows, skipped, badIDs int, failures []string) string {
+func batchMessage(lang string, groups, rows, skipped, badIDs int, failures []string) string {
 	var b strings.Builder
 	if groups > 0 {
-		fmt.Fprintf(&b, "已確認 %d 群、共 %d 筆。", groups, rows)
+		b.WriteString(i18n.Tf(lang, "已確認 %d 群、共 %d 筆。", groups, rows))
 		if rows > groups {
-			fmt.Fprintf(&b, "其中 %d 筆標記為同群代表列的重複——"+
-				"紀錄完整保留、/incidents 照樣看得到，只是不會重複進入 RAG 檢索。", rows-groups)
+			b.WriteString(i18n.Tf(lang, "其中 %d 筆標記為同群代表列的重複——紀錄完整保留、/incidents 照樣看得到，只是不會重複進入 RAG 檢索。", rows-groups))
 		}
 	}
 	if skipped > 0 {
-		fmt.Fprintf(&b, "有 %d 群在你送出前已被確認過，這次略過（不會覆蓋先前的結論）。", skipped)
+		b.WriteString(i18n.Tf(lang, "有 %d 群在你送出前已被確認過，這次略過（不會覆蓋先前的結論）。", skipped))
 	}
 	if badIDs > 0 {
-		fmt.Fprintf(&b, "有 %d 個送上來的 id 無法解析，已忽略。", badIDs)
+		b.WriteString(i18n.Tf(lang, "有 %d 個送上來的 id 無法解析，已忽略。", badIDs))
 	}
 	if len(failures) > 0 {
-		fmt.Fprintf(&b, "另有 %d 群處理失敗：%s。", len(failures), strings.Join(failures, "、"))
+		b.WriteString(i18n.Tf(lang, "另有 %d 群處理失敗：%s。", len(failures), strings.Join(failures, i18n.T(lang, "、"))))
 	}
 	if b.Len() == 0 {
-		return "沒有任何群組符合條件。"
+		return i18n.T(lang, "沒有任何群組符合條件。")
 	}
 	return b.String()
 }
 
 func (h *handler) renderBatchDone(w http.ResponseWriter, d batchDone) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := batchDoneTmpl.Execute(w, d); err != nil {
+	if err := batchDoneTmpl.For(h.summaryLanguage()).Execute(w, d); err != nil {
 		log.Printf("pending batch: render: %v", err)
 	}
 }

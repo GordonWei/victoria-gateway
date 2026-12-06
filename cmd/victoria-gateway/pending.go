@@ -13,10 +13,11 @@
 package main
 
 import (
+	"github.com/gordonwei/victoria-gateway/pkg/i18n"
+
 	"context"
 	"errors"
 	"fmt"
-	"html/template"
 	"log"
 	"net/http"
 	"strconv"
@@ -27,9 +28,9 @@ import (
 	"github.com/gordonwei/victoria-gateway/pkg/rag"
 )
 
-var pendingListTmpl = template.Must(template.New("pending-list").Parse(`<!doctype html>
+var pendingListTmpl = newPageTemplates("pending-list", `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>victoria-gateway pending</title><style>` + incidentsBaseCSS + incidentsFormCSS + `
+<title>victoria-gateway pending</title><style>`+incidentsBaseCSS+incidentsFormCSS+`
 .grp { display:inline-block; margin-left:.3rem; padding:0 .4rem; border-radius:3px; background:#3a2f1d; color:#d9ad63; font-size:.78rem; font-weight:600; }
 .span { display:block; color:#7c828c; font-size:.75rem; }
 .batch { margin-top:1.4rem; padding:1rem; border:1px solid #2a2e37; border-radius:6px; background:#1b212b; }
@@ -89,17 +90,17 @@ document.getElementById('all').addEventListener('change', function (e) {
 <p class="muted">目前沒有待確認的事件。</p>
 {{end}}
 <p class="muted">victoria-gateway · ?limit=N 可調（上限 100）、?alertname=/?host= 可做子字串篩選 · <a href="/incidents">已確認事件 →</a></p>
-</body></html>`))
+</body></html>`)
 
-var pendingDetailTmpl = template.Must(template.New("pending-detail").Parse(`<!doctype html>
+var pendingDetailTmpl = newPageTemplates("pending-detail", `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>pending/{{.Record.ID}} — {{.Record.AlertName}}</title><style>` + incidentsBaseCSS + `
+<title>pending/{{.Record.ID}} — {{.Record.AlertName}}</title><style>`+incidentsBaseCSS+`
 form.confirm { margin-top: 1rem; }
 form.confirm textarea { width: 100%; box-sizing: border-box; background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .6rem; border-radius: 4px; font-size: .95rem; font-family: inherit; min-height: 6rem; }
 form.confirm button { margin-top: .6rem; background: #2f5d3a; border: 1px solid #3f7a4e; color: #d7dae0; padding: .5rem 1.2rem; border-radius: 4px; cursor: pointer; font-size: 1rem; }
 form.confirm button:hover { background: #386f46; }
 .warn { background: #3a2a1d; border-left: 3px solid #d18b3a; padding: .6rem .8rem; margin: 1rem 0; }
-` + `</style></head>
+`+`</style></head>
 <body>
 <h1>⚠️ pending/{{.Record.ID}} — {{.Record.AlertName}}</h1>
 <div class="warn">尚未確認：以下摘要是 LLM 當時的分析猜測，不是驗證過的結論。</div>
@@ -123,7 +124,7 @@ form.confirm button:hover { background: #386f46; }
 </form>
 {{end}}
 <p class="muted"><a href="/pending">← 全部待確認事件</a></p>
-</body></html>`))
+</body></html>`)
 
 // handlePendingList serves GET /pending. Registered only when RAG is
 // enabled (see runServe), so h.rag is always non-nil here.
@@ -173,7 +174,7 @@ func (h *handler) handlePendingList(w http.ResponseWriter, r *http.Request) {
 
 	views := make([]pendingGroupView, 0, len(groups))
 	for _, g := range groups {
-		views = append(views, pendingGroupView{PendingGroup: g, SpanText: spanText(g)})
+		views = append(views, pendingGroupView{PendingGroup: g, SpanText: spanText(h.summaryLanguage(), g)})
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	page := struct {
@@ -184,7 +185,7 @@ func (h *handler) handlePendingList(w http.ResponseWriter, r *http.Request) {
 		Limit        int
 		BatchEnabled bool
 	}{views, totalRows, filter.AlertName, filter.Host, limit, h.batchConfirm}
-	if err := pendingListTmpl.Execute(w, page); err != nil {
+	if err := pendingListTmpl.For(h.summaryLanguage()).Execute(w, page); err != nil {
 		log.Printf("pending: render list: %v", err)
 	}
 }
@@ -215,19 +216,19 @@ type pendingGroupView struct {
 // 🔑 The distinction it exists to make: "35 firings in two minutes" is a
 // flapping check, "35 firings over nine days" is something nobody is
 // fixing. Both show as ×35 and they need different responses.
-func spanText(g rag.PendingGroup) string {
+func spanText(lang string, g rag.PendingGroup) string {
 	d := g.Span()
 	switch {
 	case d <= 0:
 		return ""
 	case d < time.Minute:
-		return fmt.Sprintf("%d 筆・%.0f 秒內", g.Size, d.Seconds())
+		return i18n.Tf(lang, "%d 筆・%.0f 秒內", g.Size, d.Seconds())
 	case d < time.Hour:
-		return fmt.Sprintf("%d 筆・%.0f 分鐘內", g.Size, d.Minutes())
+		return i18n.Tf(lang, "%d 筆・%.0f 分鐘內", g.Size, d.Minutes())
 	case d < 24*time.Hour:
-		return fmt.Sprintf("%d 筆・%.1f 小時內", g.Size, d.Hours())
+		return i18n.Tf(lang, "%d 筆・%.1f 小時內", g.Size, d.Hours())
 	default:
-		return fmt.Sprintf("%d 筆・橫跨 %.0f 天", g.Size, d.Hours()/24)
+		return i18n.Tf(lang, "%d 筆・橫跨 %.0f 天", g.Size, d.Hours()/24)
 	}
 }
 
@@ -256,7 +257,7 @@ func (h *handler) renderUngroupedPending(w http.ResponseWriter, r *http.Request,
 		Limit        int
 		BatchEnabled bool
 	}{views, len(records), filter.AlertName, filter.Host, limit, false}
-	if err := pendingListTmpl.Execute(w, page); err != nil {
+	if err := pendingListTmpl.For(h.summaryLanguage()).Execute(w, page); err != nil {
 		log.Printf("pending: render list: %v", err)
 	}
 }
@@ -373,7 +374,7 @@ func (h *handler) handlePendingDetail(w http.ResponseWriter, r *http.Request) {
 		JustConfirmed    bool
 		AlreadyConfirmed bool
 	}{rec, justConfirmed, alreadyConfirmed}
-	if err := pendingDetailTmpl.Execute(w, page); err != nil {
+	if err := pendingDetailTmpl.For(h.summaryLanguage()).Execute(w, page); err != nil {
 		log.Printf("pending: render detail: %v", err)
 	}
 }

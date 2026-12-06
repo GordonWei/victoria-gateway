@@ -1,12 +1,12 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/gordonwei/victoria-gateway/pkg/aiops"
+	"github.com/gordonwei/victoria-gateway/pkg/i18n"
 	"github.com/gordonwei/victoria-gateway/pkg/model"
 )
 
@@ -19,17 +19,17 @@ const maxMitigationRunes = 30000
 // issueBody renders a tracker issue's body: the analysis, the
 // escalation's mitigation plan if one came back, and the footer asking
 // for a resolution comment.
-func issueBody(analyzedLabel string, result aiops.SummarizeResult) string {
+func issueBody(lang, analyzedLabel string, result aiops.SummarizeResult) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "**分析結果（%s）：**\n\n%s\n\n", analyzedLabel, result.Summary)
+	b.WriteString(i18n.Tf(lang, "**分析結果（%s）：**\n\n%s\n\n", analyzedLabel, result.Summary))
 	if m := result.Mitigation; m != nil && m.Result == model.MitigationOK && m.Plan != "" {
 		plan := m.Plan
 		if utf8.RuneCountInString(plan) > maxMitigationRunes {
-			plan = string([]rune(plan)[:maxMitigationRunes]) + "\n\n…（內容過長已截斷，完整版本請到來源主控台查看）"
+			plan = string([]rune(plan)[:maxMitigationRunes]) + i18n.T(lang, "\n\n…（內容過長已截斷，完整版本請到來源主控台查看）")
 		}
-		fmt.Fprintf(&b, "## 建議處置（%s）\n\n> 以下由升級對象自動產生，未經驗證；執行任何變更前請人工審核。\n\n%s\n\n", m.Source, plan)
+		b.WriteString(i18n.Tf(lang, "## 建議處置（%s）\n\n> 以下由升級對象自動產生，未經驗證；執行任何變更前請人工審核。\n\n%s\n\n", m.Source, plan))
 	}
-	b.WriteString("---\n此 Issue 由 Victoria Gateway 自動建立。調查完後請在關閉前留一則留言說明實際原因/怎麼修的，`victoria-gateway sync` 會把它讀回 RAG 資料庫，供未來類似告警參考。")
+	b.WriteString(i18n.T(lang, "---\n此 Issue 由 Victoria Gateway 自動建立。調查完後請在關閉前留一則留言說明實際原因/怎麼修的，`victoria-gateway sync` 會把它讀回 RAG 資料庫，供未來類似告警參考。"))
 	return b.String()
 }
 
@@ -59,13 +59,14 @@ func (h *handler) mitigationNote(alertName string, m *model.Mitigation, issueNum
 	if m == nil || m.Result != model.MitigationOK || m.Plan == "" {
 		return ""
 	}
+	lang := h.summaryLanguage()
 	if issueNumber != 0 {
-		note := fmt.Sprintf("已附建議處置（%s）於 issue #%d", m.Source, issueNumber)
+		note := i18n.Tf(lang, "已附建議處置（%s）於 issue #%d", m.Source, issueNumber)
 		if h.issueURL != nil {
-			note += "：" + h.issueURL(issueNumber)
+			note += i18n.T(lang, "：") + h.issueURL(issueNumber)
 		}
 		return note
 	}
 	log.Printf("aiops: alert %q mitigation plan (%s), no tracker issue to attach it to:\n%s", alertName, m.Source, m.Plan)
-	return fmt.Sprintf("已產生建議處置（%s），但沒有建立 tracker issue，全文只在 gateway log", m.Source)
+	return i18n.Tf(lang, "已產生建議處置（%s），但沒有建立 tracker issue，全文只在 gateway log", m.Source)
 }

@@ -1,0 +1,930 @@
+===== telegram/local =====
+🚨 <b>DiskFull</b> (192.0.2.6)
+
+磁碟 &lt;90%&gt; &amp; 成長中
+
+✅ 确认这条：
+https://vg.example/pending/7
+
+📎 相似历史事件：
+ • #12 NodeExporterDown (192.0.2.6) — 2026-11-30
+   https://git.example/issues/12
+===== plain/local =====
+🚨 DiskFull (192.0.2.6)
+
+磁碟 <90%> & 成長中
+
+✅ 确认这条：
+https://vg.example/pending/7
+
+📎 相似历史事件：
+ • #12 NodeExporterDown (192.0.2.6) — 2026-11-30
+   https://git.example/issues/12
+===== telegram/cloud-target =====
+🔍 <b>DiskFull</b> (192.0.2.6)
+<i>已升级至 cloud model（bedrock）深度分析</i>
+
+s
+
+🛠 note
+===== plain/cloud-target =====
+🔍 DiskFull (192.0.2.6)
+已升级至 cloud model（bedrock）深度分析
+
+s
+
+🛠 note
+===== telegram/cloud =====
+🔍 <b>DiskFull</b> (192.0.2.6)
+<i>已升级至 cloud model 深度分析</i>
+
+s
+===== plain/cloud =====
+🔍 DiskFull (192.0.2.6)
+已升级至 cloud model 深度分析
+
+s
+===== telegram/error =====
+⚠️ <b>DiskFull</b> (192.0.2.6)
+无法生成摘要：boom &lt;x&gt;
+===== plain/error =====
+⚠️ DiskFull (192.0.2.6)
+无法生成摘要：boom <x>
+===== telegram/long-summary =====
+🚨 <b>DiskFull</b> (192.0.2.6)
+
+長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長
+…（消息过长，已截断；完整内容见日志／issue）
+===== telegram/long-escaping =====
+🚨 <b>DiskFull</b> (192.0.2.6)
+
+&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;
+…（消息过长，已截断；完整内容见日志／issue）
+===== issue/short =====
+**分析结果（local）：**
+
+CPU 過載
+
+---
+此 Issue 由 Victoria Gateway 自动创建。调查完后请在关闭前留一条评论说明实际原因/怎么修的，`victoria-gateway sync` 会把它读回 RAG 数据库，供以后类似告警参考。
+===== issue/plan =====
+**分析结果（cloud → aws）：**
+
+s
+
+## 建议处置（aws-devops-agent）
+
+> 以下由升级对象自动生成，未经验证；执行任何变更前请人工审核。
+
+1. restart
+
+---
+此 Issue 由 Victoria Gateway 自动创建。调查完后请在关闭前留一条评论说明实际原因/怎么修的，`victoria-gateway sync` 会把它读回 RAG 数据库，供以后类似告警参考。
+===== issue/long-plan-tail =====
+
+
+…（内容过长已截断，完整版本请到来源控制台查看）
+
+---
+此 Issue 由 Victoria Gateway 自动创建。调查完后请在关闭前留一条评论说明实际原因/怎么修的，`victoria-gateway sync` 会把它读回 RAG 数据库，供以后类似告警参考。
+===== mitigation-note/issue =====
+已附建议处置（aws-devops-agent）于 issue #9：https://git.example/issues/9
+===== mitigation-note/no-issue =====
+已生成建议处置（aws-devops-agent），但没有创建 tracker issue，全文只在 gateway 日志里
+===== rag-context =====
+1. [2026-12-06] DiskFull（主机：192.0.2.6）
+   后来确认：清掉舊 log
+2. [2026-12-06] InstanceDown（主机：192.0.2.7）
+   后来确认：重開機
+
+===== batch/all =====
+已确认 2 组、共 38 条。其中 36 条标记为同组代表行的重复——记录完整保留、/incidents 照样看得到，只是不会重复进入 RAG 检索。有 1 组在你提交前已被确认过，这次跳过（不会覆盖之前的结论）。有 1 个提交上来的 id 无法解析，已忽略。另有 2 组处理失败：#7 x、#8 y。
+===== batch/one =====
+已确认 1 组、共 1 条。
+===== batch/none =====
+没有任何组符合条件。
+===== span/0s =====
+
+===== span/30s =====
+4 条・30 秒内
+===== span/5m0s =====
+4 条・5 分钟内
+===== span/3h0m0s =====
+4 条・3.0 小时内
+===== span/216h0m0s =====
+4 条・跨越 9 天
+===== tg/labels =====
+✅ 确认 | ☁️ 立即升级 | 🔕 静音 1h
+===== tg/bad-payload =====
+toast=内部错误：无法识别这个按钮。
+reply=
+===== tg/ack =====
+toast=已确认。
+reply=✅ @oncall 已确认处理 DiskFull（192.0.2.6）
+===== tg/unknown =====
+toast=不支持的操作。
+reply=
+===== tg/escalate-no-target =====
+toast=这条告警没有可升级的云端目标。
+reply=
+===== tg/silence-no-alertname =====
+toast=没有配置 Alertmanager，无法静音。
+reply=
+===== tg/silence =====
+toast=已静音。
+reply=🔕 @oncall 已静音 DiskFull（192.0.2.6）1h，到期自动解除（silence sil-1）
+===== tg/silence-failed =====
+toast=创建静音失败，请稍后再试或到 Alertmanager 手动处理。
+reply=
+===== page/pending-grouped =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway pending</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+
+.grp { display:inline-block; margin-left:.3rem; padding:0 .4rem; border-radius:3px; background:#3a2f1d; color:#d9ad63; font-size:.78rem; font-weight:600; }
+.span { display:block; color:#7c828c; font-size:.75rem; }
+.batch { margin-top:1.4rem; padding:1rem; border:1px solid #2a2e37; border-radius:6px; background:#1b212b; }
+.batch h2 { margin:0 0 .4rem; font-size:1rem; }
+.batch textarea { width:100%; box-sizing:border-box; background:#1d2430; border:1px solid #2a2e37; color:#d7dae0; padding:.6rem; border-radius:4px; font-size:.95rem; font-family:inherit; min-height:5rem; }
+.batch button { margin-top:.6rem; background:#2f5d3a; border:1px solid #3f7a4e; color:#d7dae0; padding:.5rem 1.2rem; border-radius:4px; cursor:pointer; font-size:1rem; }
+.batch button:hover { background:#386f46; }
+.warnline { color:#d18b3a; }
+</style></head>
+<body>
+<h1>⚠️ 待确认事件（最近 4 条，归并成 2 组）</h1>
+<p class="muted">这些是尚未经人工确认的 LLM 分析猜测，不是验证过的处置结论。<br>
+同一个 <code>(告警, 对象)</code> 反复触发的会合并成一行，右边的 <span class="grp">×N</span> 是那一组的条数。</p>
+<form class="filter" method="get" action="/pending">
+  <label>告警名称<input type="text" name="alertname" value="" placeholder="alertname 子串"></label>
+  <label>主机<input type="text" name="host" value="" placeholder="host 子串"></label>
+  <label>条数上限<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">筛选</button>
+</form>
+
+<form method="post" action="/pending/batch">
+<table>
+<tr><th style="width:1.5rem"><input type="checkbox" id="all"></th><th>ID</th><th>告警</th><th>对象</th><th>发生时间</th><th>LLM 摘要（未经验证）</th></tr>
+
+<tr>
+<td><input type="checkbox" name="rep" value="91"></td>
+<td><a href="/pending/91">91</a> <span class="grp">×3</span></td>
+<td>SSLCertExpiringSoon</td>
+<td>https://www.kmp.tw</td>
+<td class="k">2026-12-06 09:30<span class="span"></span></td>
+<td>憑證即將到期</td>
+</tr>
+
+<tr>
+<td><input type="checkbox" name="rep" value="42"></td>
+<td><a href="/pending/42">42</a></td>
+<td>InstanceDown</td>
+<td>192.0.2.6:9222</td>
+<td class="k">2026-12-06 09:30</td>
+<td>服務沒回應</td>
+</tr>
+
+</table>
+
+<div class="batch">
+<h2>批量确认勾选的组</h2>
+<p class="muted">🔑 <b>“×N”代表这一行背后有 N 条同样的 <code>(告警, 对象)</code> 待确认记录</b>——同一个检查反复触发。
+勾选一行就是把这 N 条一起确认，共用你在下面写的同一份结论。<br>
+每组<b>最新那条</b>（就是显示的 ID）会成为进入 RAG 检索的代表，其余标为重复行——
+<b>每一条都仍是完整记录，<code>/incidents</code> 照样看得到，只是不会重复喂给模型</b>。<br>
+<span class="warnline">⚠️ 同组里的其他记录你没有逐条看过。要逐条查看，请点 ID 进入单条页面确认。</span></p>
+<textarea name="resolution" placeholder="实际原因是什么、怎么处理的（会套用到所有勾选的组）" required></textarea>
+<br><button type="submit">批量确认</button>
+</div>
+</form>
+<script>
+document.getElementById('all').addEventListener('change', function (e) {
+  document.querySelectorAll('input[name="rep"]').forEach(function (c) { c.checked = e.target.checked; });
+});
+</script>
+
+
+<p class="muted">victoria-gateway · ?limit=N 可调（上限 100）、?alertname=/?host= 可做子串筛选 · <a href="/incidents">已确认事件 →</a></p>
+</body></html>
+===== page/pending-grouped-filtered =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway pending</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+
+.grp { display:inline-block; margin-left:.3rem; padding:0 .4rem; border-radius:3px; background:#3a2f1d; color:#d9ad63; font-size:.78rem; font-weight:600; }
+.span { display:block; color:#7c828c; font-size:.75rem; }
+.batch { margin-top:1.4rem; padding:1rem; border:1px solid #2a2e37; border-radius:6px; background:#1b212b; }
+.batch h2 { margin:0 0 .4rem; font-size:1rem; }
+.batch textarea { width:100%; box-sizing:border-box; background:#1d2430; border:1px solid #2a2e37; color:#d7dae0; padding:.6rem; border-radius:4px; font-size:.95rem; font-family:inherit; min-height:5rem; }
+.batch button { margin-top:.6rem; background:#2f5d3a; border:1px solid #3f7a4e; color:#d7dae0; padding:.5rem 1.2rem; border-radius:4px; cursor:pointer; font-size:1rem; }
+.batch button:hover { background:#386f46; }
+.warnline { color:#d18b3a; }
+</style></head>
+<body>
+<h1>⚠️ 待确认事件（符合筛选条件 4 条，归并成 2 组）</h1>
+<p class="muted">这些是尚未经人工确认的 LLM 分析猜测，不是验证过的处置结论。<br>
+同一个 <code>(告警, 对象)</code> 反复触发的会合并成一行，右边的 <span class="grp">×N</span> 是那一组的条数。</p>
+<form class="filter" method="get" action="/pending">
+  <label>告警名称<input type="text" name="alertname" value="SSL" placeholder="alertname 子串"></label>
+  <label>主机<input type="text" name="host" value="" placeholder="host 子串"></label>
+  <label>条数上限<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">筛选</button>
+</form>
+
+<form method="post" action="/pending/batch">
+<table>
+<tr><th style="width:1.5rem"><input type="checkbox" id="all"></th><th>ID</th><th>告警</th><th>对象</th><th>发生时间</th><th>LLM 摘要（未经验证）</th></tr>
+
+<tr>
+<td><input type="checkbox" name="rep" value="91"></td>
+<td><a href="/pending/91">91</a> <span class="grp">×3</span></td>
+<td>SSLCertExpiringSoon</td>
+<td>https://www.kmp.tw</td>
+<td class="k">2026-12-06 09:30<span class="span"></span></td>
+<td>憑證即將到期</td>
+</tr>
+
+<tr>
+<td><input type="checkbox" name="rep" value="42"></td>
+<td><a href="/pending/42">42</a></td>
+<td>InstanceDown</td>
+<td>192.0.2.6:9222</td>
+<td class="k">2026-12-06 09:30</td>
+<td>服務沒回應</td>
+</tr>
+
+</table>
+
+<div class="batch">
+<h2>批量确认勾选的组</h2>
+<p class="muted">🔑 <b>“×N”代表这一行背后有 N 条同样的 <code>(告警, 对象)</code> 待确认记录</b>——同一个检查反复触发。
+勾选一行就是把这 N 条一起确认，共用你在下面写的同一份结论。<br>
+每组<b>最新那条</b>（就是显示的 ID）会成为进入 RAG 检索的代表，其余标为重复行——
+<b>每一条都仍是完整记录，<code>/incidents</code> 照样看得到，只是不会重复喂给模型</b>。<br>
+<span class="warnline">⚠️ 同组里的其他记录你没有逐条看过。要逐条查看，请点 ID 进入单条页面确认。</span></p>
+<textarea name="resolution" placeholder="实际原因是什么、怎么处理的（会套用到所有勾选的组）" required></textarea>
+<br><button type="submit">批量确认</button>
+</div>
+</form>
+<script>
+document.getElementById('all').addEventListener('change', function (e) {
+  document.querySelectorAll('input[name="rep"]').forEach(function (c) { c.checked = e.target.checked; });
+});
+</script>
+
+
+<p class="muted">victoria-gateway · ?limit=N 可调（上限 100）、?alertname=/?host= 可做子串筛选 · <a href="/incidents">已确认事件 →</a></p>
+</body></html>
+===== page/batch-no-resolution =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>批量确认结果</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+.ok { background:#1d2f22; border-left:3px solid #3a7a4e; padding:.6rem .8rem; margin:1rem 0; }
+.warn { background:#3a2a1d; border-left:3px solid #d18b3a; padding:.6rem .8rem; margin:1rem 0; }
+</style></head>
+<body>
+<h1>没有填写结论</h1>
+<div class="warn">批量确认会把同一份结论写进每一条，所以结论不能为空。</div>
+<p class="muted"><a href="/pending">← 返回待确认列表</a></p>
+</body></html>
+===== page/batch-none-selected =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>批量确认结果</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+.ok { background:#1d2f22; border-left:3px solid #3a7a4e; padding:.6rem .8rem; margin:1rem 0; }
+.warn { background:#3a2a1d; border-left:3px solid #d18b3a; padding:.6rem .8rem; margin:1rem 0; }
+</style></head>
+<body>
+<h1>没有勾选任何组</h1>
+<div class="warn">请至少勾选一行再提交。</div>
+<p class="muted"><a href="/pending">← 返回待确认列表</a></p>
+</body></html>
+===== page/batch-done =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>批量确认结果</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+.ok { background:#1d2f22; border-left:3px solid #3a7a4e; padding:.6rem .8rem; margin:1rem 0; }
+.warn { background:#3a2a1d; border-left:3px solid #d18b3a; padding:.6rem .8rem; margin:1rem 0; }
+</style></head>
+<body>
+<h1>批量确认完成</h1>
+<div class="ok">已确认 2 组、共 4 条。其中 2 条标记为同组代表行的重复——记录完整保留、/incidents 照样看得到，只是不会重复进入 RAG 检索。有 1 个提交上来的 id 无法解析，已忽略。</div>
+<p class="muted"><a href="/pending">← 返回待确认列表</a></p>
+</body></html>
+===== page/pending-no-batch =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway pending</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+
+.grp { display:inline-block; margin-left:.3rem; padding:0 .4rem; border-radius:3px; background:#3a2f1d; color:#d9ad63; font-size:.78rem; font-weight:600; }
+.span { display:block; color:#7c828c; font-size:.75rem; }
+.batch { margin-top:1.4rem; padding:1rem; border:1px solid #2a2e37; border-radius:6px; background:#1b212b; }
+.batch h2 { margin:0 0 .4rem; font-size:1rem; }
+.batch textarea { width:100%; box-sizing:border-box; background:#1d2430; border:1px solid #2a2e37; color:#d7dae0; padding:.6rem; border-radius:4px; font-size:.95rem; font-family:inherit; min-height:5rem; }
+.batch button { margin-top:.6rem; background:#2f5d3a; border:1px solid #3f7a4e; color:#d7dae0; padding:.5rem 1.2rem; border-radius:4px; cursor:pointer; font-size:1rem; }
+.batch button:hover { background:#386f46; }
+.warnline { color:#d18b3a; }
+</style></head>
+<body>
+<h1>⚠️ 待确认事件（最近 4 条，归并成 2 组）</h1>
+<p class="muted">这些是尚未经人工确认的 LLM 分析猜测，不是验证过的处置结论。<br>
+同一个 <code>(告警, 对象)</code> 反复触发的会合并成一行，右边的 <span class="grp">×N</span> 是那一组的条数。</p>
+<form class="filter" method="get" action="/pending">
+  <label>告警名称<input type="text" name="alertname" value="" placeholder="alertname 子串"></label>
+  <label>主机<input type="text" name="host" value="" placeholder="host 子串"></label>
+  <label>条数上限<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">筛选</button>
+</form>
+
+
+<table>
+<tr><th>ID</th><th>告警</th><th>对象</th><th>发生时间</th><th>LLM 摘要（未经验证）</th></tr>
+
+<tr>
+
+<td><a href="/pending/91">91</a> <span class="grp">×3</span></td>
+<td>SSLCertExpiringSoon</td>
+<td>https://www.kmp.tw</td>
+<td class="k">2026-12-06 09:30<span class="span"></span></td>
+<td>憑證即將到期</td>
+</tr>
+
+<tr>
+
+<td><a href="/pending/42">42</a></td>
+<td>InstanceDown</td>
+<td>192.0.2.6:9222</td>
+<td class="k">2026-12-06 09:30</td>
+<td>服務沒回應</td>
+</tr>
+
+</table>
+
+<p class="muted">⚠️ 批量确认未启用：数据库还没有 <code>dup_of</code> 字段。
+运行 <code>pkg/rag/migrate_0003_dup_of.sql</code> 后重启即可，列表本身不受影响。</p>
+
+
+<p class="muted">victoria-gateway · ?limit=N 可调（上限 100）、?alertname=/?host= 可做子串筛选 · <a href="/incidents">已确认事件 →</a></p>
+</body></html>
+===== page/batch-disabled =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>批量确认结果</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+.ok { background:#1d2f22; border-left:3px solid #3a7a4e; padding:.6rem .8rem; margin:1rem 0; }
+.warn { background:#3a2a1d; border-left:3px solid #d18b3a; padding:.6rem .8rem; margin:1rem 0; }
+</style></head>
+<body>
+<h1>批量确认未启用</h1>
+<div class="warn">这个数据库还没有 dup_of 字段。运行 pkg/rag/migrate_0003_dup_of.sql 后重启即可。</div>
+<p class="muted"><a href="/pending">← 返回待确认列表</a></p>
+</body></html>
+===== page/pending-ungrouped =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway pending</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+
+.grp { display:inline-block; margin-left:.3rem; padding:0 .4rem; border-radius:3px; background:#3a2f1d; color:#d9ad63; font-size:.78rem; font-weight:600; }
+.span { display:block; color:#7c828c; font-size:.75rem; }
+.batch { margin-top:1.4rem; padding:1rem; border:1px solid #2a2e37; border-radius:6px; background:#1b212b; }
+.batch h2 { margin:0 0 .4rem; font-size:1rem; }
+.batch textarea { width:100%; box-sizing:border-box; background:#1d2430; border:1px solid #2a2e37; color:#d7dae0; padding:.6rem; border-radius:4px; font-size:.95rem; font-family:inherit; min-height:5rem; }
+.batch button { margin-top:.6rem; background:#2f5d3a; border:1px solid #3f7a4e; color:#d7dae0; padding:.5rem 1.2rem; border-radius:4px; cursor:pointer; font-size:1rem; }
+.batch button:hover { background:#386f46; }
+.warnline { color:#d18b3a; }
+</style></head>
+<body>
+<h1>⚠️ 待确认事件（最近 1 条，归并成 1 组）</h1>
+<p class="muted">这些是尚未经人工确认的 LLM 分析猜测，不是验证过的处置结论。<br>
+同一个 <code>(告警, 对象)</code> 反复触发的会合并成一行，右边的 <span class="grp">×N</span> 是那一组的条数。</p>
+<form class="filter" method="get" action="/pending">
+  <label>告警名称<input type="text" name="alertname" value="" placeholder="alertname 子串"></label>
+  <label>主机<input type="text" name="host" value="" placeholder="host 子串"></label>
+  <label>条数上限<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">筛选</button>
+</form>
+
+
+<table>
+<tr><th>ID</th><th>告警</th><th>对象</th><th>发生时间</th><th>LLM 摘要（未经验证）</th></tr>
+
+<tr>
+
+<td><a href="/pending/5">5</a></td>
+<td>DiskSpace</td>
+<td>h1</td>
+<td class="k">2026-12-06 09:30</td>
+<td>disk</td>
+</tr>
+
+</table>
+
+<p class="muted">⚠️ 批量确认未启用：数据库还没有 <code>dup_of</code> 字段。
+运行 <code>pkg/rag/migrate_0003_dup_of.sql</code> 后重启即可，列表本身不受影响。</p>
+
+
+<p class="muted">victoria-gateway · ?limit=N 可调（上限 100）、?alertname=/?host= 可做子串筛选 · <a href="/incidents">已确认事件 →</a></p>
+</body></html>
+===== page/pending-detail =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pending/5 — DiskSpace</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.confirm { margin-top: 1rem; }
+form.confirm textarea { width: 100%; box-sizing: border-box; background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .6rem; border-radius: 4px; font-size: .95rem; font-family: inherit; min-height: 6rem; }
+form.confirm button { margin-top: .6rem; background: #2f5d3a; border: 1px solid #3f7a4e; color: #d7dae0; padding: .5rem 1.2rem; border-radius: 4px; cursor: pointer; font-size: 1rem; }
+form.confirm button:hover { background: #386f46; }
+.warn { background: #3a2a1d; border-left: 3px solid #d18b3a; padding: .6rem .8rem; margin: 1rem 0; }
+</style></head>
+<body>
+<h1>⚠️ pending/5 — DiskSpace</h1>
+<div class="warn">尚未确认：以下摘要是 LLM 当时的分析猜测，不是验证过的结论。</div>
+<table>
+<tr><td class="k">主机</td><td>h1</td></tr>
+<tr><td class="k">发生时间</td><td>2026-12-06 09:30:00 UTC</td></tr>
+<tr><td class="k">Issue</td><td>#4</td></tr>
+</table>
+<h1>当时的分析摘要</h1>
+<div class="mono">disk</div>
+<h1>当时的日志片段</h1><div class="mono">log</div>
+
+<h1>确认这是什么</h1>
+<form class="confirm" method="post" action="/pending/5">
+  <textarea name="resolution" placeholder="实际原因是什么、怎么处理的（会存下来，供以后类似告警参考）" required></textarea>
+  <br><button type="submit">确认</button>
+</form>
+
+<p class="muted"><a href="/pending">← 全部待确认事件</a></p>
+</body></html>
+===== page/pending-confirmed =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pending/5 — DiskSpace</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.confirm { margin-top: 1rem; }
+form.confirm textarea { width: 100%; box-sizing: border-box; background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .6rem; border-radius: 4px; font-size: .95rem; font-family: inherit; min-height: 6rem; }
+form.confirm button { margin-top: .6rem; background: #2f5d3a; border: 1px solid #3f7a4e; color: #d7dae0; padding: .5rem 1.2rem; border-radius: 4px; cursor: pointer; font-size: 1rem; }
+form.confirm button:hover { background: #386f46; }
+.warn { background: #3a2a1d; border-left: 3px solid #d18b3a; padding: .6rem .8rem; margin: 1rem 0; }
+</style></head>
+<body>
+<h1>⚠️ pending/5 — DiskSpace</h1>
+<div class="warn">尚未确认：以下摘要是 LLM 当时的分析猜测，不是验证过的结论。</div>
+<table>
+<tr><td class="k">主机</td><td>h1</td></tr>
+<tr><td class="k">发生时间</td><td>2026-12-06 09:30:00 UTC</td></tr>
+<tr><td class="k">Issue</td><td>#4</td></tr>
+</table>
+<h1>当时的分析摘要</h1>
+<div class="mono">disk</div>
+<h1>当时的日志片段</h1><div class="mono">log</div>
+
+<div class="warn" style="border-left-color:#3a7a4e;background:#1d2f22;">✅ 已确认，感谢反馈。</div>
+
+<p class="muted"><a href="/pending">← 全部待确认事件</a></p>
+</body></html>
+===== page/pending-already =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pending/5 — DiskSpace</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.confirm { margin-top: 1rem; }
+form.confirm textarea { width: 100%; box-sizing: border-box; background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .6rem; border-radius: 4px; font-size: .95rem; font-family: inherit; min-height: 6rem; }
+form.confirm button { margin-top: .6rem; background: #2f5d3a; border: 1px solid #3f7a4e; color: #d7dae0; padding: .5rem 1.2rem; border-radius: 4px; cursor: pointer; font-size: 1rem; }
+form.confirm button:hover { background: #386f46; }
+.warn { background: #3a2a1d; border-left: 3px solid #d18b3a; padding: .6rem .8rem; margin: 1rem 0; }
+</style></head>
+<body>
+<h1>⚠️ pending/5 — DiskSpace</h1>
+<div class="warn">尚未确认：以下摘要是 LLM 当时的分析猜测，不是验证过的结论。</div>
+<table>
+<tr><td class="k">主机</td><td>h1</td></tr>
+<tr><td class="k">发生时间</td><td>2026-12-06 09:30:00 UTC</td></tr>
+<tr><td class="k">Issue</td><td>#4</td></tr>
+</table>
+<h1>当时的分析摘要</h1>
+<div class="mono">disk</div>
+<h1>当时的日志片段</h1><div class="mono">log</div>
+
+<div class="warn">这条已经被别人确认过了，没有可以再确认的内容。</div>
+
+<p class="muted"><a href="/pending">← 全部待确认事件</a></p>
+</body></html>
+===== page/incidents =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway incidents</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+</style></head>
+<body>
+<h1>已确认事件（最近 2 条）</h1>
+<form class="filter" method="get" action="/incidents">
+  <label>告警名称<input type="text" name="alertname" value="" placeholder="alertname 子串"></label>
+  <label>主机<input type="text" name="host" value="" placeholder="host 子串"></label>
+  <label>条数上限<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">筛选</button>
+</form>
+
+<table>
+<tr><th>ID</th><th>告警</th><th>主机</th><th>确认时间</th><th>处置摘要</th></tr>
+
+<tr>
+<td><a href="/incidents/1">1</a></td>
+<td>InstanceDown</td>
+<td>192.0.2.6</td>
+<td class="k">2026-12-06</td>
+<td>r1</td>
+</tr>
+
+<tr>
+<td><a href="/incidents/5">5</a></td>
+<td>DiskSpace</td>
+<td>h1</td>
+<td class="k">2026-12-06</td>
+<td>r</td>
+</tr>
+
+</table>
+
+<p class="muted">victoria-gateway · 只列 Confirmed 记录；?limit=N 可调（上限 100）、?alertname=/?host= 可做子串筛选</p>
+</body></html>
+===== page/incidents-filtered =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway incidents</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+</style></head>
+<body>
+<h1>已确认事件（符合筛选条件 1 条）</h1>
+<form class="filter" method="get" action="/incidents">
+  <label>告警名称<input type="text" name="alertname" value="" placeholder="alertname 子串"></label>
+  <label>主机<input type="text" name="host" value="192" placeholder="host 子串"></label>
+  <label>条数上限<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">筛选</button>
+</form>
+
+<table>
+<tr><th>ID</th><th>告警</th><th>主机</th><th>确认时间</th><th>处置摘要</th></tr>
+
+<tr>
+<td><a href="/incidents/1">1</a></td>
+<td>InstanceDown</td>
+<td>192.0.2.6</td>
+<td class="k">2026-12-06</td>
+<td>r1</td>
+</tr>
+
+</table>
+
+<p class="muted">victoria-gateway · 只列 Confirmed 记录；?limit=N 可调（上限 100）、?alertname=/?host= 可做子串筛选</p>
+</body></html>
+===== page/incident-detail =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>incident/1 — InstanceDown</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+</style></head>
+<body>
+<h1>incident/1 — InstanceDown</h1>
+<table>
+<tr><td class="k">主机</td><td>192.0.2.6</td></tr>
+<tr><td class="k">发生时间</td><td>2026-12-06 09:30:00 UTC</td></tr>
+<tr><td class="k">确认时间</td><td>2026-12-06 09:30:00 UTC</td></tr>
+<tr><td class="k">Issue</td><td>#3</td></tr>
+</table>
+<h1>后来确认的处置</h1>
+<div class="resolution">r1</div>
+<h1>当时的分析摘要</h1>
+<div class="mono">s</div>
+<h1>当时的日志片段</h1><div class="mono">log</div>
+<p class="muted"><a href="/incidents">← 全部事件</a></p>
+</body></html>
+===== page/pending-empty =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway pending</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+
+.grp { display:inline-block; margin-left:.3rem; padding:0 .4rem; border-radius:3px; background:#3a2f1d; color:#d9ad63; font-size:.78rem; font-weight:600; }
+.span { display:block; color:#7c828c; font-size:.75rem; }
+.batch { margin-top:1.4rem; padding:1rem; border:1px solid #2a2e37; border-radius:6px; background:#1b212b; }
+.batch h2 { margin:0 0 .4rem; font-size:1rem; }
+.batch textarea { width:100%; box-sizing:border-box; background:#1d2430; border:1px solid #2a2e37; color:#d7dae0; padding:.6rem; border-radius:4px; font-size:.95rem; font-family:inherit; min-height:5rem; }
+.batch button { margin-top:.6rem; background:#2f5d3a; border:1px solid #3f7a4e; color:#d7dae0; padding:.5rem 1.2rem; border-radius:4px; cursor:pointer; font-size:1rem; }
+.batch button:hover { background:#386f46; }
+.warnline { color:#d18b3a; }
+</style></head>
+<body>
+<h1>⚠️ 待确认事件（最近 0 条，归并成 0 组）</h1>
+<p class="muted">这些是尚未经人工确认的 LLM 分析猜测，不是验证过的处置结论。<br>
+同一个 <code>(告警, 对象)</code> 反复触发的会合并成一行，右边的 <span class="grp">×N</span> 是那一组的条数。</p>
+<form class="filter" method="get" action="/pending">
+  <label>告警名称<input type="text" name="alertname" value="" placeholder="alertname 子串"></label>
+  <label>主机<input type="text" name="host" value="" placeholder="host 子串"></label>
+  <label>条数上限<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">筛选</button>
+</form>
+
+<p class="muted">目前没有待确认的事件。</p>
+
+<p class="muted">victoria-gateway · ?limit=N 可调（上限 100）、?alertname=/?host= 可做子串筛选 · <a href="/incidents">已确认事件 →</a></p>
+</body></html>
+===== page/incidents-empty =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway incidents</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+</style></head>
+<body>
+<h1>已确认事件（最近 0 条）</h1>
+<form class="filter" method="get" action="/incidents">
+  <label>告警名称<input type="text" name="alertname" value="" placeholder="alertname 子串"></label>
+  <label>主机<input type="text" name="host" value="" placeholder="host 子串"></label>
+  <label>条数上限<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">筛选</button>
+</form>
+
+<p class="muted">还没有任何已确认的事件。</p>
+
+<p class="muted">victoria-gateway · 只列 Confirmed 记录；?limit=N 可调（上限 100）、?alertname=/?host= 可做子串筛选</p>
+</body></html>
+===== page/audit =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway audit log</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+</style></head>
+<body>
+<h1>🔍 审计记录（最近 1 条）</h1>
+<p class="muted">谁在什么时候改了维护窗口、确认了 pending 记录、应用了抑制规则候选；另外 escalation 升级到云端（escalation.trigger）与被 escalation.max_per_hour 挡下（escalation.rate_limited）由系统自动记录，操作者为 system。</p>
+
+<table>
+<tr><th>时间</th><th>操作者</th><th>动作</th><th>对象</th><th>内容</th></tr>
+
+<tr>
+<td class="k">2026-12-06 09:30:00 UTC</td>
+<td>alice</td>
+<td>pending.confirm</td>
+<td>id=9</td>
+<td>fixed</td>
+</tr>
+
+</table>
+
+<p class="muted">victoria-gateway · ?limit=N 可调（上限 200）</p>
+</body></html>
+===== page/audit-empty =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway audit log</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+</style></head>
+<body>
+<h1>🔍 审计记录（最近 0 条）</h1>
+<p class="muted">谁在什么时候改了维护窗口、确认了 pending 记录、应用了抑制规则候选；另外 escalation 升级到云端（escalation.trigger）与被 escalation.max_per_hour 挡下（escalation.rate_limited）由系统自动记录，操作者为 system。</p>
+
+<p class="muted">目前没有任何审计记录。</p>
+
+<p class="muted">victoria-gateway · ?limit=N 可调（上限 200）</p>
+</body></html>

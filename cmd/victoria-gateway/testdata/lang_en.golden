@@ -1,0 +1,925 @@
+===== telegram/local =====
+🚨 <b>DiskFull</b> (192.0.2.6)
+
+磁碟 &lt;90%&gt; &amp; 成長中
+
+✅ Confirm this one:
+https://vg.example/pending/7
+
+📎 Similar past incidents:
+ • #12 NodeExporterDown (192.0.2.6) — 2026-11-30
+   https://git.example/issues/12
+===== plain/local =====
+🚨 DiskFull (192.0.2.6)
+
+磁碟 <90%> & 成長中
+
+✅ Confirm this one:
+https://vg.example/pending/7
+
+📎 Similar past incidents:
+ • #12 NodeExporterDown (192.0.2.6) — 2026-11-30
+   https://git.example/issues/12
+===== telegram/cloud-target =====
+🔍 <b>DiskFull</b> (192.0.2.6)
+<i>Escalated to a cloud model (bedrock) for deeper analysis</i>
+
+s
+
+🛠 note
+===== plain/cloud-target =====
+🔍 DiskFull (192.0.2.6)
+Escalated to a cloud model (bedrock) for deeper analysis
+
+s
+
+🛠 note
+===== telegram/cloud =====
+🔍 <b>DiskFull</b> (192.0.2.6)
+<i>Escalated to a cloud model for deeper analysis</i>
+
+s
+===== plain/cloud =====
+🔍 DiskFull (192.0.2.6)
+Escalated to a cloud model for deeper analysis
+
+s
+===== telegram/error =====
+⚠️ <b>DiskFull</b> (192.0.2.6)
+Could not produce a summary: boom &lt;x&gt;
+===== plain/error =====
+⚠️ DiskFull (192.0.2.6)
+Could not produce a summary: boom <x>
+===== telegram/long-summary =====
+🚨 <b>DiskFull</b> (192.0.2.6)
+
+長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長
+…(message too long, truncated; see the log / issue for the full text)
+===== telegram/long-escaping =====
+🚨 <b>DiskFull</b> (192.0.2.6)
+
+&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;&amp;
+…(message too long, truncated; see the log / issue for the full text)
+===== issue/short =====
+**Analysis (local):**
+
+CPU 過載
+
+---
+This issue was opened automatically by Victoria Gateway. Before closing it, leave a comment saying what the actual cause was and how it was fixed; `victoria-gateway sync` reads it back into the RAG database for future similar alerts.
+===== issue/plan =====
+**Analysis (cloud → aws):**
+
+s
+
+## Suggested mitigation (aws-devops-agent)
+
+> Generated automatically by the escalation target and not verified; have a person review it before making any change.
+
+1. restart
+
+---
+This issue was opened automatically by Victoria Gateway. Before closing it, leave a comment saying what the actual cause was and how it was fixed; `victoria-gateway sync` reads it back into the RAG database for future similar alerts.
+===== issue/long-plan-tail =====
+ed; `victoria-gateway sync` reads it back into the RAG database for future similar alerts.
+===== mitigation-note/issue =====
+Suggested mitigation (aws-devops-agent) attached to issue #9: https://git.example/issues/9
+===== mitigation-note/no-issue =====
+A suggested mitigation (aws-devops-agent) was produced, but no tracker issue was opened; the full text is only in the gateway log
+===== rag-context =====
+1. [2026-12-06] DiskFull (host: 192.0.2.6)
+   Confirmed later: 清掉舊 log
+2. [2026-12-06] InstanceDown (host: 192.0.2.7)
+   Confirmed later: 重開機
+
+===== batch/all =====
+Confirmed 2 group(s), 38 row(s) in total. 36 of them were marked as duplicates of their group's representative row — the records are kept in full and /incidents still shows them; they just don't enter RAG retrieval twice. 1 group(s) had already been confirmed before you submitted and were skipped (their earlier resolution is kept). 1 submitted id(s) could not be parsed and were ignored. 2 more group(s) failed: #7 x, #8 y. 
+===== batch/one =====
+Confirmed 1 group(s), 1 row(s) in total. 
+===== batch/none =====
+No groups matched.
+===== span/0s =====
+
+===== span/30s =====
+4 rows within 30 s
+===== span/5m0s =====
+4 rows within 5 min
+===== span/3h0m0s =====
+4 rows within 3.0 h
+===== span/216h0m0s =====
+4 rows across 9 days
+===== tg/labels =====
+✅ Ack | ☁️ Escalate now | 🔕 Silence 1h
+===== tg/bad-payload =====
+toast=Internal error: this button is not recognized.
+reply=
+===== tg/ack =====
+toast=Acknowledged.
+reply=✅ @oncall acknowledged DiskFull (192.0.2.6)
+===== tg/unknown =====
+toast=Unsupported action.
+reply=
+===== tg/escalate-no-target =====
+toast=This alert has no cloud target to escalate to.
+reply=
+===== tg/silence-no-alertname =====
+toast=No Alertmanager is configured, so it can't be silenced.
+reply=
+===== tg/silence =====
+toast=Silenced.
+reply=🔕 @oncall silenced DiskFull (192.0.2.6) for 1h; it expires on its own (silence sil-1)
+===== tg/silence-failed =====
+toast=Creating the silence failed; try again later or silence it in Alertmanager.
+reply=
+===== page/pending-grouped =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway pending</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+
+.grp { display:inline-block; margin-left:.3rem; padding:0 .4rem; border-radius:3px; background:#3a2f1d; color:#d9ad63; font-size:.78rem; font-weight:600; }
+.span { display:block; color:#7c828c; font-size:.75rem; }
+.batch { margin-top:1.4rem; padding:1rem; border:1px solid #2a2e37; border-radius:6px; background:#1b212b; }
+.batch h2 { margin:0 0 .4rem; font-size:1rem; }
+.batch textarea { width:100%; box-sizing:border-box; background:#1d2430; border:1px solid #2a2e37; color:#d7dae0; padding:.6rem; border-radius:4px; font-size:.95rem; font-family:inherit; min-height:5rem; }
+.batch button { margin-top:.6rem; background:#2f5d3a; border:1px solid #3f7a4e; color:#d7dae0; padding:.5rem 1.2rem; border-radius:4px; cursor:pointer; font-size:1rem; }
+.batch button:hover { background:#386f46; }
+.warnline { color:#d18b3a; }
+</style></head>
+<body>
+<h1>⚠️ Pending incidents (latest 4 rows, grouped into 2 groups)</h1>
+<p class="muted">These are LLM guesses no person has confirmed yet, not verified resolutions.<br>
+Records of the same <code>(alert, target)</code> firing repeatedly are collapsed into one row; the <span class="grp">×N</span> on the right is how many records that group has.</p>
+<form class="filter" method="get" action="/pending">
+  <label>Alert name<input type="text" name="alertname" value="" placeholder="alertname substring"></label>
+  <label>Host<input type="text" name="host" value="" placeholder="host substring"></label>
+  <label>Max rows<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">Filter</button>
+</form>
+
+<form method="post" action="/pending/batch">
+<table>
+<tr><th style="width:1.5rem"><input type="checkbox" id="all"></th><th>ID</th><th>Alert</th><th>Target</th><th>Occurred at</th><th>LLM summary (unverified)</th></tr>
+
+<tr>
+<td><input type="checkbox" name="rep" value="91"></td>
+<td><a href="/pending/91">91</a> <span class="grp">×3</span></td>
+<td>SSLCertExpiringSoon</td>
+<td>https://www.kmp.tw</td>
+<td class="k">2026-12-06 09:30<span class="span"></span></td>
+<td>憑證即將到期</td>
+</tr>
+
+<tr>
+<td><input type="checkbox" name="rep" value="42"></td>
+<td><a href="/pending/42">42</a></td>
+<td>InstanceDown</td>
+<td>192.0.2.6:9222</td>
+<td class="k">2026-12-06 09:30</td>
+<td>服務沒回應</td>
+</tr>
+
+</table>
+
+<div class="batch">
+<h2>Confirm the selected groups together</h2>
+<p class="muted">🔑 <b>“×N” means this row stands for N pending records with the same <code>(alert, target)</code> pair</b> — the same check firing again and again.
+Ticking a row confirms all N at once, with the one resolution you write below.<br>
+In each group the <b>newest record</b> (the ID shown) is the one RAG retrieval uses; the rest are marked as duplicates —
+<b>every record is still kept in full, and <code>/incidents</code> still shows them; they just aren't fed to the model twice</b>.<br>
+<span class="warnline">⚠️ You haven't looked at the other records in each group one by one. To review them individually, open each ID's own page.</span></p>
+<textarea name="resolution" placeholder="What the actual cause was and how it was handled (applied to every selected group)" required></textarea>
+<br><button type="submit">Confirm selected</button>
+</div>
+</form>
+<script>
+document.getElementById('all').addEventListener('change', function (e) {
+  document.querySelectorAll('input[name="rep"]').forEach(function (c) { c.checked = e.target.checked; });
+});
+</script>
+
+
+<p class="muted">victoria-gateway · ?limit=N to adjust (max 100), ?alertname=/?host= substring filter · <a href="/incidents">Confirmed incidents →</a></p>
+</body></html>
+===== page/pending-grouped-filtered =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway pending</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+
+.grp { display:inline-block; margin-left:.3rem; padding:0 .4rem; border-radius:3px; background:#3a2f1d; color:#d9ad63; font-size:.78rem; font-weight:600; }
+.span { display:block; color:#7c828c; font-size:.75rem; }
+.batch { margin-top:1.4rem; padding:1rem; border:1px solid #2a2e37; border-radius:6px; background:#1b212b; }
+.batch h2 { margin:0 0 .4rem; font-size:1rem; }
+.batch textarea { width:100%; box-sizing:border-box; background:#1d2430; border:1px solid #2a2e37; color:#d7dae0; padding:.6rem; border-radius:4px; font-size:.95rem; font-family:inherit; min-height:5rem; }
+.batch button { margin-top:.6rem; background:#2f5d3a; border:1px solid #3f7a4e; color:#d7dae0; padding:.5rem 1.2rem; border-radius:4px; cursor:pointer; font-size:1rem; }
+.batch button:hover { background:#386f46; }
+.warnline { color:#d18b3a; }
+</style></head>
+<body>
+<h1>⚠️ Pending incidents (matching the filter: 4 rows, grouped into 2 groups)</h1>
+<p class="muted">These are LLM guesses no person has confirmed yet, not verified resolutions.<br>
+Records of the same <code>(alert, target)</code> firing repeatedly are collapsed into one row; the <span class="grp">×N</span> on the right is how many records that group has.</p>
+<form class="filter" method="get" action="/pending">
+  <label>Alert name<input type="text" name="alertname" value="SSL" placeholder="alertname substring"></label>
+  <label>Host<input type="text" name="host" value="" placeholder="host substring"></label>
+  <label>Max rows<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">Filter</button>
+</form>
+
+<form method="post" action="/pending/batch">
+<table>
+<tr><th style="width:1.5rem"><input type="checkbox" id="all"></th><th>ID</th><th>Alert</th><th>Target</th><th>Occurred at</th><th>LLM summary (unverified)</th></tr>
+
+<tr>
+<td><input type="checkbox" name="rep" value="91"></td>
+<td><a href="/pending/91">91</a> <span class="grp">×3</span></td>
+<td>SSLCertExpiringSoon</td>
+<td>https://www.kmp.tw</td>
+<td class="k">2026-12-06 09:30<span class="span"></span></td>
+<td>憑證即將到期</td>
+</tr>
+
+<tr>
+<td><input type="checkbox" name="rep" value="42"></td>
+<td><a href="/pending/42">42</a></td>
+<td>InstanceDown</td>
+<td>192.0.2.6:9222</td>
+<td class="k">2026-12-06 09:30</td>
+<td>服務沒回應</td>
+</tr>
+
+</table>
+
+<div class="batch">
+<h2>Confirm the selected groups together</h2>
+<p class="muted">🔑 <b>“×N” means this row stands for N pending records with the same <code>(alert, target)</code> pair</b> — the same check firing again and again.
+Ticking a row confirms all N at once, with the one resolution you write below.<br>
+In each group the <b>newest record</b> (the ID shown) is the one RAG retrieval uses; the rest are marked as duplicates —
+<b>every record is still kept in full, and <code>/incidents</code> still shows them; they just aren't fed to the model twice</b>.<br>
+<span class="warnline">⚠️ You haven't looked at the other records in each group one by one. To review them individually, open each ID's own page.</span></p>
+<textarea name="resolution" placeholder="What the actual cause was and how it was handled (applied to every selected group)" required></textarea>
+<br><button type="submit">Confirm selected</button>
+</div>
+</form>
+<script>
+document.getElementById('all').addEventListener('change', function (e) {
+  document.querySelectorAll('input[name="rep"]').forEach(function (c) { c.checked = e.target.checked; });
+});
+</script>
+
+
+<p class="muted">victoria-gateway · ?limit=N to adjust (max 100), ?alertname=/?host= substring filter · <a href="/incidents">Confirmed incidents →</a></p>
+</body></html>
+===== page/batch-no-resolution =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batch confirm result</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+.ok { background:#1d2f22; border-left:3px solid #3a7a4e; padding:.6rem .8rem; margin:1rem 0; }
+.warn { background:#3a2a1d; border-left:3px solid #d18b3a; padding:.6rem .8rem; margin:1rem 0; }
+</style></head>
+<body>
+<h1>No resolution entered</h1>
+<div class="warn">Batch confirm writes the same resolution into every record, so it can&#39;t be empty.</div>
+<p class="muted"><a href="/pending">← Back to the pending list</a></p>
+</body></html>
+===== page/batch-none-selected =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batch confirm result</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+.ok { background:#1d2f22; border-left:3px solid #3a7a4e; padding:.6rem .8rem; margin:1rem 0; }
+.warn { background:#3a2a1d; border-left:3px solid #d18b3a; padding:.6rem .8rem; margin:1rem 0; }
+</style></head>
+<body>
+<h1>No groups selected</h1>
+<div class="warn">Select at least one row before submitting.</div>
+<p class="muted"><a href="/pending">← Back to the pending list</a></p>
+</body></html>
+===== page/batch-done =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batch confirm result</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+.ok { background:#1d2f22; border-left:3px solid #3a7a4e; padding:.6rem .8rem; margin:1rem 0; }
+.warn { background:#3a2a1d; border-left:3px solid #d18b3a; padding:.6rem .8rem; margin:1rem 0; }
+</style></head>
+<body>
+<h1>Batch confirm done</h1>
+<div class="ok">Confirmed 2 group(s), 4 row(s) in total. 2 of them were marked as duplicates of their group&#39;s representative row — the records are kept in full and /incidents still shows them; they just don&#39;t enter RAG retrieval twice. 1 submitted id(s) could not be parsed and were ignored. </div>
+<p class="muted"><a href="/pending">← Back to the pending list</a></p>
+</body></html>
+===== page/pending-no-batch =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway pending</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+
+.grp { display:inline-block; margin-left:.3rem; padding:0 .4rem; border-radius:3px; background:#3a2f1d; color:#d9ad63; font-size:.78rem; font-weight:600; }
+.span { display:block; color:#7c828c; font-size:.75rem; }
+.batch { margin-top:1.4rem; padding:1rem; border:1px solid #2a2e37; border-radius:6px; background:#1b212b; }
+.batch h2 { margin:0 0 .4rem; font-size:1rem; }
+.batch textarea { width:100%; box-sizing:border-box; background:#1d2430; border:1px solid #2a2e37; color:#d7dae0; padding:.6rem; border-radius:4px; font-size:.95rem; font-family:inherit; min-height:5rem; }
+.batch button { margin-top:.6rem; background:#2f5d3a; border:1px solid #3f7a4e; color:#d7dae0; padding:.5rem 1.2rem; border-radius:4px; cursor:pointer; font-size:1rem; }
+.batch button:hover { background:#386f46; }
+.warnline { color:#d18b3a; }
+</style></head>
+<body>
+<h1>⚠️ Pending incidents (latest 4 rows, grouped into 2 groups)</h1>
+<p class="muted">These are LLM guesses no person has confirmed yet, not verified resolutions.<br>
+Records of the same <code>(alert, target)</code> firing repeatedly are collapsed into one row; the <span class="grp">×N</span> on the right is how many records that group has.</p>
+<form class="filter" method="get" action="/pending">
+  <label>Alert name<input type="text" name="alertname" value="" placeholder="alertname substring"></label>
+  <label>Host<input type="text" name="host" value="" placeholder="host substring"></label>
+  <label>Max rows<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">Filter</button>
+</form>
+
+
+<table>
+<tr><th>ID</th><th>Alert</th><th>Target</th><th>Occurred at</th><th>LLM summary (unverified)</th></tr>
+
+<tr>
+
+<td><a href="/pending/91">91</a> <span class="grp">×3</span></td>
+<td>SSLCertExpiringSoon</td>
+<td>https://www.kmp.tw</td>
+<td class="k">2026-12-06 09:30<span class="span"></span></td>
+<td>憑證即將到期</td>
+</tr>
+
+<tr>
+
+<td><a href="/pending/42">42</a></td>
+<td>InstanceDown</td>
+<td>192.0.2.6:9222</td>
+<td class="k">2026-12-06 09:30</td>
+<td>服務沒回應</td>
+</tr>
+
+</table>
+
+<p class="muted">⚠️ Batch confirm is off: the database has no <code>dup_of</code> column yet.
+Run <code>pkg/rag/migrate_0003_dup_of.sql</code> and restart; the list itself is unaffected.</p>
+
+
+<p class="muted">victoria-gateway · ?limit=N to adjust (max 100), ?alertname=/?host= substring filter · <a href="/incidents">Confirmed incidents →</a></p>
+</body></html>
+===== page/batch-disabled =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batch confirm result</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+.ok { background:#1d2f22; border-left:3px solid #3a7a4e; padding:.6rem .8rem; margin:1rem 0; }
+.warn { background:#3a2a1d; border-left:3px solid #d18b3a; padding:.6rem .8rem; margin:1rem 0; }
+</style></head>
+<body>
+<h1>Batch confirm is off</h1>
+<div class="warn">This database has no dup_of column yet. Run pkg/rag/migrate_0003_dup_of.sql and restart.</div>
+<p class="muted"><a href="/pending">← Back to the pending list</a></p>
+</body></html>
+===== page/pending-ungrouped =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway pending</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+
+.grp { display:inline-block; margin-left:.3rem; padding:0 .4rem; border-radius:3px; background:#3a2f1d; color:#d9ad63; font-size:.78rem; font-weight:600; }
+.span { display:block; color:#7c828c; font-size:.75rem; }
+.batch { margin-top:1.4rem; padding:1rem; border:1px solid #2a2e37; border-radius:6px; background:#1b212b; }
+.batch h2 { margin:0 0 .4rem; font-size:1rem; }
+.batch textarea { width:100%; box-sizing:border-box; background:#1d2430; border:1px solid #2a2e37; color:#d7dae0; padding:.6rem; border-radius:4px; font-size:.95rem; font-family:inherit; min-height:5rem; }
+.batch button { margin-top:.6rem; background:#2f5d3a; border:1px solid #3f7a4e; color:#d7dae0; padding:.5rem 1.2rem; border-radius:4px; cursor:pointer; font-size:1rem; }
+.batch button:hover { background:#386f46; }
+.warnline { color:#d18b3a; }
+</style></head>
+<body>
+<h1>⚠️ Pending incidents (latest 1 rows, grouped into 1 groups)</h1>
+<p class="muted">These are LLM guesses no person has confirmed yet, not verified resolutions.<br>
+Records of the same <code>(alert, target)</code> firing repeatedly are collapsed into one row; the <span class="grp">×N</span> on the right is how many records that group has.</p>
+<form class="filter" method="get" action="/pending">
+  <label>Alert name<input type="text" name="alertname" value="" placeholder="alertname substring"></label>
+  <label>Host<input type="text" name="host" value="" placeholder="host substring"></label>
+  <label>Max rows<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">Filter</button>
+</form>
+
+
+<table>
+<tr><th>ID</th><th>Alert</th><th>Target</th><th>Occurred at</th><th>LLM summary (unverified)</th></tr>
+
+<tr>
+
+<td><a href="/pending/5">5</a></td>
+<td>DiskSpace</td>
+<td>h1</td>
+<td class="k">2026-12-06 09:30</td>
+<td>disk</td>
+</tr>
+
+</table>
+
+<p class="muted">⚠️ Batch confirm is off: the database has no <code>dup_of</code> column yet.
+Run <code>pkg/rag/migrate_0003_dup_of.sql</code> and restart; the list itself is unaffected.</p>
+
+
+<p class="muted">victoria-gateway · ?limit=N to adjust (max 100), ?alertname=/?host= substring filter · <a href="/incidents">Confirmed incidents →</a></p>
+</body></html>
+===== page/pending-detail =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pending/5 — DiskSpace</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.confirm { margin-top: 1rem; }
+form.confirm textarea { width: 100%; box-sizing: border-box; background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .6rem; border-radius: 4px; font-size: .95rem; font-family: inherit; min-height: 6rem; }
+form.confirm button { margin-top: .6rem; background: #2f5d3a; border: 1px solid #3f7a4e; color: #d7dae0; padding: .5rem 1.2rem; border-radius: 4px; cursor: pointer; font-size: 1rem; }
+form.confirm button:hover { background: #386f46; }
+.warn { background: #3a2a1d; border-left: 3px solid #d18b3a; padding: .6rem .8rem; margin: 1rem 0; }
+</style></head>
+<body>
+<h1>⚠️ pending/5 — DiskSpace</h1>
+<div class="warn">Not confirmed yet: the summary below is what the LLM guessed at the time, not a verified conclusion.</div>
+<table>
+<tr><td class="k">Host</td><td>h1</td></tr>
+<tr><td class="k">Occurred at</td><td>2026-12-06 09:30:00 UTC</td></tr>
+<tr><td class="k">Issue</td><td>#4</td></tr>
+</table>
+<h1>Analysis summary at the time</h1>
+<div class="mono">disk</div>
+<h1>Log excerpt at the time</h1><div class="mono">log</div>
+
+<h1>Confirm what this was</h1>
+<form class="confirm" method="post" action="/pending/5">
+  <textarea name="resolution" placeholder="What the actual cause was and how it was handled (saved for future similar alerts)" required></textarea>
+  <br><button type="submit">Confirm</button>
+</form>
+
+<p class="muted"><a href="/pending">← All pending incidents</a></p>
+</body></html>
+===== page/pending-confirmed =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pending/5 — DiskSpace</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.confirm { margin-top: 1rem; }
+form.confirm textarea { width: 100%; box-sizing: border-box; background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .6rem; border-radius: 4px; font-size: .95rem; font-family: inherit; min-height: 6rem; }
+form.confirm button { margin-top: .6rem; background: #2f5d3a; border: 1px solid #3f7a4e; color: #d7dae0; padding: .5rem 1.2rem; border-radius: 4px; cursor: pointer; font-size: 1rem; }
+form.confirm button:hover { background: #386f46; }
+.warn { background: #3a2a1d; border-left: 3px solid #d18b3a; padding: .6rem .8rem; margin: 1rem 0; }
+</style></head>
+<body>
+<h1>⚠️ pending/5 — DiskSpace</h1>
+<div class="warn">Not confirmed yet: the summary below is what the LLM guessed at the time, not a verified conclusion.</div>
+<table>
+<tr><td class="k">Host</td><td>h1</td></tr>
+<tr><td class="k">Occurred at</td><td>2026-12-06 09:30:00 UTC</td></tr>
+<tr><td class="k">Issue</td><td>#4</td></tr>
+</table>
+<h1>Analysis summary at the time</h1>
+<div class="mono">disk</div>
+<h1>Log excerpt at the time</h1><div class="mono">log</div>
+
+<div class="warn" style="border-left-color:#3a7a4e;background:#1d2f22;">✅ Confirmed, thanks.</div>
+
+<p class="muted"><a href="/pending">← All pending incidents</a></p>
+</body></html>
+===== page/pending-already =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pending/5 — DiskSpace</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.confirm { margin-top: 1rem; }
+form.confirm textarea { width: 100%; box-sizing: border-box; background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .6rem; border-radius: 4px; font-size: .95rem; font-family: inherit; min-height: 6rem; }
+form.confirm button { margin-top: .6rem; background: #2f5d3a; border: 1px solid #3f7a4e; color: #d7dae0; padding: .5rem 1.2rem; border-radius: 4px; cursor: pointer; font-size: 1rem; }
+form.confirm button:hover { background: #386f46; }
+.warn { background: #3a2a1d; border-left: 3px solid #d18b3a; padding: .6rem .8rem; margin: 1rem 0; }
+</style></head>
+<body>
+<h1>⚠️ pending/5 — DiskSpace</h1>
+<div class="warn">Not confirmed yet: the summary below is what the LLM guessed at the time, not a verified conclusion.</div>
+<table>
+<tr><td class="k">Host</td><td>h1</td></tr>
+<tr><td class="k">Occurred at</td><td>2026-12-06 09:30:00 UTC</td></tr>
+<tr><td class="k">Issue</td><td>#4</td></tr>
+</table>
+<h1>Analysis summary at the time</h1>
+<div class="mono">disk</div>
+<h1>Log excerpt at the time</h1><div class="mono">log</div>
+
+<div class="warn">Someone else already confirmed this one; there's nothing left to confirm.</div>
+
+<p class="muted"><a href="/pending">← All pending incidents</a></p>
+</body></html>
+===== page/incidents =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway incidents</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+</style></head>
+<body>
+<h1>Confirmed incidents (latest 2 )</h1>
+<form class="filter" method="get" action="/incidents">
+  <label>Alert name<input type="text" name="alertname" value="" placeholder="alertname substring"></label>
+  <label>Host<input type="text" name="host" value="" placeholder="host substring"></label>
+  <label>Max rows<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">Filter</button>
+</form>
+
+<table>
+<tr><th>ID</th><th>Alert</th><th>Host</th><th>Confirmed at</th><th>Resolution</th></tr>
+
+<tr>
+<td><a href="/incidents/1">1</a></td>
+<td>InstanceDown</td>
+<td>192.0.2.6</td>
+<td class="k">2026-12-06</td>
+<td>r1</td>
+</tr>
+
+<tr>
+<td><a href="/incidents/5">5</a></td>
+<td>DiskSpace</td>
+<td>h1</td>
+<td class="k">2026-12-06</td>
+<td>r</td>
+</tr>
+
+</table>
+
+<p class="muted">victoria-gateway · Confirmed records only; ?limit=N to adjust (max 100), ?alertname=/?host= substring filter</p>
+</body></html>
+===== page/incidents-filtered =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway incidents</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+</style></head>
+<body>
+<h1>Confirmed incidents (matching the filter: 1 )</h1>
+<form class="filter" method="get" action="/incidents">
+  <label>Alert name<input type="text" name="alertname" value="" placeholder="alertname substring"></label>
+  <label>Host<input type="text" name="host" value="192" placeholder="host substring"></label>
+  <label>Max rows<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">Filter</button>
+</form>
+
+<table>
+<tr><th>ID</th><th>Alert</th><th>Host</th><th>Confirmed at</th><th>Resolution</th></tr>
+
+<tr>
+<td><a href="/incidents/1">1</a></td>
+<td>InstanceDown</td>
+<td>192.0.2.6</td>
+<td class="k">2026-12-06</td>
+<td>r1</td>
+</tr>
+
+</table>
+
+<p class="muted">victoria-gateway · Confirmed records only; ?limit=N to adjust (max 100), ?alertname=/?host= substring filter</p>
+</body></html>
+===== page/incident-detail =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>incident/1 — InstanceDown</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+</style></head>
+<body>
+<h1>incident/1 — InstanceDown</h1>
+<table>
+<tr><td class="k">Host</td><td>192.0.2.6</td></tr>
+<tr><td class="k">Occurred at</td><td>2026-12-06 09:30:00 UTC</td></tr>
+<tr><td class="k">Confirmed at</td><td>2026-12-06 09:30:00 UTC</td></tr>
+<tr><td class="k">Issue</td><td>#3</td></tr>
+</table>
+<h1>Resolution confirmed later</h1>
+<div class="resolution">r1</div>
+<h1>Analysis summary at the time</h1>
+<div class="mono">s</div>
+<h1>Log excerpt at the time</h1><div class="mono">log</div>
+<p class="muted"><a href="/incidents">← All incidents</a></p>
+</body></html>
+===== page/pending-empty =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway pending</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+
+.grp { display:inline-block; margin-left:.3rem; padding:0 .4rem; border-radius:3px; background:#3a2f1d; color:#d9ad63; font-size:.78rem; font-weight:600; }
+.span { display:block; color:#7c828c; font-size:.75rem; }
+.batch { margin-top:1.4rem; padding:1rem; border:1px solid #2a2e37; border-radius:6px; background:#1b212b; }
+.batch h2 { margin:0 0 .4rem; font-size:1rem; }
+.batch textarea { width:100%; box-sizing:border-box; background:#1d2430; border:1px solid #2a2e37; color:#d7dae0; padding:.6rem; border-radius:4px; font-size:.95rem; font-family:inherit; min-height:5rem; }
+.batch button { margin-top:.6rem; background:#2f5d3a; border:1px solid #3f7a4e; color:#d7dae0; padding:.5rem 1.2rem; border-radius:4px; cursor:pointer; font-size:1rem; }
+.batch button:hover { background:#386f46; }
+.warnline { color:#d18b3a; }
+</style></head>
+<body>
+<h1>⚠️ Pending incidents (latest 0 rows, grouped into 0 groups)</h1>
+<p class="muted">These are LLM guesses no person has confirmed yet, not verified resolutions.<br>
+Records of the same <code>(alert, target)</code> firing repeatedly are collapsed into one row; the <span class="grp">×N</span> on the right is how many records that group has.</p>
+<form class="filter" method="get" action="/pending">
+  <label>Alert name<input type="text" name="alertname" value="" placeholder="alertname substring"></label>
+  <label>Host<input type="text" name="host" value="" placeholder="host substring"></label>
+  <label>Max rows<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">Filter</button>
+</form>
+
+<p class="muted">No pending incidents right now.</p>
+
+<p class="muted">victoria-gateway · ?limit=N to adjust (max 100), ?alertname=/?host= substring filter · <a href="/incidents">Confirmed incidents →</a></p>
+</body></html>
+===== page/incidents-empty =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway incidents</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+
+form.filter { display: flex; gap: .6rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+form.filter label { display: flex; flex-direction: column; font-size: .8rem; color: #8b90a0; gap: .2rem; }
+form.filter input { background: #1d2430; border: 1px solid #2a2e37; color: #d7dae0; padding: .35rem .5rem; border-radius: 4px; font-size: .9rem; }
+form.filter button { background: #2a2e37; border: 1px solid #3a3f4c; color: #d7dae0; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+form.filter button:hover { background: #343a46; }
+</style></head>
+<body>
+<h1>Confirmed incidents (latest 0 )</h1>
+<form class="filter" method="get" action="/incidents">
+  <label>Alert name<input type="text" name="alertname" value="" placeholder="alertname substring"></label>
+  <label>Host<input type="text" name="host" value="" placeholder="host substring"></label>
+  <label>Max rows<input type="number" name="limit" value="20" min="1" max="100" style="width:5rem"></label>
+  <button type="submit">Filter</button>
+</form>
+
+<p class="muted">No confirmed incidents yet.</p>
+
+<p class="muted">victoria-gateway · Confirmed records only; ?limit=N to adjust (max 100), ?alertname=/?host= substring filter</p>
+</body></html>
+===== page/audit =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway audit log</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+</style></head>
+<body>
+<h1>🔍 Audit log (latest 1 )</h1>
+<p class="muted">Who changed a maintenance window, confirmed a pending record or applied a suppression candidate, and when. Escalations to the cloud (escalation.trigger) and ones blocked by escalation.max_per_hour (escalation.rate_limited) are recorded automatically, with system as the actor.</p>
+
+<table>
+<tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th></tr>
+
+<tr>
+<td class="k">2026-12-06 09:30:00 UTC</td>
+<td>alice</td>
+<td>pending.confirm</td>
+<td>id=9</td>
+<td>fixed</td>
+</tr>
+
+</table>
+
+<p class="muted">victoria-gateway · ?limit=N to adjust (max 200)</p>
+</body></html>
+===== page/audit-empty =====
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>victoria-gateway audit log</title><style>
+body { background: #16181d; color: #d7dae0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 1.5rem; line-height: 1.6; }
+a { color: #7aa2f7; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1 { font-size: 1.2rem; border-bottom: 1px solid #2a2e37; padding-bottom: .5rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid #2a2e37; vertical-align: top; }
+th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
+.k { color: #8b90a0; white-space: nowrap; }
+.resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
+.muted { color: #6a6f7f; font-size: .85em; }
+</style></head>
+<body>
+<h1>🔍 Audit log (latest 0 )</h1>
+<p class="muted">Who changed a maintenance window, confirmed a pending record or applied a suppression candidate, and when. Escalations to the cloud (escalation.trigger) and ones blocked by escalation.max_per_hour (escalation.rate_limited) are recorded automatically, with system as the actor.</p>
+
+<p class="muted">No audit entries yet.</p>
+
+<p class="muted">victoria-gateway · ?limit=N to adjust (max 200)</p>
+</body></html>
