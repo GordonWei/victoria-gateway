@@ -474,11 +474,11 @@ They are set at build time:
 
 ```bash
 docker build \
-  --build-arg VERSION=v1.17.2 \
+  --build-arg VERSION=v1.17.3 \
   --build-arg COMMIT=$(git rev-parse --short HEAD) \
-  -t victoria-gateway:v1.17.2 .
+  -t victoria-gateway:v1.17.3 .
 # or, without Docker:
-go build -ldflags "-X main.version=v1.17.2 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
+go build -ldflags "-X main.version=v1.17.3 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
 ```
 
 Without the build args the image reports `version="docker"`,
@@ -2342,6 +2342,15 @@ directory's README for why), a direct translation of the same
 Either path uses the same binary, the same `config.yaml`, and every
 feature above works identically regardless of which one runs it — pick
 whichever matches where you already run things.
+
+## v1.17.3
+
+Released 2026-12-06. Chat webhook body templates gain two functions:
+`slack` escapes `&`, `<` and `>` for Slack's mrkdwn, and `truncate N`
+cuts text to at most N bytes on a UTF-8 boundary and marks the cut, so
+a long analysis no longer breaks a Teams or Slack message size limit.
+The Slack and Teams examples now use them. Existing templates are
+unaffected.
 
 ## v1.17.2
 
