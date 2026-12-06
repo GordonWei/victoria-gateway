@@ -106,6 +106,7 @@ loki:
 #     # timeout_sec: 10
 #     # window_minutes: 30
 #     # max_series: 5
+#     # compare_offset: "1w"   # also show the same window a week earlier (2x queries)
 
 summarizer:
   # OpenAI-compatible endpoint (LM Studio, Ollama, vLLM, etc.). If it's on a

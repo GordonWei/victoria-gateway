@@ -247,6 +247,7 @@ metrics_source:
     timeout_sec: 10       # default 10
     window_minutes: 30    # start the query this long before the alert; default 30
     max_series: 5         # describe at most this many series; default 5
+    # compare_offset: "1w"  # also show each series' same window this long ago; off by default
 ```
 
 - **Prometheus rules via Alertmanager**: the rule's expression comes from
@@ -261,6 +262,16 @@ metrics_source:
   those are used instead.
 - **Anything else** (no expression, no values) is analyzed exactly as
   before.
+- **`compare_offset`** (off by default, e.g. `"1w"`; units `s m h d w`,
+  combinable as `"1d12h"`): runs the same expression over the same window
+  that long ago and adds a line under each series with that window's min,
+  max and the value at the matching point, plus a plain-words comparison
+  ("about the same as then (a recurring level)", "now 3.0x the highest
+  value then", "now above anything in that window", "within the range seen
+  then"). It lets the model tell the Monday-morning peak it sees every week
+  from something new. Series are matched by identical labels; a series with
+  no counterpart says so. It doubles the Prometheus queries per alert, and
+  if the earlier query fails the current numbers still go in.
 
 A failed query never fails the alert: it is logged and the analysis goes
 ahead without the numbers. The numbers pass through the same
@@ -2605,6 +2616,9 @@ Unreleased. Off unless you turn it on:
 - `webhook_outbox`: async analyses a restart cuts short are run again at
   the next start instead of being lost. See **Surviving a restart that runs
   past the grace period**.
+- `metrics_source.prometheus.compare_offset`: shows each series next to
+  the same window a week (or any offset) earlier, so a recurring peak
+  reads as one. See **Attaching the metric to the analysis**.
 - `cmd/rag-eval`: measures RAG retrieval (recall@K, leave-one-out over
   Confirmed records) and refuses to report a number when stored vectors
   come from another embedding model. See **Measuring retrieval**.

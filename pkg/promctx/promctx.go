@@ -162,6 +162,22 @@ func (c *Client) QueryRange(ctx context.Context, expr string, start, end time.Ti
 // series (the ones with the largest latest value first — usually the
 // ones that tripped the alert) and at most maxChars characters.
 func Summarize(expr string, start, end time.Time, series []Series, maxSeries, maxChars int) string {
+	return SummarizeWithBaseline(expr, start, end, series, nil, maxSeries, maxChars)
+}
+
+// Baseline is the same expression over the same-length window one
+// offset earlier (e.g. a week), so a model can tell a recurring peak
+// from something new.
+type Baseline struct {
+	Label  string // how the offset is shown, e.g. "1w"
+	Series []Series
+}
+
+// SummarizeWithBaseline is Summarize plus, under each series, the same
+// series' min, max and value at the matching point one offset earlier,
+// matched by identical labels. A nil baseline gives exactly Summarize's
+// output.
+func SummarizeWithBaseline(expr string, start, end time.Time, series []Series, base *Baseline, maxSeries, maxChars int) string {
 	if maxSeries <= 0 {
 		maxSeries = 5
 	}
@@ -190,6 +206,9 @@ func Summarize(expr string, start, end time.Time, series []Series, maxSeries, ma
 		}
 		first, latest := s.Points[0].V, last(s)
 		fmt.Fprintf(&b, "%s: min %s, max %s, latest %s, %s\n", labelText(s.Labels), num(lo), num(hi), num(latest), trend(first, latest, lo, hi))
+		if base != nil {
+			b.WriteString(baselineLine(base, s.Labels, latest))
+		}
 	}
 	if n := len(sorted) - len(shown); n > 0 {
 		fmt.Fprintf(&b, "(%d more series not shown)\n", n)
@@ -198,6 +217,61 @@ func Summarize(expr string, start, end time.Time, series []Series, maxSeries, ma
 }
 
 func last(s Series) float64 { return s.Points[len(s.Points)-1].V }
+
+// baselineLine describes the series with exactly these labels in the
+// baseline window, or says there was none.
+func baselineLine(base *Baseline, labels map[string]string, latest float64) string {
+	var match *Series
+	for i := range base.Series {
+		if sameLabels(base.Series[i].Labels, labels) {
+			match = &base.Series[i]
+			break
+		}
+	}
+	if match == nil {
+		return fmt.Sprintf("  %s earlier, same window: no data for this series\n", base.Label)
+	}
+	lo, hi := match.Points[0].V, match.Points[0].V
+	for _, p := range match.Points {
+		lo = math.Min(lo, p.V)
+		hi = math.Max(hi, p.V)
+	}
+	then := last(*match)
+	return fmt.Sprintf("  %s earlier, same window: min %s, max %s, at the same point %s; %s\n", base.Label, num(lo), num(hi), num(then), compare(latest, then, hi))
+}
+
+// compare says how the latest value relates to a week ago, in words a
+// model can't misread as a trend over the window.
+func compare(now, then, thenMax float64) string {
+	switch {
+	case then != 0 && math.Abs(now-then) <= math.Abs(then)*0.2:
+		return "about the same as then (a recurring level)"
+	case now > thenMax && thenMax > 0 && now >= thenMax*1.5:
+		return fmt.Sprintf("now %sx the highest value then", ratioText(now/thenMax))
+	case now > thenMax:
+		return "now above anything in that window"
+	}
+	return "within the range seen then"
+}
+
+func ratioText(r float64) string {
+	if r >= 10 {
+		return strconv.FormatFloat(r, 'f', 0, 64)
+	}
+	return strconv.FormatFloat(r, 'f', 1, 64)
+}
+
+func sameLabels(a, b map[string]string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, v := range a {
+		if b[k] != v {
+			return false
+		}
+	}
+	return true
+}
 
 func trend(first, latest, lo, hi float64) string {
 	span := hi - lo

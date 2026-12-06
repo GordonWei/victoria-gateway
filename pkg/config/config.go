@@ -11,6 +11,7 @@ import (
 	"os"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"text/template"
 	"time"
@@ -485,6 +486,39 @@ type PrometheusSourceConfig struct {
 	WindowMinutes int `yaml:"window_minutes"`
 	// MaxSeries caps how many series are described; 0 means 5.
 	MaxSeries int `yaml:"max_series"`
+	// CompareOffset, e.g. "1w", also queries the same window that much
+	// earlier and describes each series next to its earlier self, so a
+	// model can tell a recurring peak (every Monday 09:00) from something
+	// new. Units s, m, h, d, w, combinable ("1d12h"). Empty (the default)
+	// is off: it doubles the Prometheus queries per alert.
+	CompareOffset string `yaml:"compare_offset"`
+}
+
+var compareOffsetRe = regexp.MustCompile(`^([0-9]+[smhdw])+$`)
+var compareOffsetPartRe = regexp.MustCompile(`([0-9]+)([smhdw])`)
+
+// CompareOffsetDuration parses compare_offset; 0 when unset.
+func (p *PrometheusSourceConfig) CompareOffsetDuration() (time.Duration, error) {
+	v := strings.TrimSpace(p.CompareOffset)
+	if v == "" {
+		return 0, nil
+	}
+	if !compareOffsetRe.MatchString(v) {
+		return 0, fmt.Errorf("metrics_source.prometheus.compare_offset %q: use a number and a unit (s, m, h, d, w), e.g. \"1w\" or \"1d12h\"", p.CompareOffset)
+	}
+	unit := map[string]time.Duration{"s": time.Second, "m": time.Minute, "h": time.Hour, "d": 24 * time.Hour, "w": 7 * 24 * time.Hour}
+	var d time.Duration
+	for _, m := range compareOffsetPartRe.FindAllStringSubmatch(v, -1) {
+		n, err := strconv.Atoi(m[1])
+		if err != nil || n > 1e6 {
+			return 0, fmt.Errorf("metrics_source.prometheus.compare_offset %q is out of range", p.CompareOffset)
+		}
+		d += time.Duration(n) * unit[m[2]]
+	}
+	if d <= 0 {
+		return 0, fmt.Errorf("metrics_source.prometheus.compare_offset %q must be more than zero", p.CompareOffset)
+	}
+	return d, nil
 }
 
 // QueueWait resolves queue_timeout_sec: its own value, else timeout_sec,
@@ -897,6 +931,9 @@ func (c *Config) Validate() error {
 		}
 		if p.TimeoutSec < 0 || p.WindowMinutes < 0 || p.MaxSeries < 0 {
 			return fmt.Errorf("metrics_source.prometheus: timeout_sec, window_minutes and max_series must be >= 0 (0 means the default)")
+		}
+		if _, err := p.CompareOffsetDuration(); err != nil {
+			return err
 		}
 	}
 	if c.Summarizer.MaxConcurrent < 0 {

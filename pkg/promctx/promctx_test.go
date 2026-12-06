@@ -96,3 +96,46 @@ func TestQueryRangeErrors(t *testing.T) {
 		t.Error("empty window: want error")
 	}
 }
+
+func TestSummarizeWithBaseline(t *testing.T) {
+	start, end := time.Unix(1700000000, 0), time.Unix(1700001800, 0)
+	pt := func(vs ...float64) []Sample {
+		out := make([]Sample, len(vs))
+		for i, v := range vs {
+			out[i] = Sample{T: start.Add(time.Duration(i) * time.Minute), V: v}
+		}
+		return out
+	}
+	cur := []Series{
+		{Labels: map[string]string{"instance": "a"}, Points: pt(1, 10)},
+		{Labels: map[string]string{"instance": "b"}, Points: pt(5, 5.5)},
+		{Labels: map[string]string{"instance": "c"}, Points: pt(2, 3)},
+		{Labels: map[string]string{"instance": "d"}, Points: pt(1, 4.5)},
+	}
+	base := &Baseline{Label: "1w", Series: []Series{
+		{Labels: map[string]string{"instance": "a"}, Points: pt(1, 2)},
+		{Labels: map[string]string{"instance": "b"}, Points: pt(5, 5)},
+		{Labels: map[string]string{"instance": "c"}, Points: pt(1, 6)},
+		{Labels: map[string]string{"instance": "d"}, Points: pt(1, 3.5)},
+	}}
+	got := SummarizeWithBaseline("x", start, end, cur, base, 5, 0)
+	for _, want := range []string{
+		`{instance="a"}: min 1, max 10`,
+		"1w earlier, same window: min 1, max 2, at the same point 2; now 5.0x the highest value then",
+		"at the same point 5; about the same as then (a recurring level)",
+		"at the same point 6; within the range seen then",
+		"at the same point 3.5; now above anything in that window",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in:\n%s", want, got)
+		}
+	}
+
+	missing := SummarizeWithBaseline("x", start, end, cur[:1], &Baseline{Label: "1d"}, 5, 0)
+	if !strings.Contains(missing, "1d earlier, same window: no data for this series") {
+		t.Errorf("no baseline series: %s", missing)
+	}
+	if SummarizeWithBaseline("x", start, end, cur, nil, 5, 0) != Summarize("x", start, end, cur, 5, 0) {
+		t.Error("nil baseline must give exactly Summarize's output")
+	}
+}

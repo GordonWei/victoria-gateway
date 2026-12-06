@@ -93,3 +93,60 @@ func TestAttachMetrics(t *testing.T) {
 		}
 	})
 }
+
+// compare_offset: a second query one offset back, described under the
+// series; if that query fails the current numbers still go in.
+func TestAttachMetrics_CompareOffset(t *testing.T) {
+	start := time.Now().Add(-5 * time.Minute)
+	alert := aiops.Alert{
+		Labels:       map[string]string{"alertname": "HighLoad", "host": "web-1"},
+		GeneratorURL: "http://prometheus:9090/graph?g0.expr=node_load1+%3E+4",
+	}
+	now := `{"status":"success","data":{"resultType":"matrix","result":[{"metric":{"instance":"web-1"},"values":[[1700000000,"2"],[1700000060,"9"]]}]}}`
+	past := `{"status":"success","data":{"resultType":"matrix","result":[{"metric":{"instance":"web-1"},"values":[[1699395200,"1"],[1699395260,"3"]]}]}}`
+
+	run := func(t *testing.T, pastCode int) (string, []string) {
+		var ends []string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ends = append(ends, r.URL.Query().Get("end"))
+			if len(ends) == 1 {
+				_, _ = w.Write([]byte(now))
+				return
+			}
+			w.WriteHeader(pastCode)
+			_, _ = w.Write([]byte(past))
+		}))
+		defer srv.Close()
+		h := &handler{metrics: &metrics.Counters{}}
+		h.metricsCtx = buildMetricsContext(&config.MetricsSourceConfig{Prometheus: &config.PrometheusSourceConfig{Endpoint: srv.URL, CompareOffset: "1w"}})
+		return h.attachMetrics(alert, start).Annotations[aiops.AnnotationMetrics], ends
+	}
+
+	m, ends := run(t, 200)
+	if len(ends) != 2 {
+		t.Fatalf("queries = %d, want 2", len(ends))
+	}
+	if d := parseUnix(t, ends[0]) - parseUnix(t, ends[1]); d != int64((7 * 24 * time.Hour).Seconds()) {
+		t.Errorf("second window ends %ds earlier, want one week", d)
+	}
+	if !strings.Contains(m, "1w earlier, same window: min 1, max 3, at the same point 3; now 3.0x the highest value then") {
+		t.Errorf("annotation %q", m)
+	}
+
+	m, ends = run(t, 500)
+	if len(ends) != 2 || !strings.Contains(m, "latest 9") || strings.Contains(m, "earlier") {
+		t.Errorf("baseline failed: queries %d, annotation %q; want current numbers only", len(ends), m)
+	}
+}
+
+func parseUnix(t *testing.T, s string) int64 {
+	t.Helper()
+	var n int64
+	for _, c := range s {
+		if c < '0' || c > '9' {
+			t.Fatalf("not a unix time: %q", s)
+		}
+		n = n*10 + int64(c-'0')
+	}
+	return n
+}

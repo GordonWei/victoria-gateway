@@ -4,6 +4,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -589,5 +590,26 @@ func TestLoad_MetricsOptionsAndEnvOverride(t *testing.T) {
 	}
 	if cfg.MetricsListenAddr != ":9091" || cfg.MetricsAuth == nil || cfg.MetricsAuth.Username != "prom" || cfg.MetricsAuth.Password != "from-env" {
 		t.Errorf("metrics options = %q %+v", cfg.MetricsListenAddr, cfg.MetricsAuth)
+	}
+}
+
+func TestCompareOffsetDuration(t *testing.T) {
+	for in, want := range map[string]time.Duration{
+		"": 0, "1w": 7 * 24 * time.Hour, "1d12h": 36 * time.Hour, "90m": 90 * time.Minute, " 24h ": 24 * time.Hour,
+	} {
+		got, err := (&PrometheusSourceConfig{CompareOffset: in}).CompareOffsetDuration()
+		if err != nil || got != want {
+			t.Errorf("%q → %v, %v; want %v", in, got, err, want)
+		}
+	}
+	for _, bad := range []string{"1", "w", "-1w", "1.5d", "1y", "0w", "1 w"} {
+		if _, err := (&PrometheusSourceConfig{CompareOffset: bad}).CompareOffsetDuration(); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+	c := validConfig()
+	c.MetricsSource = &MetricsSourceConfig{Prometheus: &PrometheusSourceConfig{Endpoint: "http://p:9090", CompareOffset: "a week"}}
+	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "compare_offset") {
+		t.Errorf("Validate err = %v, want compare_offset", err)
 	}
 }

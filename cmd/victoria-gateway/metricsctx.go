@@ -22,7 +22,11 @@ type metricsContext struct {
 	timeout   time.Duration
 	window    time.Duration
 	maxSeries int
-	now       func() time.Time
+	// offset, when > 0 (compare_offset), adds a second query over the
+	// same window that far back; offsetLabel is how it's written.
+	offset      time.Duration
+	offsetLabel string
+	now         func() time.Time
 }
 
 // metricsContextMaxChars bounds what goes into the prompt, so the numbers
@@ -48,6 +52,10 @@ func buildMetricsContext(c *config.MetricsSourceConfig) *metricsContext {
 	}
 	if p.MaxSeries > 0 {
 		mc.maxSeries = p.MaxSeries
+	}
+	// Validate has already rejected a bad value.
+	if d, err := p.CompareOffsetDuration(); err == nil && d > 0 {
+		mc.offset, mc.offsetLabel = d, strings.TrimSpace(p.CompareOffset)
 	}
 	mc.client = &promctx.Client{
 		Endpoint: p.Endpoint,
@@ -87,7 +95,18 @@ func (h *handler) attachMetrics(alert aiops.Alert, start time.Time) aiops.Alert 
 			h.metrics.IncMetricsContextTotal("error")
 			return alert
 		}
-		text = promctx.Summarize(expr, from, end, series, mc.maxSeries, metricsContextMaxChars)
+		// The baseline is optional context on optional context: if its
+		// query fails, the current numbers still go in.
+		var base *promctx.Baseline
+		if mc.offset > 0 {
+			past, berr := mc.client.QueryRange(ctx, expr, from.Add(-mc.offset), end.Add(-mc.offset))
+			if berr != nil {
+				log.Printf("aiops: alert %q %s-earlier comparison skipped: %v", name, mc.offsetLabel, berr)
+			} else {
+				base = &promctx.Baseline{Label: mc.offsetLabel, Series: past}
+			}
+		}
+		text = promctx.SummarizeWithBaseline(expr, from, end, series, base, mc.maxSeries, metricsContextMaxChars)
 	case errors.Is(err, promctx.ErrNoExpr) && strings.TrimSpace(alert.Annotations[alertsource.AnnotationGrafanaValues]) != "":
 		text = "Grafana evaluated values at firing: " + alert.Annotations[alertsource.AnnotationGrafanaValues]
 	default:
