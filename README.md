@@ -197,6 +197,44 @@ third alert source with its own label shape, this is the function to teach
 about it — the Loki client itself has no way to infer which selector shape
 applies.
 
+### Attaching the metric to the analysis: `metrics_source`
+
+The models see an alert's text and the logs around it. For a CPU or
+latency alert the number itself often says more: was it a spike, a slow
+climb, still rising? With `metrics_source` set, the gateway adds a few
+lines of numbers to the prompt, inside the alert data block:
+
+```yaml
+metrics_source:
+  prometheus:
+    endpoint: "http://prometheus:9090"   # anything with /api/v1/query_range
+    # username: ""                       # optional Basic Auth; password via
+    # password: ""                       # VICTORIA_GATEWAY_METRICS_SOURCE_PASSWORD
+    timeout_sec: 10       # default 10
+    window_minutes: 30    # start the query this long before the alert; default 30
+    max_series: 5         # describe at most this many series; default 5
+```
+
+- **Prometheus rules via Alertmanager**: the rule's expression comes from
+  the alert's `generatorURL` (`…/graph?g0.expr=…`). The gateway runs it
+  from `window_minutes` before the alert started up to now and writes one
+  line per series: min, max, latest value and whether it is rising,
+  falling or flat. Series with the highest latest value come first; the
+  text is capped at 1,200 characters so it never crowds the logs out.
+- **Grafana-managed alerts**: Grafana's `generatorURL` is a link to the
+  rule page with no expression in it, so nothing is queried. Grafana does
+  send the values it evaluated when the alert fired (`grafana_values`);
+  those are used instead.
+- **Anything else** (no expression, no values) is analyzed exactly as
+  before.
+
+A failed query never fails the alert: it is logged and the analysis goes
+ahead without the numbers. The numbers pass through the same
+`mask_log_excerpt` redaction as the rest of the alert. `doctor` checks
+the endpoint, and `/metrics` counts attempts in
+`victoria_gateway_metrics_context_total{result="ok"|"skipped"|"error"}`.
+Without the block nothing is queried and the prompt is unchanged.
+
 Everything in brackets above is optional and off unless configured:
 authenticating the webhook (see **Securing the webhook**, below), grounding
 the prompt in similar past incidents and capturing new ones (**RAG**,
@@ -1620,6 +1658,33 @@ testing, 0 while closed) and
 `victoria_gateway_local_llm_skipped_total{backend=...,reason="probe"|"breaker"}`.
 Breaker state lives in memory, so a restart starts every backend closed.
 
+### Limiting concurrent calls to the local model
+
+By default every alert calls the local model as soon as it arrives. In an
+alert storm a single model server then gets dozens of requests at once,
+they all time out, the breaker opens after two of them, and the whole
+batch goes to the cloud, where `escalation.max_per_hour` stops most of it.
+`summarizer.max_concurrent` makes the extra alerts wait their turn
+instead:
+
+```yaml
+summarizer:
+  endpoint: "http://localhost:1234"
+  model: "your-model"
+  max_concurrent: 2        # 0 (default) = no limit, the old behavior
+  queue_timeout_sec: 120   # how long an alert waits for a slot;
+                           # 0 = the summarizer's timeout_sec (60s if unset)
+```
+
+One alert holds one slot while it walks the whole local chain (primary
+and fallbacks), so the cap is set once on the top-level block. An alert
+that waits past `queue_timeout_sec` goes on as if the local model were
+unreachable: escalated if its route has a target, failed otherwise.
+Waiting never counts against a backend's circuit breaker. `/metrics` has
+`victoria_gateway_local_llm_queued` (alerts waiting now) and
+`victoria_gateway_local_llm_queue_timeout_total`; the startup banner
+prints the setting. 2 to 4 suits one model server.
+
 ### Escalation target fallbacks
 
 Single-`cloud` configs add `cloud_fallbacks`, a list of blocks with the
@@ -2142,6 +2207,7 @@ scrape job is named `victoria-gateway`):
 | `VictoriaGatewayNotificationFailures` | any channel's push failed after retries in 15 minutes | critical |
 | `VictoriaGatewayLocalLLMBreakerOpen` | a local backend's breaker stayed open for 10 minutes | warning |
 | `VictoriaGatewayLocalLLMSlow` | the 30-minute average local model call is over twice the 7-day average | warning |
+| `VictoriaGatewayLocalLLMQueueTimeouts` | an alert gave up waiting for a `summarizer.max_concurrent` slot in the last 30 minutes | warning |
 | `VictoriaGatewayRAGFailures` | RAG capture or search failed, for 15 minutes | warning |
 | `VictoriaGatewayTrackerFailures` | issue creation failed in the last hour | warning |
 | `VictoriaGatewayTelegramButtonRefused` | a button press was refused as not allowed, wrong chat or bad signature | warning |
@@ -2154,6 +2220,31 @@ checks that both files only use metric names `/metrics` really exposes
 and that the rules file has the rule-file structure; it does not parse
 PromQL, so run `promtool check rules deploy/prometheus-rules.yaml` where
 promtool is installed.
+
+### Starter alert rules for the services you monitor
+
+`deploy/prometheus-rules.yaml` watches the gateway; `deploy/service-alert-rules.yaml`
+is a starting point for the alerts the gateway is there to analyze. Each
+rule already carries what the gateway needs: a `host` label derived from
+`instance` with the port stripped (or `namespace`+`pod` on Kubernetes),
+so the log search finds the right stream, and `summary`/`description`
+annotations written as plain sentences, since those go into the prompt.
+
+| Group | Needs | Alerts |
+|---|---|---|
+| `vg-service-hosts` | node_exporter | `HostDown`, `HostHighCPU`, `HostMemoryPressure`, `HostOOMKill`, `HostDiskAlmostFull`, `HostDiskWillFillIn24h` |
+| `vg-service-containers` | cAdvisor | `ContainerRestarting` |
+| `vg-service-kubernetes` | kube-state-metrics | `PodCrashLooping`, `PodNotReady`, `DeploymentReplicasMissing` |
+| `vg-service-http` | `http_requests_total`, `http_request_duration_seconds` | `ServiceHighErrorRate`, `ServiceHighLatency` |
+
+Delete the groups for exporters you don't run, and check that the `host`
+value matches the `host` label your log shipper sets; if your logs use
+another label, change the `label_replace` in each rule. For services
+without metrics, `deploy/service-alert-rules.loki.yaml` has two Loki
+ruler rules (`ErrorLogBurst`, `OutOfMemoryInLogs`). Thresholds are
+conservative starting points, not tuned values. `promtool check rules
+deploy/service-alert-rules.yaml` passes, and a test checks that every rule
+has both annotations and a label the gateway can search logs by.
 
 ## Read-only MCP server for agents
 
@@ -2342,6 +2433,29 @@ directory's README for why), a direct translation of the same
 Either path uses the same binary, the same `config.yaml`, and every
 feature above works identically regardless of which one runs it — pick
 whichever matches where you already run things.
+
+## v1.18.0
+
+Unreleased. Three additions, all off or unchanged by default:
+
+- `summarizer.max_concurrent` (and `queue_timeout_sec`) caps how many
+  alerts call the local model at once; the rest wait their turn instead
+  of all timing out together and tripping the breaker. Default 0 keeps
+  the old unlimited behavior. See **Limiting concurrent calls to the
+  local model**.
+- `metrics_source.prometheus` attaches the values behind a Prometheus
+  alert (its own expression, re-run around the alert) or Grafana's
+  evaluated values to the prompt. Unset keeps the logs-only prompt. See
+  **Attaching the metric to the analysis**.
+- `deploy/service-alert-rules.yaml` and `deploy/service-alert-rules.loki.yaml`:
+  starter alert rules for the hosts, containers, Kubernetes workloads
+  and HTTP services you monitor, labeled the way the gateway searches
+  logs. See **Starter alert rules for the services you monitor**.
+
+New metrics: `victoria_gateway_local_llm_queued`,
+`victoria_gateway_local_llm_queue_timeout_total`,
+`victoria_gateway_metrics_context_total`; new self-monitoring rule
+`VictoriaGatewayLocalLLMQueueTimeouts`; two dashboard panels.
 
 ## v1.17.3
 

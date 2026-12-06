@@ -1,0 +1,36 @@
+# Starter Loki ruler alert rules for the services Victoria Gateway watches:
+# alerts that fire on what the logs say, for services that export no
+# metrics. Same rule-group format as Prometheus; load it into the Loki
+# ruler (ruler.storage) and point the ruler's alertmanager_url at the
+# Alertmanager that forwards to Victoria Gateway.
+#
+# Each rule keeps the stream label the gateway searches by (`host` here;
+# use namespace+pod on Kubernetes), so the gateway pulls the same host's
+# logs around the alert. Change the selectors to your own labels.
+#
+# Not included: a "host went silent" rule. A count over a stream that
+# stopped has no series at all, so `== 0` never fires; use
+# absent_over_time({host="<name>"}[30m]) per host you care about.
+
+groups:
+  - name: vg-service-logs
+    rules:
+      - alert: ErrorLogBurst
+        expr: |
+          sum by (host) (count_over_time({host=~".+"} |~ "(?i)\\b(error|exception|panic|fatal)\\b" [5m])) > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: more than 50 error lines in 5 minutes on {{ $labels.host }}
+          description: The logs on {{ $labels.host }} are reporting errors at an unusual rate. The gateway shows the model the lines themselves.
+
+      - alert: OutOfMemoryInLogs
+        expr: |
+          sum by (host) (count_over_time({host=~".+"} |~ "(?i)(out of memory|oom-?kill|cannot allocate memory)" [10m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: out-of-memory messages in the logs on {{ $labels.host }}
+          description: A process on {{ $labels.host }} logged an out-of-memory condition or was OOM-killed in the last 10 minutes.

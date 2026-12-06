@@ -1,0 +1,177 @@
+# Starter Prometheus alert rules for the services Victoria Gateway watches.
+#
+# deploy/prometheus-rules.yaml monitors Victoria Gateway itself; this file
+# is the other half: common alerts for your hosts, containers and HTTP
+# services, written so that every alert reaches Victoria Gateway with what
+# it needs to find the logs.
+#
+# What Victoria Gateway reads from an alert (see the README, "Alert
+# labels"):
+#   - who: namespace+pod, namespace+deployment, namespace+statefulset, or
+#     host (instance is the fallback). The value is used as the Loki label
+#     of the same name, so `host` must match the host label your log
+#     shipper sets (Promtail/Alloy `host`), not the scrape address. The
+#     host rules below derive it from `instance` with the port stripped;
+#     if your log labels use a different name, change the label_replace.
+#   - what: the summary and description annotations go into the prompt
+#     verbatim, so they say what is wrong in plain words.
+#   - severity is not read by the gateway; it is here for Alertmanager
+#     routing.
+#
+# The thresholds are deliberately conservative starting points. Every rule
+# assumes the exporter named in its group; delete the groups you don't
+# run. Check the file with:
+#   promtool check rules deploy/service-alert-rules.yaml
+# With metrics_source configured, the gateway also re-runs each rule's
+# expression and shows the model the values around the alert.
+
+groups:
+  # node_exporter on each host.
+  - name: vg-service-hosts
+    rules:
+      - alert: HostDown
+        expr: label_replace(up{job=~"node.*"} == 0, "host", "$1", "instance", "([^:]+)(:[0-9]+)?")
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: host {{ $labels.host }} stopped answering metrics scrapes
+          description: Prometheus has not been able to scrape node_exporter on {{ $labels.instance }} for 2 minutes. The host may be down, unreachable, or the exporter stopped.
+
+      - alert: HostHighCPU
+        expr: |
+          label_replace(
+            100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 90,
+            "host", "$1", "instance", "([^:]+)(:[0-9]+)?")
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: CPU on {{ $labels.host }} above 90% for 15 minutes
+          description: Average CPU use on {{ $labels.instance }} is {{ $value | printf "%.0f" }}%. Look for a runaway process or a job that started around the alert time.
+
+      - alert: HostMemoryPressure
+        expr: |
+          label_replace(
+            100 * node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 10,
+            "host", "$1", "instance", "([^:]+)(:[0-9]+)?")
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: less than 10% memory available on {{ $labels.host }}
+          description: Only {{ $value | printf "%.1f" }}% of memory is available on {{ $labels.instance }}. Expect swapping or the OOM killer; check which process grew.
+
+      - alert: HostOOMKill
+        expr: label_replace(increase(node_vmstat_oom_kill[10m]) > 0, "host", "$1", "instance", "([^:]+)(:[0-9]+)?")
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: the kernel killed a process for lack of memory on {{ $labels.host }}
+          description: '{{ $value | printf "%.0f" }} OOM kill(s) on {{ $labels.instance }} in the last 10 minutes.'
+
+      - alert: HostDiskAlmostFull
+        expr: |
+          label_replace(
+            100 * node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes < 10
+              and node_filesystem_readonly == 0,
+            "host", "$1", "instance", "([^:]+)(:[0-9]+)?")
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: filesystem {{ $labels.mountpoint }} on {{ $labels.host }} is over 90% full
+          description: '{{ $labels.mountpoint }} on {{ $labels.instance }} has {{ $value | printf "%.1f" }}% free. Old logs, container images and backups are the usual culprits.'
+
+      - alert: HostDiskWillFillIn24h
+        expr: |
+          label_replace(
+            predict_linear(node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}[6h], 24 * 3600) < 0
+              and node_filesystem_avail_bytes / node_filesystem_size_bytes < 0.3
+              and node_filesystem_readonly == 0,
+            "host", "$1", "instance", "([^:]+)(:[0-9]+)?")
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: filesystem {{ $labels.mountpoint }} on {{ $labels.host }} will fill within a day
+          description: At the rate of the last 6 hours, {{ $labels.mountpoint }} on {{ $labels.instance }} runs out of space within 24 hours.
+
+  # cAdvisor (Docker hosts). Container restarts show up as a new start time.
+  - name: vg-service-containers
+    rules:
+      - alert: ContainerRestarting
+        expr: |
+          label_replace(
+            changes(container_start_time_seconds{name!=""}[15m]) > 2,
+            "host", "$1", "instance", "([^:]+)(:[0-9]+)?")
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: container {{ $labels.name }} on {{ $labels.host }} restarted {{ $value | printf "%.0f" }} times in 15 minutes
+          description: The container keeps restarting. Its own logs just before each restart usually show why (crash, failed health check, out of memory).
+
+  # kube-state-metrics (Kubernetes). namespace+pod is what the gateway
+  # searches logs by, so these keep those labels.
+  - name: vg-service-kubernetes
+    rules:
+      - alert: PodCrashLooping
+        expr: increase(kube_pod_container_status_restarts_total[15m]) > 3
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: pod {{ $labels.namespace }}/{{ $labels.pod }} restarted {{ $value | printf "%.0f" }} times in 15 minutes
+          description: Container {{ $labels.container }} keeps restarting. Check its logs before each restart and its last termination reason.
+
+      - alert: PodNotReady
+        expr: sum by (namespace, pod) (kube_pod_status_ready{condition="false"}) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: pod {{ $labels.namespace }}/{{ $labels.pod }} has not been ready for 15 minutes
+          description: The pod is running but failing its readiness check, so it gets no traffic.
+
+      - alert: DeploymentReplicasMissing
+        expr: |
+          kube_deployment_spec_replicas
+            > kube_deployment_status_replicas_available
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: deployment {{ $labels.namespace }}/{{ $labels.deployment }} is missing replicas
+          description: Fewer replicas are available than requested for 15 minutes. New pods may be failing to schedule or start.
+
+  # Any HTTP service instrumented with the usual Prometheus client metric
+  # names. Rename the metrics and the job matcher to match yours.
+  - name: vg-service-http
+    rules:
+      - alert: ServiceHighErrorRate
+        expr: |
+          label_replace(
+            sum by (job, instance) (rate(http_requests_total{code=~"5.."}[5m]))
+              / sum by (job, instance) (rate(http_requests_total[5m])) > 0.05
+              and sum by (job, instance) (rate(http_requests_total[5m])) > 0.1,
+            "host", "$1", "instance", "([^:]+)(:[0-9]+)?")
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.job }} on {{ $labels.host }} is failing {{ $value | humanizePercentage }} of requests'
+          description: More than 5% of requests have returned 5xx for 10 minutes. The service's own error logs around the start of the alert usually name the failing dependency.
+
+      - alert: ServiceHighLatency
+        expr: |
+          label_replace(
+            histogram_quantile(0.95, sum by (job, instance, le) (rate(http_request_duration_seconds_bucket[5m]))) > 1,
+            "host", "$1", "instance", "([^:]+)(:[0-9]+)?")
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: 95th percentile latency of {{ $labels.job }} on {{ $labels.host }} is above 1s
+          description: p95 latency has been {{ $value | humanizeDuration }} for 15 minutes. Slow queries, a saturated dependency or GC pauses are the usual causes.
