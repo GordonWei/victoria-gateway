@@ -43,6 +43,7 @@ import (
 	"github.com/gordonwei/victoria-gateway/pkg/metrics"
 	"github.com/gordonwei/victoria-gateway/pkg/model"
 	"github.com/gordonwei/victoria-gateway/pkg/notify"
+	"github.com/gordonwei/victoria-gateway/pkg/outbox"
 	"github.com/gordonwei/victoria-gateway/pkg/rag"
 	"github.com/gordonwei/victoria-gateway/pkg/tracker"
 )
@@ -292,6 +293,25 @@ func runServe(args []string) {
 			h.audit = auditLogger
 			log.Printf("audit: enabled, recording to the RAG Postgres database (see GET /audit)")
 		}
+		if cfg.WebhookOutbox {
+			ob, err := outbox.OpenPostgres(cfg.RAG.PostgresDSN)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "❌ outbox: %v\n", err)
+				os.Exit(1)
+			}
+			defer func() { _ = ob.Close() }()
+			// Same idea as the dup_of probe above: a binary upgraded
+			// without re-running schema.sql keeps working, just without
+			// restart protection, and says how to turn it on.
+			if has, err := ob.HasTable(context.Background()); err != nil {
+				log.Printf("outbox: could not check for the analysis_outbox table, outbox stays off: %v", err)
+			} else if !has {
+				log.Printf("outbox: table analysis_outbox does not exist — webhook_outbox is off. Re-run pkg/rag/schema.sql and restart to enable it.")
+			} else {
+				h.outbox = ob
+				log.Printf("outbox: enabled, unfinished async analyses survive a restart")
+			}
+		}
 	}
 
 	// webUI wraps a web-page handler with cfg.WebUIAuth's check — nil
@@ -367,6 +387,13 @@ func runServe(args []string) {
 	// possibly a RAG capture or issue half-done.
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
+
+	// Re-run analyses a previous process accepted but didn't finish.
+	// After the listener is up on purpose: replay goes through the same
+	// background path as a fresh delivery and must not hold up startup.
+	if h.outbox != nil {
+		go h.replayOutbox(ctx)
+	}
 
 	if h.tgActions != nil {
 		// Stops with ctx: no new presses are taken once shutdown starts.
@@ -621,6 +648,10 @@ type handler struct {
 
 	// tgActions is nil unless telegram_actions.enabled — see tgactions.go.
 	tgActions *telegramActions
+
+	// outbox is nil unless webhook_outbox is on and its table exists —
+	// see outbox.go.
+	outbox outbox.Store
 }
 
 // recordAudit is a nil-safe wrapper around h.audit.Record — the same
@@ -873,11 +904,7 @@ func (h *handler) handleAlertWebhook(w http.ResponseWriter, r *http.Request, sou
 	// read by nothing but curl).
 	if h.async {
 		for _, alert := range toProcess {
-			h.inFlight.Add(1)
-			go func(alert aiops.Alert) {
-				defer h.inFlight.Done()
-				h.processAlert(alert)
-			}(alert)
+			h.dispatchAsync(alert, h.outboxAdd(r.Context(), alert))
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusAccepted)

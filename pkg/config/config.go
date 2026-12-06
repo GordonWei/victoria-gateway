@@ -120,6 +120,14 @@ type Config struct {
 	// real Alertmanager should turn this on.
 	WebhookAsync bool `yaml:"webhook_async"`
 
+	// WebhookOutbox, when true, writes every alert webhook_async accepts
+	// to the RAG Postgres database (table analysis_outbox, see
+	// pkg/outbox) before answering 202, and deletes it when its analysis
+	// finishes. At the next start, whatever is still there was cut short
+	// by a restart that ran past shutdown_grace_sec and is analyzed
+	// again. Needs webhook_async and rag.enabled. Default false.
+	WebhookOutbox bool `yaml:"webhook_outbox"`
+
 	// LogSources, EscalationTargets and HybridRoutes together let one
 	// deployment treat cloud accounts as an extension of the on-prem
 	// machine room instead of a separate world: each alert is routed by
@@ -980,6 +988,12 @@ func (c *Config) Validate() error {
 	}
 	if c.ShutdownGraceSec < 0 {
 		return fmt.Errorf("shutdown_grace_sec must be >= 0 (0 means the 300s default)")
+	}
+	if c.WebhookOutbox && !c.WebhookAsync {
+		return fmt.Errorf("webhook_outbox is true but webhook_async is not — only async mode answers before the analysis finishes, so only it can lose one on restart")
+	}
+	if c.WebhookOutbox && (c.RAG == nil || !c.RAG.Enabled) {
+		return fmt.Errorf("webhook_outbox is true but rag.enabled is not — the outbox is a table in the RAG Postgres database")
 	}
 	if c.Judge != nil && (c.Judge.EscalateThreshold < 0 || c.Judge.EscalateThreshold > 1) {
 		return fmt.Errorf("judge.escalate_threshold must be between 0 and 1 (0 means the 0.70 default)")

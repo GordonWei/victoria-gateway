@@ -111,10 +111,13 @@ func (b *doctorBackends) hitCount(fam string) int {
 }
 
 type fakeDoctorStore struct {
-	hasDup bool
-	models []string
-	err    error
+	hasDup   bool
+	noOutbox bool
+	models   []string
+	err      error
 }
+
+func (s *fakeDoctorStore) HasOutboxTable(context.Context) (bool, error) { return !s.noOutbox, s.err }
 
 func (s *fakeDoctorStore) HasDupOf(context.Context) (bool, error) { return s.hasDup, s.err }
 func (s *fakeDoctorStore) DistinctEmbeddingModels(context.Context) ([]string, error) {
@@ -324,6 +327,22 @@ func TestDoctor_Postgres(t *testing.T) {
 	res := onlyResult(t, runDoctorChecks(r.cfg, quick, r.env), "postgres")
 	if res.Status != statusWarn || !strings.Contains(res.Detail, "dup_of") || !strings.Contains(res.Detail, "other-model") {
 		t.Errorf("got %+v, want WARN for missing dup_of and model drift", res)
+	}
+
+	// webhook_outbox without its table: WARN; with it, or with the
+	// outbox off, nothing to say.
+	r = newDoctorRig(t)
+	r.store.noOutbox = true
+	if res = onlyResult(t, runDoctorChecks(r.cfg, quick, r.env), "postgres"); res.Status != statusOK {
+		t.Errorf("outbox off, table missing: got %+v, want OK", res)
+	}
+	r.cfg.WebhookAsync, r.cfg.WebhookOutbox = true, true
+	if res = onlyResult(t, runDoctorChecks(r.cfg, quick, r.env), "postgres"); res.Status != statusWarn || !strings.Contains(res.Detail, "analysis_outbox") {
+		t.Errorf("outbox on, table missing: got %+v, want WARN naming analysis_outbox", res)
+	}
+	r.store.noOutbox = false
+	if res = onlyResult(t, runDoctorChecks(r.cfg, quick, r.env), "postgres"); res.Status != statusOK {
+		t.Errorf("outbox on, table there: got %+v, want OK", res)
 	}
 
 	r = newDoctorRig(t)

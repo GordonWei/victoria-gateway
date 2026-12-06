@@ -1185,6 +1185,39 @@ lands first and the drain never happens. If a `gcp-cloud-assist` or
 `escalation_targets`) can wait longer for its investigation than
 `shutdown_grace_sec`, the startup banner prints a warning naming it.
 
+### Surviving a restart that runs past the grace period: `webhook_outbox`
+
+In async mode Alertmanager already has its 202, so an analysis still
+running when `shutdown_grace_sec` runs out used to be lost: nothing resends
+it until `repeat_interval`. `webhook_outbox: true` closes that gap. Each
+accepted alert is written to the RAG database (table `analysis_outbox`)
+before the 202 goes out and deleted when its analysis finishes; at the next
+start, whatever is left was cut short and is analyzed again, in the
+background, after the listener is up.
+
+```yaml
+webhook_async: true
+webhook_outbox: true   # needs webhook_async and rag.enabled
+```
+
+- The table is in `pkg/rag/schema.sql`. An existing database gets it by
+  re-running that file (every statement is `IF NOT EXISTS`). Without the
+  table the service still starts, logs how to add it, and runs with the
+  outbox off; `doctor` reports it as a WARN.
+- A re-run claims the alert's fingerprint, so Alertmanager redelivering the
+  same alert at the same time is deduped, not analyzed twice.
+- Given up on, and removed, at start: entries older than 6 hours (the alert
+  has most likely resolved or been redelivered since), entries already
+  re-run 3 times, and entries that can't be read.
+- At most once is not promised: if the process stops after the
+  notification went out but before the entry was deleted, the re-run sends
+  it again.
+- Writes are best effort. If the database is unreachable the alert is
+  still analyzed, just without restart protection.
+- `victoria_gateway_outbox_total{event}` counts `replayed`,
+  `dropped_stale`, `dropped_attempts`, `dropped_corrupt` and
+  `write_failed`; the metrics dashboard has a panel for it.
+
 ## Triage: escalating a hard alert to a cloud model
 
 The local model is fast and free, but it's a small quantized model — it can
@@ -2536,6 +2569,14 @@ directory's README for why), a direct translation of the same
 Either path uses the same binary, the same `config.yaml`, and every
 feature above works identically regardless of which one runs it — pick
 whichever matches where you already run things.
+
+## v1.21.0
+
+Unreleased. Off unless you turn it on:
+
+- `webhook_outbox`: async analyses a restart cuts short are run again at
+  the next start instead of being lost. See **Surviving a restart that runs
+  past the grace period**.
 
 ## v1.20.0
 

@@ -154,6 +154,7 @@ func renderAllSurfaces(t *testing.T, lang string) string {
 	store := &fakeRAGStore{
 		records: []rag.Record{{ID: 1, AlertName: "InstanceDown", Host: "192.0.2.6", Summary: "s", Resolution: "r1", LogExcerpt: "log", GiteaIssueNumber: 3, CreatedAt: goldenTime, ConfirmedAt: goldenTime}},
 		pending: []rag.Record{{ID: 5, AlertName: "DiskSpace", Host: "h1", Summary: "disk", LogExcerpt: "log", GiteaIssueNumber: 4, CreatedAt: goldenTime}},
+		now:     func() time.Time { return goldenTime },
 	}
 	ph := &handler{rag: store, cloudOnlyLanguage: lang}
 	section("page/pending-ungrouped", get(ph.handlePendingList, "/pending"))

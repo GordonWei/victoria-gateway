@@ -64,6 +64,7 @@ type doctorOptions struct {
 // doctorStore is the slice of the RAG store the doctor reads.
 type doctorStore interface {
 	HasDupOf(ctx context.Context) (bool, error)
+	HasOutboxTable(ctx context.Context) (bool, error)
 	DistinctEmbeddingModels(ctx context.Context) ([]string, error)
 	Close() error
 }
@@ -247,7 +248,7 @@ func runDoctorChecks(cfg *config.Config, opts doctorOptions, env doctorEnv) []ch
 	if cfg.RAG != nil && cfg.RAG.Enabled {
 		rc := cfg.RAG
 		run("postgres", "rag.postgres_dsn", func(ctx context.Context) (doctorStatus, string) {
-			return probePostgres(ctx, env, rc)
+			return probePostgres(ctx, env, rc, cfg.WebhookOutbox)
 		})
 		run("embedding", rc.EmbeddingModel, func(context.Context) (doctorStatus, string) {
 			vec, err := rag.NewEmbedder(rc.EmbeddingEndpoint, rc.EmbeddingModel, rc.EmbeddingAPIKey).Embed("victoria-gateway doctor")
@@ -382,7 +383,7 @@ func probeLogSource(ctx context.Context, env doctorEnv, opts doctorOptions, labe
 	return statusOK, typ + " answered a one-minute query"
 }
 
-func probePostgres(ctx context.Context, env doctorEnv, rc *config.RAGConfig) (doctorStatus, string) {
+func probePostgres(ctx context.Context, env doctorEnv, rc *config.RAGConfig, outboxOn bool) (doctorStatus, string) {
 	store, err := env.openStore(rc.PostgresDSN)
 	if err != nil {
 		return statusFail, err.Error()
@@ -402,6 +403,15 @@ func probePostgres(ctx context.Context, env doctorEnv, rc *config.RAGConfig) (do
 	}
 	if msg, ok := rag.CheckEmbeddingModelDrift(rc.EmbeddingModel, models); !ok {
 		warns = append(warns, msg)
+	}
+	if outboxOn {
+		hasOutbox, err := store.HasOutboxTable(ctx)
+		if err != nil {
+			return statusFail, err.Error()
+		}
+		if !hasOutbox {
+			warns = append(warns, "webhook_outbox is on but table analysis_outbox does not exist (re-run pkg/rag/schema.sql; until then the outbox stays off)")
+		}
 	}
 	if len(warns) > 0 {
 		return statusWarn, "reachable; " + strings.Join(warns, "; ")

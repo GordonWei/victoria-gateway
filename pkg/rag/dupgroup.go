@@ -89,6 +89,17 @@ func (g PendingGroup) Span() time.Duration {
 // who upgraded the binary but has not run the migration keeps a working
 // pending list, just without batch confirm. Erroring out on a missing
 // column would take a working deployment down over an optional feature.
+// HasOutboxTable reports whether analysis_outbox (pkg/outbox, for
+// webhook_outbox) exists. Lives here so the doctor can check it through
+// the store it already opens.
+func (s *PGStore) HasOutboxTable(ctx context.Context) (bool, error) {
+	var ok bool
+	if err := s.db.QueryRowContext(ctx, `SELECT to_regclass('analysis_outbox') IS NOT NULL`).Scan(&ok); err != nil {
+		return false, fmt.Errorf("rag check analysis_outbox table: %w", err)
+	}
+	return ok, nil
+}
+
 func (s *PGStore) HasDupOf(ctx context.Context) (bool, error) {
 	var exists bool
 	err := s.db.QueryRowContext(ctx, `

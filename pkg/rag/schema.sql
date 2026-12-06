@@ -87,3 +87,17 @@ CREATE TABLE IF NOT EXISTS audit_log (
 );
 
 CREATE INDEX IF NOT EXISTS audit_log_at_idx ON audit_log (at DESC);
+
+-- pkg/outbox's table, for webhook_outbox: true. Same reasoning as
+-- audit_log above: IF NOT EXISTS makes re-running this file against an
+-- existing database safe, so an upgrade just re-runs schema.sql. A row
+-- is an alert accepted with a 202 whose analysis hasn't finished yet; it
+-- is deleted when the analysis finishes, and whatever is left at the next
+-- start was cut short by a restart and gets run again.
+CREATE TABLE IF NOT EXISTS analysis_outbox (
+    id          BIGSERIAL PRIMARY KEY,
+    received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    fingerprint TEXT NOT NULL DEFAULT '',
+    alert       TEXT NOT NULL,
+    attempts    INT NOT NULL DEFAULT 0
+);

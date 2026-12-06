@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"gopkg.in/yaml.v3"
@@ -366,6 +367,26 @@ func TestValidate_NegativeShutdownGrace(t *testing.T) {
 	c.ShutdownGraceSec = -1
 	if err := c.Validate(); err == nil {
 		t.Error("expected error for negative shutdown_grace_sec")
+	}
+}
+
+func TestValidate_WebhookOutbox(t *testing.T) {
+	rag := func() *RAGConfig {
+		return &RAGConfig{Enabled: true, PostgresDSN: "postgres://u:p@h/db", EmbeddingEndpoint: "http://llm:1234", EmbeddingModel: "bge-m3"}
+	}
+	c := validConfig()
+	c.WebhookOutbox, c.RAG = true, rag()
+	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "webhook_async") {
+		t.Errorf("outbox without async: err = %v, want one naming webhook_async", err)
+	}
+	c = validConfig()
+	c.WebhookOutbox, c.WebhookAsync = true, true
+	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "rag.enabled") {
+		t.Errorf("outbox without rag: err = %v, want one naming rag.enabled", err)
+	}
+	c.RAG = rag()
+	if err := c.Validate(); err != nil {
+		t.Errorf("outbox with async and rag: err = %v, want nil", err)
 	}
 }
 

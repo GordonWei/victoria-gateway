@@ -336,6 +336,9 @@ func TestSummarizeOne_EscalationFails_FallsBackToLocal(t *testing.T) {
 type fakeRAGStore struct {
 	records []rag.Record
 	err     error
+	// now stamps ConfirmedAt on confirm; nil means time.Now. Golden
+	// tests pin it, or their output changes with the calendar date.
+	now func() time.Time
 	// searchCalled records whether Search was actually invoked, so tests
 	// can confirm retrieval is skipped when RAG isn't wired up.
 	searchCalled bool
@@ -469,6 +472,9 @@ func (f *fakeRAGStore) ConfirmPending(ctx context.Context, id int64, resolution 
 			r.Resolution = resolution
 			r.Status = rag.StatusConfirmed
 			r.ConfirmedAt = time.Now()
+			if f.now != nil {
+				r.ConfirmedAt = f.now()
+			}
 			f.records = append(f.records, r)
 			f.pending = append(f.pending[:i], f.pending[i+1:]...)
 			return nil

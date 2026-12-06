@@ -42,6 +42,7 @@ type Counters struct {
 	localLLMQueued                  atomic.Int64
 	localLLMQueueTimeoutTotal       atomic.Int64
 	metricsContextTotal             labeledCounter // result
+	outboxTotal                     labeledCounter // event
 	resolvedSkippedTotal            atomic.Int64
 	webhookAuthRejectedTotal        atomic.Int64
 	ragCaptureTotal                 atomic.Int64
@@ -416,6 +417,16 @@ func (c *Counters) IncLocalLLMQueueTimeoutTotal() {
 // IncMetricsContextTotal counts one attempt to attach Prometheus data to
 // an alert's analysis: result is "ok", "skipped" (not a Prometheus alert,
 // or no expression to query) or "error".
+// IncOutboxTotal counts webhook_outbox events: "write_failed" (the alert
+// was analyzed without restart protection), "replayed" (a start re-ran
+// an analysis a restart cut short), and "dropped_stale",
+// "dropped_attempts", "dropped_corrupt" (a start gave up on one).
+func (c *Counters) IncOutboxTotal(event string) {
+	if c != nil {
+		c.outboxTotal.inc(event)
+	}
+}
+
 func (c *Counters) IncMetricsContextTotal(result string) {
 	if c != nil {
 		c.metricsContextTotal.inc(result)
@@ -511,6 +522,7 @@ func (c *Counters) snapshot() []counterDef {
 		{name: "victoria_gateway_telegram_push_failures_total", help: "Telegram summary push failures.", val: c.telegramPushFailuresTotal.Load()},
 		{name: "victoria_gateway_maintenance_suppressed_total", help: "Alerts suppressed (skipped entirely) due to an active maintenance window.", val: c.maintenanceSuppressedTotal.Load()},
 		{name: "victoria_gateway_local_llm_queue_timeout_total", help: "Alerts that gave up waiting for a local summarizer slot (summarizer.max_concurrent) and went on without the local model.", val: c.localLLMQueueTimeoutTotal.Load()},
+		{name: "victoria_gateway_outbox_total", help: "webhook_outbox events (write_failed, replayed, dropped_stale, dropped_attempts, dropped_corrupt).", label: "event", lc: &c.outboxTotal},
 		{name: "victoria_gateway_metrics_context_total", help: "Attempts to attach Prometheus data to an alert's analysis (ok, skipped, error).", label: "result", lc: &c.metricsContextTotal},
 		{name: "victoria_gateway_maintenance_muted_total", help: "Alerts muted (analyzed but not pushed) due to an active maintenance window.", val: c.maintenanceMutedTotal.Load()},
 	}

@@ -357,6 +357,12 @@ telegram:
 # if you rely on reading full results from the response body via curl.
 webhook_async: true
 
+# Optional (needs webhook_async and rag.enabled). Keep accepted alerts in
+# the RAG database until their analysis finishes, so one a restart cuts
+# short is analyzed again at the next start instead of being lost. The
+# table is in pkg/rag/schema.sql; re-run that file on an existing database.
+# webhook_outbox: true
+
 # Optional. How long a SIGTERM'd process waits for in-flight analyses to
 # finish before exiting anyway (seconds; 0 = the 300s default). Pair it
 # with stop_grace_period on the compose service so Docker doesn't SIGKILL
