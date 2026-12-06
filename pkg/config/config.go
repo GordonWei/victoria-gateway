@@ -66,7 +66,11 @@ type Config struct {
 	// silences (self-expiring), never edits Alertmanager's permanent
 	// route.routes — that stays a human's call, same as before this field
 	// existed.
-	Alertmanager  *AlertmanagerConfig  `yaml:"alertmanager"`
+	Alertmanager *AlertmanagerConfig `yaml:"alertmanager"`
+	// MetricsSource, when set, attaches the numbers behind a Prometheus
+	// alert to its analysis (see MetricsSourceConfig). Optional — unset
+	// keeps the logs-only prompt exactly as before.
+	MetricsSource *MetricsSourceConfig `yaml:"metrics_source"`
 	RAG           *RAGConfig           `yaml:"rag"` // optional: past-incident retrieval
 	Telegram      TelegramConfig       `yaml:"telegram"`
 	Notifications *NotificationsConfig `yaml:"notifications"` // optional: multi-channel routing; nil keeps the single-Telegram behavior
@@ -417,6 +421,35 @@ type LLMConfig struct {
 	// model's circuit breaker. 0 means the summarizer's own timeout_sec
 	// (60s when that is unset too).
 	QueueTimeoutSec int `yaml:"queue_timeout_sec"`
+}
+
+// MetricsSourceConfig points at a Prometheus-compatible query API. For an
+// alert whose generatorURL carries the rule's expression (Prometheus
+// rules sent through Alertmanager), the expression is run over
+// window_minutes before the alert started up to now, and a few lines —
+// min, max, latest value and direction per series — go into the prompt
+// next to the alert. Grafana-managed alerts carry no expression; for
+// those the values Grafana evaluated (already sent with the alert) are
+// used instead. A failed or empty query never fails the alert: it is
+// analyzed without the numbers, as before.
+type MetricsSourceConfig struct {
+	Prometheus *PrometheusSourceConfig `yaml:"prometheus"`
+}
+
+// PrometheusSourceConfig is metrics_source.prometheus.
+type PrometheusSourceConfig struct {
+	Endpoint string `yaml:"endpoint"` // e.g. http://prometheus:9090
+	// Username/Password send Basic Auth; the password can come from
+	// VICTORIA_GATEWAY_METRICS_SOURCE_PASSWORD instead.
+	Username string `yaml:"username"`
+	Password string `yaml:"password"`
+	// TimeoutSec bounds the query; 0 means 10.
+	TimeoutSec int `yaml:"timeout_sec"`
+	// WindowMinutes is how far before the alert's start the query
+	// begins; 0 means 30.
+	WindowMinutes int `yaml:"window_minutes"`
+	// MaxSeries caps how many series are described; 0 means 5.
+	MaxSeries int `yaml:"max_series"`
 }
 
 // QueueWait resolves queue_timeout_sec: its own value, else timeout_sec,
@@ -818,6 +851,18 @@ func (c *Config) Validate() error {
 	}
 	if err := c.Summarizer.validateHealth("summarizer"); err != nil {
 		return err
+	}
+	if ms := c.MetricsSource; ms != nil {
+		p := ms.Prometheus
+		if p == nil || strings.TrimSpace(p.Endpoint) == "" {
+			return fmt.Errorf("metrics_source is set but metrics_source.prometheus.endpoint is empty — set it, or remove the metrics_source block")
+		}
+		if !strings.HasPrefix(p.Endpoint, "http://") && !strings.HasPrefix(p.Endpoint, "https://") {
+			return fmt.Errorf("metrics_source.prometheus.endpoint %q must start with http:// or https://", p.Endpoint)
+		}
+		if p.TimeoutSec < 0 || p.WindowMinutes < 0 || p.MaxSeries < 0 {
+			return fmt.Errorf("metrics_source.prometheus: timeout_sec, window_minutes and max_series must be >= 0 (0 means the default)")
+		}
 	}
 	if c.Summarizer.MaxConcurrent < 0 {
 		return fmt.Errorf("summarizer.max_concurrent must be >= 0 (0 means no limit)")
@@ -1409,6 +1454,11 @@ func applyEnvOverrides(cfg *Config) {
 	}
 	if v := os.Getenv("VICTORIA_GATEWAY_TELEGRAM_BOT_TOKEN"); v != "" {
 		cfg.Telegram.BotToken = v
+	}
+	if cfg.MetricsSource != nil && cfg.MetricsSource.Prometheus != nil {
+		if v := os.Getenv("VICTORIA_GATEWAY_METRICS_SOURCE_PASSWORD"); v != "" {
+			cfg.MetricsSource.Prometheus.Password = v
+		}
 	}
 	if cfg.Cloud != nil {
 		if v := os.Getenv("VICTORIA_GATEWAY_CLOUD_API_KEY"); v != "" {

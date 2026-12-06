@@ -185,6 +185,7 @@ func runServe(args []string) {
 		metrics:           counters,
 		async:             cfg.WebhookAsync,
 		audit:             audit.NoopLogger{}, // overridden below if rag.audit_log is set
+		metricsCtx:        buildMetricsContext(cfg.MetricsSource),
 	}
 
 	if cfg.Judge != nil && cfg.Judge.APIKey != "" {
@@ -561,6 +562,7 @@ type handler struct {
 	ragShowSimilar  bool
 	ragSimThreshold float64
 	maskLogExcerpt  bool               // config.RAGConfig.MaskLogExcerpt — see pkg/mask
+	metricsCtx      *metricsContext    // metrics_source; nil = off
 	publicBaseURL   string             // prefix for /incidents links in notifications; "" renders bare paths
 	issueURL        func(int64) string // issue number → browse URL; nil if not derivable
 	tracker         tracker.Tracker    // nil if no issue tracker (Gitea/GitHub) is configured
@@ -1003,6 +1005,10 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 		res.Error = fmt.Sprintf("log query: %v", err)
 		return
 	}
+
+	// metrics_source: the numbers behind the alert ride along as an
+	// annotation, added before masking so they get the same redaction.
+	alert = h.attachMetrics(alert, start)
 
 	// From here on alert and logs are what leaves the process (both model
 	// prompts, the embedder, Jev, the stored record), so they are the

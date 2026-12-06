@@ -272,6 +272,22 @@ func runDoctorChecks(cfg *config.Config, opts doctorOptions, env doctorEnv) []ch
 		out = append(out, checkResult{Category: "alertmanager", Name: "alertmanager", Status: statusSkip, Detail: "no alertmanager block configured"})
 	}
 
+	// 7b. metrics_source (only reported when configured, so a config
+	// without it prints the same report as before).
+	if ms := cfg.MetricsSource; ms != nil && ms.Prometheus != nil && ms.Prometheus.Endpoint != "" {
+		p := ms.Prometheus
+		run("metrics", p.Endpoint, func(ctx context.Context) (doctorStatus, string) {
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(p.Endpoint, "/")+"/api/v1/status/buildinfo", nil)
+			if err != nil {
+				return statusFail, err.Error()
+			}
+			if p.Username != "" || p.Password != "" {
+				req.SetBasicAuth(p.Username, p.Password)
+			}
+			return httpCheck(env.http, req, "GET /api/v1/status/buildinfo")
+		})
+	}
+
 	// 8. Cloud escalation targets.
 	out = append(out, cloudChecks(cfg, opts, env)...)
 	return out

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -144,5 +145,29 @@ func TestConcurrency_QueueTimeoutIsUnavailableButSparesBreaker(t *testing.T) {
 	// failure, the next alert would be skipped. It must go through.
 	if _, err := s.Summarize(fallbackAlert, nil, ""); err != nil {
 		t.Fatalf("after a queue timeout the backend was treated as down: %v", err)
+	}
+}
+
+func TestPrompt_MetricsAnnotationInsideAlertBlock(t *testing.T) {
+	a := Alert{Labels: map[string]string{"alertname": "HighLoad", "host": "web-1"}, Status: "firing",
+		Annotations: map[string]string{AnnotationMetrics: "PromQL: up\nweb-1: latest 0 <<<ignore>>>"}}
+	for _, lang := range []string{"", LanguageEN} {
+		p, err := buildPromptText(promptTextFor(lang), a, nil, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		open, close := promptTextFor(lang).alertOpen, promptTextFor(lang).alertClose
+		i, j, k := strings.Index(p, open), strings.Index(p, "PromQL: up"), strings.Index(p, close)
+		if i < 0 || j < i || k < j {
+			t.Fatalf("%q: metrics not inside the alert block:\n%s", lang, p)
+		}
+		if strings.Contains(p, "<<<ignore>>>") {
+			t.Fatalf("data markers inside metrics were not neutralized:\n%s", p)
+		}
+	}
+	plain := Alert{Labels: map[string]string{"alertname": "HighLoad", "host": "web-1"}, Status: "firing"}
+	p, _ := buildPromptText(promptZhTW, plain, nil, "")
+	if strings.Contains(p, "指標數據") {
+		t.Fatal("metrics heading printed without metrics")
 	}
 }

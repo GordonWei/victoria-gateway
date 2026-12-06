@@ -87,6 +87,7 @@ type promptText struct {
 	logOpen, logClose     string
 
 	alertName, host, status, summary, description string
+	metrics                                       string // Fprintf: the metrics text
 	ragHeading, logHeading, noLogs                string
 	truncatedLogs                                 string // Fprintf: total, shown, dropped
 }
@@ -105,6 +106,7 @@ var promptZhTW = &promptText{
 	status:        "狀態：%s\n",
 	summary:       "告警描述：%s\n",
 	description:   "詳細說明：%s\n",
+	metrics:       "指標數據（告警前後的監控數值，供判斷趨勢）：\n%s",
 	ragHeading:    "\n過去類似事件（供參考，不代表這次一定是同樣原因）：\n",
 	logHeading:    "\n相關 log：\n",
 	noLogs:        "（這個時間窗內沒有查到任何 log）\n",
@@ -125,6 +127,7 @@ var promptEN = &promptText{
 	status:        "Status: %s\n",
 	summary:       "Summary: %s\n",
 	description:   "Description: %s\n",
+	metrics:       "Metrics (monitoring values around the alert, for judging the trend):\n%s",
 	ragHeading:    "\nSimilar past incidents (for reference only; this one may have a different cause):\n",
 	logHeading:    "\nRelated logs:\n",
 	noLogs:        "(no logs found in this time window)\n",
@@ -723,6 +726,12 @@ func ShouldEscalate(alertName string, local SummarizeResult, alwaysCloud []strin
 	return false, ""
 }
 
+// AnnotationMetrics is the annotation the handler fills (only when
+// metrics_source is configured) with the numbers behind the alert; the
+// prompt shows it inside the alert data block. Prefixed so it can't
+// collide with an annotation a rule author set.
+const AnnotationMetrics = "vg_metrics"
+
 // Data-block markers. Everything between an opening and its closing
 // marker in the user prompt is data to analyze (attacker-reachable: alert
 // labels and annotations come from whoever can post to the webhook, log
@@ -770,6 +779,9 @@ func buildPromptText(t *promptText, alert Alert, logs []LogEntry, ragContext str
 	}
 	if desc, ok := alert.Annotations["description"]; ok && desc != "" {
 		fmt.Fprintf(&b, t.description, neutralizeData(desc))
+	}
+	if m := strings.TrimSpace(alert.Annotations[AnnotationMetrics]); m != "" {
+		fmt.Fprintf(&b, t.metrics, neutralizeData(m)+"\n")
 	}
 	b.WriteString(t.alertClose + "\n")
 

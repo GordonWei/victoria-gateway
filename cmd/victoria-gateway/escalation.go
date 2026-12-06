@@ -244,6 +244,9 @@ func startupNotes(cfg *config.Config) []string {
 		}
 		notes = append(notes, "summarizer fallbacks: "+strings.Join(eps, ", "))
 	}
+	if ms := cfg.MetricsSource; ms != nil && ms.Prometheus != nil && ms.Prometheus.Endpoint != "" {
+		notes = append(notes, "metrics_source: prometheus "+ms.Prometheus.Endpoint+" (Prometheus alerts get their expression's recent values in the prompt)")
+	}
 	if n := cfg.Summarizer.MaxConcurrent; n > 0 && !cfg.CloudOnly() {
 		notes = append(notes, fmt.Sprintf("summarizer max_concurrent: %d (alerts beyond that wait up to %s for a slot)", n, cfg.Summarizer.QueueWait()))
 	}
