@@ -100,7 +100,7 @@ func (h *handler) handlePutMaintenanceWindows(w http.ResponseWriter, r *http.Req
 	// header was actually checked against something before reaching this
 	// line, so both count as "authenticated" for trusting it as an actor.
 	h.recordAudit(r.Context(), audit.Entry{
-		Actor:  actorFromRequest(r, h.webUIAuth != nil || h.webhookAuth != nil),
+		Actor:  h.actor(r, h.webUIAuth != nil || h.webhookAuth != nil),
 		Action: "maintenance_windows.replace",
 		Detail: fmt.Sprintf("now %d window(s)", len(windows)),
 	})

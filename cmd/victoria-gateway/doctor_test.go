@@ -519,3 +519,27 @@ func TestRedactor(t *testing.T) {
 		}
 	}
 }
+
+// With a trusted sign-in proxy the "no webui_auth" exposure warning gives
+// way to an OK line naming what guards the pages.
+func TestDoctor_TrustedProxyIsOKNotWARN(t *testing.T) {
+	r := newDoctorRig(t)
+	r.cfg.WebUIAuth = nil
+	r.cfg.RAG = &config.RAGConfig{Enabled: true, MaskLogExcerpt: true}
+	r.cfg.WebUITrustedProxy = &config.TrustedProxyConfig{CIDRs: []string{"198.51.100.0/24"}}
+	var found bool
+	for _, c := range byCategory(runDoctorChecks(r.cfg, quick, r.env), "config") {
+		if strings.Contains(c.Detail, "webui_auth is not set") {
+			t.Errorf("still warns: %+v", c)
+		}
+		if c.Name == "web UI" {
+			found = true
+			if c.Status != statusOK || !strings.Contains(c.Detail, "198.51.100.0/24") || !strings.Contains(c.Detail, "X-Forwarded-Email") {
+				t.Errorf("web UI line = %+v", c)
+			}
+		}
+	}
+	if !found {
+		t.Error("no web UI line in doctor output")
+	}
+}

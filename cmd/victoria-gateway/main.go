@@ -182,6 +182,7 @@ func runServe(args []string) {
 		limit:             limit,
 		webhookAuth:       cfg.WebhookAuth,
 		webUIAuth:         cfg.WebUIAuth,
+		trustedProxy:      newTrustedProxy(cfg.WebUITrustedProxy),
 		metrics:           counters,
 		async:             cfg.WebhookAsync,
 		audit:             audit.NoopLogger{}, // overridden below if rag.audit_log is set
@@ -547,7 +548,10 @@ type handler struct {
 	// Authorization header as an audit actor, not just whether one was
 	// sent.
 	webUIAuth *config.WebhookAuthConfig
-	async     bool // respond 202 and analyze in the background (config.webhook_async)
+	// trustedProxy is webui_trusted_proxy; nil when unset. See
+	// trustedProxy.identity for why only its source ranges count.
+	trustedProxy *trustedProxy
+	async        bool // respond 202 and analyze in the background (config.webhook_async)
 
 	rag rag.Store // nil if RAG is disabled
 	// batchConfirm is true only when the store supports grouping *and*
@@ -1003,6 +1007,16 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 		log.Printf("aiops: alert %q log query skipped on log source %q, summarizing without logs: %v", res.AlertName, route.logSourceName, err)
 		h.metrics.IncLogQueryRefusedTotal(route.logSourceName)
 		logs, err = nil, nil
+	}
+	if err == nil && len(logs) == 0 && queryIdentity.Container != "" {
+		// The container label may not match how the log stream is
+		// labeled (cAdvisor and Loki can name the same container
+		// differently). A host-wide search is what v1.19 did, so fall
+		// back to it rather than summarizing with no logs at all.
+		log.Printf("aiops: alert %q found no logs for container %q on host %q, searching the whole host instead", res.AlertName, queryIdentity.Container, queryIdentity.Host)
+		hostOnly := queryIdentity
+		hostOnly.Container = ""
+		logs, err = route.logs.QueryRange(context.Background(), hostOnly, start.Add(-h.lookback), time.Now(), h.limit)
 	}
 	if err != nil {
 		res.Error = fmt.Sprintf("log query: %v", err)

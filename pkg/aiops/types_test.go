@@ -198,3 +198,22 @@ func TestLogIdentity_ForLogQuery_ThenSafeTerm(t *testing.T) {
 		t.Errorf("LokiSelector = %s", got)
 	}
 }
+
+func TestLogIdentity_HostAlertCarriesContainer(t *testing.T) {
+	a := Alert{Labels: map[string]string{"instance": "monitor-host", "container": "loki"}}
+	display, id, ok := a.LogIdentity()
+	if !ok || display != "monitor-host" || id.Host != "monitor-host" || id.Container != "loki" {
+		t.Fatalf("LogIdentity = %q %+v %v", display, id, ok)
+	}
+	if got := id.LokiSelector(); got != `{host="monitor-host",container="loki"}` {
+		t.Errorf("LokiSelector = %s", got)
+	}
+	if id.Term() != "monitor-host" {
+		t.Errorf("Term = %q; container must not change non-Loki searches", id.Term())
+	}
+	// A pod alert keeps its pod selector even with a container label.
+	a = Alert{Labels: map[string]string{"namespace": "ns", "pod": "p", "container": "c"}}
+	if _, id, _ := a.LogIdentity(); id.LokiSelector() != `{namespace="ns",pod="p"}` {
+		t.Errorf("pod alert selector = %s", id.LokiSelector())
+	}
+}

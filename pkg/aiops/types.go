@@ -130,7 +130,7 @@ func (a Alert) identity() (display string, id LogIdentity, ok bool) {
 		return ns + "/" + workload, LogIdentity{Namespace: ns, StatefulSet: workload}, true
 	}
 	if h, hostOK := a.Host(); hostOK {
-		return h, LogIdentity{Host: h}, true
+		return h, LogIdentity{Host: h, Container: a.Labels["container"]}, true
 	}
 	return "", LogIdentity{}, false
 }

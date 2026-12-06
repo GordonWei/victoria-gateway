@@ -181,6 +181,16 @@ func runDoctorChecks(cfg *config.Config, opts doctorOptions, env doctorEnv) []ch
 	}
 	out = append(out, checkResult{Category: "language", Name: "summary_language", Status: statusOK, Detail: lang + " — summaries, notifications, Telegram buttons and web pages"})
 
+	// Web UI behind a sign-in proxy: securityWarnings drops the
+	// "no webui_auth" warning in that case, so say here who guards it.
+	if tp := cfg.WebUITrustedProxy; tp != nil {
+		headers := tp.Headers
+		if len(headers) == 0 {
+			headers = config.DefaultTrustedProxyHeaders
+		}
+		out = append(out, checkResult{Category: "config", Name: "web UI", Status: statusOK, Detail: fmt.Sprintf("signed in by a trusted proxy (%s); audit actor from %s", strings.Join(tp.CIDRs, ", "), strings.Join(headers, " / "))})
+	}
+
 	// 1. Log sources.
 	if len(cfg.LogSources) > 0 {
 		names := make([]string, 0, len(cfg.LogSources))

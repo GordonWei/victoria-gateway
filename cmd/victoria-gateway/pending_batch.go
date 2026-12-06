@@ -98,7 +98,7 @@ func (h *handler) handlePendingBatch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ctx := r.Context()
-	actor := actorFromRequest(r, h.webUIAuth != nil)
+	actor := h.actor(r, h.webUIAuth != nil)
 	var (
 		confirmedRows int
 		doneGroups    int

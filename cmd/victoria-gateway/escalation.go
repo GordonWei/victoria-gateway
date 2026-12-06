@@ -300,7 +300,7 @@ func securityWarnings(cfg *config.Config) []string {
 			w = append(w, "⚠️  cloud escalation is configured but rag.mask_log_excerpt is off — log lines are sent to the cloud model unmasked (masking needs rag.enabled)")
 		}
 	}
-	if ragOn && cfg.WebUIAuth == nil {
+	if ragOn && cfg.WebUIAuth == nil && cfg.WebUITrustedProxy == nil {
 		w = append(w, "⚠️  rag is enabled but webui_auth is not set — /incidents and /pending show stored log excerpts without authentication")
 	}
 	if cfg.TelegramActionsEnabled() && (cfg.Cloud != nil || len(cfg.EscalationTargets) > 0) && cfg.Escalation.MaxPerHour == 0 {

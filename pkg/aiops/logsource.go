@@ -40,6 +40,12 @@ type LogIdentity struct {
 	Deployment  string
 	StatefulSet string
 	Host        string
+	// Container narrows a host alert to one container's logs when the
+	// alert carries a `container` label (Docker hosts, where Loki streams
+	// are labeled host+container). Only ever set alongside Host; Term and
+	// the display string ignore it, so non-Loki backends and incident
+	// grouping behave exactly as before.
+	Container string
 }
 
 // LokiSelector renders this identity as a LogQL stream selector, the exact
@@ -53,6 +59,9 @@ func (id LogIdentity) LokiSelector() string {
 	}
 	if id.Namespace != "" {
 		return fmt.Sprintf(`{namespace=%q}`, id.Namespace)
+	}
+	if id.Container != "" {
+		return fmt.Sprintf(`{host=%q,container=%q}`, id.Host, id.Container)
 	}
 	return fmt.Sprintf(`{host=%q}`, id.Host)
 }

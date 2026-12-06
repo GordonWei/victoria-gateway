@@ -7,6 +7,7 @@ package config
 import (
 	"fmt"
 	"net"
+	"net/netip"
 	"os"
 	"regexp"
 	"sort"
@@ -87,7 +88,15 @@ type Config struct {
 	// were before this existed — see the README's "Securing the web UI"
 	// section for why that's a real decision an operator has to make, not
 	// a safe default this package can pick for them.
-	WebUIAuth          *WebhookAuthConfig  `yaml:"webui_auth"`
+	WebUIAuth *WebhookAuthConfig `yaml:"webui_auth"`
+	// WebUITrustedProxy, if set, names the reverse proxy (oauth2-proxy or
+	// similar) that signs people in in front of the web pages. Only a
+	// request whose remote address falls inside one of CIDRs has its
+	// identity header read, and that value becomes the audit actor for
+	// web-page actions. Requests from anywhere else are treated exactly as
+	// before: the header is ignored, so it can't be forged by whoever can
+	// reach the port directly. Nil (the default) changes nothing.
+	WebUITrustedProxy  *TrustedProxyConfig `yaml:"webui_trusted_proxy"`
 	MaintenanceWindows []MaintenanceWindow `yaml:"maintenance_windows"` // optional: suppress or mute alerts during scheduled windows
 	// AlertSources, if set, adds webhook endpoints that accept alert
 	// formats other than Alertmanager's: POST /webhook/grafana for Grafana
@@ -214,6 +223,21 @@ type MaintenanceWindow struct {
 	// Timezone doesn't change how it's matched.
 	Timezone string `yaml:"timezone" json:"timezone"`
 }
+
+// TrustedProxyConfig is webui_trusted_proxy: which source addresses are
+// the sign-in proxy, and which headers carry the signed-in identity.
+type TrustedProxyConfig struct {
+	// CIDRs the proxy's requests come from, e.g. the Docker network it
+	// shares with victoria-gateway. A bare IP is accepted as a /32 (/128).
+	CIDRs []string `yaml:"cidrs"`
+	// Headers are tried in order; the first non-empty one wins. Default
+	// X-Forwarded-Email, then X-Forwarded-User (what oauth2-proxy sends
+	// with --pass-user-headers, its default for proxy mode).
+	Headers []string `yaml:"headers"`
+}
+
+// DefaultTrustedProxyHeaders is webui_trusted_proxy.headers' default.
+var DefaultTrustedProxyHeaders = []string{"X-Forwarded-Email", "X-Forwarded-User"}
 
 // WebhookAuthConfig, if set, makes the webhook handler require HTTP
 // Basic Auth matching Username/Password on every request. Nothing about
@@ -935,6 +959,9 @@ func (c *Config) Validate() error {
 	if c.WebUIAuth != nil && (c.WebUIAuth.Username == "" || c.WebUIAuth.Password == "") {
 		return fmt.Errorf("webui_auth is set but username/password is empty — set both, or remove the webui_auth block to leave the web pages unauthenticated")
 	}
+	if err := c.validateWebUITrustedProxy(); err != nil {
+		return err
+	}
 	if c.MetricsAuth != nil && (c.MetricsAuth.Username == "" || c.MetricsAuth.Password == "") {
 		return fmt.Errorf("metrics_auth is set but username/password is empty — set both, or remove the metrics_auth block to leave /metrics unauthenticated")
 	}
@@ -1633,6 +1660,44 @@ func (c *Config) validateCloudOnly() error {
 	}
 	if len(missing) > 0 {
 		return fmt.Errorf("summarizer.endpoint is not set, so the gateway is cloud-only, but route(s) %s have no escalation target — alerts there would have nothing to analyze them", strings.Join(missing, ", "))
+	}
+	return nil
+}
+
+// ParseTrustedCIDR parses one webui_trusted_proxy.cidrs entry: a CIDR, or
+// a bare IP taken as a single-address prefix.
+func ParseTrustedCIDR(s string) (netip.Prefix, error) {
+	s = strings.TrimSpace(s)
+	if p, err := netip.ParsePrefix(s); err == nil {
+		return p.Masked(), nil
+	}
+	a, err := netip.ParseAddr(s)
+	if err != nil {
+		return netip.Prefix{}, fmt.Errorf("%q is neither a CIDR nor an IP address", s)
+	}
+	return netip.PrefixFrom(a, a.BitLen()), nil
+}
+
+// validateWebUITrustedProxy checks webui_trusted_proxy when it is set.
+func (c *Config) validateWebUITrustedProxy() error {
+	tp := c.WebUITrustedProxy
+	if tp == nil {
+		return nil
+	}
+	{
+		if len(tp.CIDRs) == 0 {
+			return fmt.Errorf("webui_trusted_proxy is set but cidrs is empty — list the address range the sign-in proxy connects from, or remove the block")
+		}
+		for _, cidr := range tp.CIDRs {
+			if _, err := ParseTrustedCIDR(cidr); err != nil {
+				return fmt.Errorf("webui_trusted_proxy.cidrs: %w", err)
+			}
+		}
+		for _, h := range tp.Headers {
+			if strings.TrimSpace(h) == "" || strings.ContainsAny(h, " :\t") {
+				return fmt.Errorf("webui_trusted_proxy.headers: %q is not a header name", h)
+			}
+		}
 	}
 	return nil
 }

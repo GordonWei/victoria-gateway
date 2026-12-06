@@ -246,3 +246,50 @@ func TestSummarizeOne_LokiSelectorForURLAndHostPort(t *testing.T) {
 		t.Error("a host:port instance was logged as normalized")
 	}
 }
+
+// A host alert with a container label searches that container's stream
+// first; if the label doesn't match any stream, it falls back to the
+// host-wide search v1.19 always did, rather than summarizing blind.
+func TestSummarizeOne_ContainerLabelNarrowsThenFallsBackToHost(t *testing.T) {
+	llmSrv := newFakeLLM(t, `{"summary":"s","confidence":"high","escalate":false,"reason":"x"}`)
+	defer llmSrv.Close()
+	var mu sync.Mutex
+	var queries []string
+	loki := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query().Get("query")
+		mu.Lock()
+		queries = append(queries, q)
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		if q == `{host="monitor-host",container="loki"}` {
+			_, _ = w.Write([]byte(`{"status":"success","data":{"resultType":"streams","result":[{"stream":{},"values":[["1700000000000000000","loki line"]]}]}}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"status":"success","data":{"resultType":"streams","result":[]}}`))
+	}))
+	defer loki.Close()
+	h := newTestHandler(t, loki.URL, llmSrv.URL)
+	logs := captureLog(t)
+
+	for _, c := range []string{"loki", "no-such-container"} {
+		alert := blackboxAlert()
+		alert.Labels["instance"] = "monitor-host"
+		alert.Labels["container"] = c
+		res := h.summarizeOne(alert)
+		if res.Error != "" {
+			t.Fatalf("%s: res = %+v", c, res)
+		}
+		if res.Host != "monitor-host" {
+			t.Errorf("%s: res.Host = %q, want the host alone (display unchanged)", c, res.Host)
+		}
+	}
+	want := []string{
+		`{host="monitor-host",container="loki"}`,
+		`{host="monitor-host",container="no-such-container"}`,
+		`{host="monitor-host"}`,
+	}
+	if strings.Join(queries, " ") != strings.Join(want, " ") {
+		t.Errorf("Loki queries = %q, want %q", queries, want)
+	}
+	wantContains(t, "log", logs(), `found no logs for container "no-such-container" on host "monitor-host", searching the whole host instead`)
+}

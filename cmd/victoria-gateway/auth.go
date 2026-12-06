@@ -13,8 +13,10 @@ import (
 	"crypto/subtle"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
+	"unicode"
 
 	"github.com/gordonwei/victoria-gateway/pkg/config"
 )
@@ -171,4 +173,86 @@ func crossSiteWrite(r *http.Request, public *url.URL) bool {
 // sameOriginOnly.
 func webUIChain(auth AuthMiddleware, publicBaseURL string) func(http.Handler) http.Handler {
 	return func(h http.Handler) http.Handler { return auth(sameOriginOnly(h, publicBaseURL)) }
+}
+
+// trustedProxy is webui_trusted_proxy, parsed once at startup: the source
+// ranges a sign-in proxy (oauth2-proxy and the like) connects from, and
+// the headers it puts the signed-in person in.
+type trustedProxy struct {
+	prefixes []netip.Prefix
+	headers  []string
+}
+
+// newTrustedProxy parses cfg (already validated by config.Validate). Nil
+// in, nil out: no proxy is trusted, which is the pre-v1.20 behavior.
+func newTrustedProxy(cfg *config.TrustedProxyConfig) *trustedProxy {
+	if cfg == nil {
+		return nil
+	}
+	tp := &trustedProxy{headers: cfg.Headers}
+	if len(tp.headers) == 0 {
+		tp.headers = config.DefaultTrustedProxyHeaders
+	}
+	for _, c := range cfg.CIDRs {
+		if p, err := config.ParseTrustedCIDR(c); err == nil {
+			tp.prefixes = append(tp.prefixes, p)
+		}
+	}
+	return tp
+}
+
+// maxProxyIdentity bounds what's accepted as an identity from the proxy;
+// an email address or user name never comes close.
+const maxProxyIdentity = 256
+
+// identity returns the signed-in person the proxy vouches for, or "" when
+// the request didn't come from a trusted source or carries no usable
+// identity. The source check is the whole point: anyone who can reach the
+// port directly can set X-Forwarded-Email to whatever they like, so the
+// header only counts when the connection itself comes from the proxy.
+// RemoteAddr is used, never X-Forwarded-For, for the same reason.
+func (tp *trustedProxy) identity(r *http.Request) string {
+	if tp == nil {
+		return ""
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	addr, err := netip.ParseAddr(host)
+	if err != nil {
+		return ""
+	}
+	addr = addr.Unmap()
+	trusted := false
+	for _, p := range tp.prefixes {
+		if p.Contains(addr) {
+			trusted = true
+			break
+		}
+	}
+	if !trusted {
+		return ""
+	}
+	for _, h := range tp.headers {
+		v := strings.TrimSpace(r.Header.Get(h))
+		if v == "" {
+			continue
+		}
+		if len(v) > maxProxyIdentity || strings.ContainsFunc(v, func(c rune) bool { return unicode.IsControl(c) || unicode.IsSpace(c) }) {
+			return ""
+		}
+		return v
+	}
+	return ""
+}
+
+// actor is actorFromRequest with the trusted proxy in front: a signed-in
+// identity the proxy vouches for wins, otherwise the Basic Auth username
+// (when verified) or the remote IP, exactly as before.
+func (h *handler) actor(r *http.Request, authenticated bool) string {
+	if id := h.trustedProxy.identity(r); id != "" {
+		return id
+	}
+	return actorFromRequest(r, authenticated)
 }

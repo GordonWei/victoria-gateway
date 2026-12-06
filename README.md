@@ -555,11 +555,11 @@ They are set at build time:
 
 ```bash
 docker build \
-  --build-arg VERSION=v1.19.0 \
+  --build-arg VERSION=v1.20.0 \
   --build-arg COMMIT=$(git rev-parse --short HEAD) \
-  -t victoria-gateway:v1.19.0 .
+  -t victoria-gateway:v1.20.0 .
 # or, without Docker:
-go build -ldflags "-X main.version=v1.19.0 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
+go build -ldflags "-X main.version=v1.20.0 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
 ```
 
 Without the build args the image reports `version="docker"`,
@@ -1093,11 +1093,27 @@ sign in have a verified email (or turn on **Trust Email** for an LDAP
 federation). If your provider's certificate comes from a private CA,
 mount it and pass `--provider-ca-file`.
 
-Two things to know. You can then drop `webui_auth`, but `doctor` keeps
-warning that the web UI is unauthenticated, because victoria-gateway
-cannot see the proxy. And the audit log's actor becomes the proxy's
-address (`ip:...`) rather than the person, since victoria-gateway does
-not trust forwarded identity headers.
+You can then drop `webui_auth`. To record who did what, tell
+victoria-gateway where the proxy connects from (v1.20.0):
+
+```yaml
+webui_trusted_proxy:
+  cidrs: ["198.51.100.0/24"]   # docker network inspect <network> → Subnet
+  # headers: ["X-Forwarded-Email", "X-Forwarded-User"]   # the default
+```
+
+Requests whose remote address is inside `cidrs` have the first non-empty
+header in `headers` recorded as the audit actor (the person confirming a
+pending incident, replacing maintenance windows, and so on). oauth2-proxy
+sends `X-Forwarded-Email` and `X-Forwarded-User` by default. From any
+other address the headers are ignored and the actor stays the remote IP,
+so they can't be forged by someone reaching victoria-gateway directly;
+only `RemoteAddr` counts, never `X-Forwarded-For`. Keep the range as tight
+as your setup allows: anything else in it (other containers on the same
+Docker network) is trusted the same way. With `webui_trusted_proxy` set,
+`doctor` reports the web UI as guarded by the proxy instead of warning
+that `webui_auth` is missing. Without it, nothing changes: the proxy's
+address (`ip:...`) is recorded, as before.
 
 ### Audit log
 
@@ -2520,6 +2536,24 @@ directory's README for why), a direct translation of the same
 Either path uses the same binary, the same `config.yaml`, and every
 feature above works identically regardless of which one runs it — pick
 whichever matches where you already run things.
+
+## v1.20.0
+
+Released 2026-12-06. Both changes are off or unchanged unless you use them:
+
+- `webui_trusted_proxy`: when the web pages sit behind a sign-in proxy
+  (oauth2-proxy and the like), the identity it passes on
+  (`X-Forwarded-Email`, then `X-Forwarded-User`) becomes the audit actor,
+  but only for requests that come from the configured `cidrs`. The same
+  header from anywhere else is ignored. `doctor` then reports the web UI
+  as guarded by the proxy instead of warning that `webui_auth` is not set.
+  See **SSO in front of the web UI with oauth2-proxy**.
+- Host alerts that carry a `container` label (Docker hosts) now search
+  that container's logs (`{host="...",container="..."}` on Loki) instead of
+  the whole host. If that finds nothing, for instance because the alert
+  and the log stream name the container differently, the host-wide search
+  runs as before. The alert is still shown and grouped under the host, and
+  CloudWatch and Cloud Logging searches are unchanged.
 
 ## v1.19.0
 

@@ -54,6 +54,14 @@ listen_addr: ":8090"
 #   username: "ops"
 #   password: "REPLACE-a-real-secret"
 
+# Optional (v1.20.0). The web pages sit behind a sign-in proxy such as
+# oauth2-proxy: requests from these source ranges have their identity
+# header recorded as the audit actor. The header from anywhere else is
+# ignored. See README "SSO in front of the web UI with oauth2-proxy".
+# webui_trusted_proxy:
+#   cidrs: ["198.51.100.0/24"]       # the Docker network the proxy runs in
+#   # headers: ["X-Forwarded-Email", "X-Forwarded-User"]   # the default
+
 # Optional. /metrics is served on the main port without auth by default
 # (unchanged). metrics_listen_addr moves it to a second listener (the main
 # port then 404s it); metrics_auth requires Basic Auth on it wherever it
