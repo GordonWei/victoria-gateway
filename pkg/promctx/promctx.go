@@ -110,7 +110,7 @@ func (c *Client) QueryRange(ctx context.Context, expr string, start, end time.Ti
 	if err != nil {
 		return nil, fmt.Errorf("promctx: query_range: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if err != nil {
 		return nil, fmt.Errorf("promctx: read: %w", err)
