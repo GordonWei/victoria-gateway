@@ -400,6 +400,35 @@ type LLMConfig struct {
 	// its own.
 	BreakerFailures    *int `yaml:"breaker_failures,omitempty"`
 	BreakerCooldownSec *int `yaml:"breaker_cooldown_sec,omitempty"`
+
+	// MaxConcurrent caps how many alerts use the local model chain at the
+	// same time (the primary and its fallbacks share the cap). 0, the
+	// default, means no cap — every alert calls the model as soon as it
+	// arrives, the behavior before this setting existed. In an alert storm
+	// an uncapped local model gets N requests at once, times out on all of
+	// them, and its circuit breaker then marks it down; with a cap the
+	// extra alerts wait their turn instead. 2–4 suits a single local
+	// model server. Only meaningful on the top-level summarizer block.
+	MaxConcurrent int `yaml:"max_concurrent"`
+	// QueueTimeoutSec bounds how long an alert waits for a free slot when
+	// MaxConcurrent is set; past it the alert goes on without the local
+	// model (escalating to the cloud if its route allows, exactly as if the
+	// local model were unreachable). Waiting never counts against the
+	// model's circuit breaker. 0 means the summarizer's own timeout_sec
+	// (60s when that is unset too).
+	QueueTimeoutSec int `yaml:"queue_timeout_sec"`
+}
+
+// QueueWait resolves queue_timeout_sec: its own value, else timeout_sec,
+// else the 60s chat default.
+func (c LLMConfig) QueueWait() time.Duration {
+	switch {
+	case c.QueueTimeoutSec > 0:
+		return time.Duration(c.QueueTimeoutSec) * time.Second
+	case c.TimeoutSec > 0:
+		return time.Duration(c.TimeoutSec) * time.Second
+	}
+	return 60 * time.Second
 }
 
 // DefaultSummarizerProbeTimeoutSec is summarizer.probe_timeout_sec's
@@ -790,6 +819,15 @@ func (c *Config) Validate() error {
 	if err := c.Summarizer.validateHealth("summarizer"); err != nil {
 		return err
 	}
+	if c.Summarizer.MaxConcurrent < 0 {
+		return fmt.Errorf("summarizer.max_concurrent must be >= 0 (0 means no limit)")
+	}
+	if c.Summarizer.QueueTimeoutSec < 0 {
+		return fmt.Errorf("summarizer.queue_timeout_sec must be >= 0 (0 means the summarizer's timeout_sec)")
+	}
+	if c.Summarizer.QueueTimeoutSec > 0 && c.Summarizer.MaxConcurrent == 0 {
+		return fmt.Errorf("summarizer.queue_timeout_sec is set but summarizer.max_concurrent is 0 (no limit), so nothing ever waits — set max_concurrent or remove queue_timeout_sec")
+	}
 	for i, fb := range c.Summarizer.Fallbacks {
 		label := fmt.Sprintf("summarizer.fallbacks[%d]", i)
 		if fb.Endpoint == "" {
@@ -800,6 +838,9 @@ func (c *Config) Validate() error {
 		}
 		if err := fb.validateHealth(label); err != nil {
 			return err
+		}
+		if fb.MaxConcurrent != 0 || fb.QueueTimeoutSec != 0 {
+			return fmt.Errorf("%s sets max_concurrent/queue_timeout_sec — the limit covers the whole local chain, set it on the top-level summarizer block only", label)
 		}
 		if len(fb.Fallbacks) > 0 {
 			return fmt.Errorf("%s has fallbacks of its own — list every fallback directly under summarizer.fallbacks instead", label)
@@ -1516,7 +1557,7 @@ func (c *Config) CloudOnly() bool {
 // can set it regardless of what config.yaml says.
 func (c *Config) validateCloudOnly() error {
 	s := c.Summarizer
-	if s.Model != "" || s.TimeoutSec != 0 || len(s.Fallbacks) > 0 ||
+	if s.Model != "" || s.TimeoutSec != 0 || len(s.Fallbacks) > 0 || s.MaxConcurrent != 0 || s.QueueTimeoutSec != 0 ||
 		s.ProbeTimeoutSec != nil || s.BreakerFailures != nil || s.BreakerCooldownSec != nil {
 		return fmt.Errorf("summarizer.endpoint is not set, but other summarizer settings are — set the endpoint, or remove the summarizer block to run cloud-only")
 	}

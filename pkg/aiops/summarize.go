@@ -184,6 +184,86 @@ type Summarizer struct {
 	// language is the summary_language the prompt is written in; "" is
 	// the zh-TW default. Set once, before the first Summarize.
 	language string
+	// slots, when non-nil, caps how many alerts use the local chain at
+	// once (summarizer.max_concurrent); queueWait bounds how long an alert
+	// waits for a slot. Set once, before the first Summarize.
+	slots     chan struct{}
+	queueWait time.Duration
+}
+
+// QueueObserver is the optional extension of BackendObserver for the
+// concurrency limit (see SetConcurrency); *metrics.Counters implements it.
+type QueueObserver interface {
+	// AddLocalLLMQueued moves the "alerts waiting for a local slot" gauge.
+	AddLocalLLMQueued(delta int64)
+	// IncLocalLLMQueueTimeoutTotal counts an alert that gave up waiting.
+	IncLocalLLMQueueTimeoutTotal()
+}
+
+// ErrQueueTimeout is returned (wrapped, and also matching
+// ErrLLMUnavailable so the caller escalates the same way it would for an
+// unreachable model) when an alert waited longer than the queue limit for
+// a local slot. It never touches a backend's circuit breaker: waiting in
+// line says nothing about whether the model server is healthy.
+var ErrQueueTimeout = errors.New("local summarizer busy: waited too long for a free slot")
+
+// SetConcurrency caps the number of alerts summarized by the local chain
+// at the same time (primary and fallbacks share the cap: one alert holds
+// one slot while it walks the chain). max <= 0 removes the cap — the
+// default, and the behavior before this setting existed. wait bounds how
+// long an alert queues for a slot before giving up with ErrQueueTimeout;
+// wait <= 0 means queue until a slot frees up. Call it before the first
+// Summarize.
+func (s *Summarizer) SetConcurrency(max int, wait time.Duration) {
+	if max <= 0 {
+		s.slots = nil
+		s.queueWait = 0
+		return
+	}
+	s.slots = make(chan struct{}, max)
+	s.queueWait = wait
+}
+
+// MaxConcurrent reports the cap set by SetConcurrency (0 = no cap).
+func (s *Summarizer) MaxConcurrent() int {
+	if s == nil || s.slots == nil {
+		return 0
+	}
+	return cap(s.slots)
+}
+
+// acquire takes a slot, returning the function that gives it back. With no
+// cap it returns immediately.
+func (s *Summarizer) acquire(alertName string) (release func(), err error) {
+	if s.slots == nil {
+		return func() {}, nil
+	}
+	select {
+	case s.slots <- struct{}{}:
+		return func() { <-s.slots }, nil
+	default:
+	}
+	qo, _ := s.observer.(QueueObserver)
+	if qo != nil {
+		qo.AddLocalLLMQueued(1)
+		defer qo.AddLocalLLMQueued(-1)
+	}
+	var timeout <-chan time.Time
+	if s.queueWait > 0 {
+		t := time.NewTimer(s.queueWait)
+		defer t.Stop()
+		timeout = t.C
+	}
+	select {
+	case s.slots <- struct{}{}:
+		return func() { <-s.slots }, nil
+	case <-timeout:
+		if qo != nil {
+			qo.IncLocalLLMQueueTimeoutTotal()
+		}
+		log.Printf("aiops: alert %q waited %s for a local summarizer slot (max_concurrent %d); giving up on the local model", alertName, s.queueWait, cap(s.slots))
+		return nil, markUnavailable(fmt.Errorf("summarize: %w (max_concurrent %d, waited %s)", ErrQueueTimeout, cap(s.slots), s.queueWait))
+	}
 }
 
 // SetLanguage sets the language summaries are written in (see
@@ -357,6 +437,11 @@ func (s *Summarizer) Summarize(alert Alert, logs []LogEntry, ragContext string) 
 	if len(s.steps) == 0 || s.steps[0].LLM == nil {
 		return SummarizeResult{}, fmt.Errorf("summarize: no LLM configured")
 	}
+	release, err := s.acquire(alert.Labels["alertname"])
+	if err != nil {
+		return SummarizeResult{}, err
+	}
+	defer release()
 	var failures []string
 	for i, step := range s.steps {
 		res, err := s.try(i, alert, logs, ragContext)

@@ -39,6 +39,9 @@ type Counters struct {
 	logQueryRefusedTotal       labeledCounter // log_source
 
 	dedupSkippedTotal               atomic.Int64
+	localLLMQueued                  atomic.Int64
+	localLLMQueueTimeoutTotal       atomic.Int64
+	metricsContextTotal             labeledCounter // result
 	resolvedSkippedTotal            atomic.Int64
 	webhookAuthRejectedTotal        atomic.Int64
 	ragCaptureTotal                 atomic.Int64
@@ -394,6 +397,31 @@ func (c *Counters) SetLocalLLMBreakerOpen(backend string, open bool) {
 	c.localLLMBreakerOpen.set(backend, v)
 }
 
+// AddLocalLLMQueued moves the gauge of alerts waiting for a local
+// summarizer slot (summarizer.max_concurrent).
+func (c *Counters) AddLocalLLMQueued(delta int64) {
+	if c != nil {
+		c.localLLMQueued.Add(delta)
+	}
+}
+
+// IncLocalLLMQueueTimeoutTotal counts an alert that gave up waiting for a
+// local summarizer slot and went on without the local model.
+func (c *Counters) IncLocalLLMQueueTimeoutTotal() {
+	if c != nil {
+		c.localLLMQueueTimeoutTotal.Add(1)
+	}
+}
+
+// IncMetricsContextTotal counts one attempt to attach Prometheus data to
+// an alert's analysis: result is "ok", "skipped" (not a Prometheus alert,
+// or no expression to query) or "error".
+func (c *Counters) IncMetricsContextTotal(result string) {
+	if c != nil {
+		c.metricsContextTotal.inc(result)
+	}
+}
+
 // IncLocalLLMSkippedTotal counts an alert that skipped a local summarizer
 // backend without calling its chat: reason is "probe" (the health check
 // found it unavailable) or "breaker" (its circuit breaker was open).
@@ -482,6 +510,8 @@ func (c *Counters) snapshot() []counterDef {
 		{name: "victoria_gateway_tracker_create_issue_failures_total", help: "Gitea/GitHub issue creation failures during capture.", val: c.trackerCreateIssueFailuresTotal.Load()},
 		{name: "victoria_gateway_telegram_push_failures_total", help: "Telegram summary push failures.", val: c.telegramPushFailuresTotal.Load()},
 		{name: "victoria_gateway_maintenance_suppressed_total", help: "Alerts suppressed (skipped entirely) due to an active maintenance window.", val: c.maintenanceSuppressedTotal.Load()},
+		{name: "victoria_gateway_local_llm_queue_timeout_total", help: "Alerts that gave up waiting for a local summarizer slot (summarizer.max_concurrent) and went on without the local model.", val: c.localLLMQueueTimeoutTotal.Load()},
+		{name: "victoria_gateway_metrics_context_total", help: "Attempts to attach Prometheus data to an alert's analysis (ok, skipped, error).", label: "result", lc: &c.metricsContextTotal},
 		{name: "victoria_gateway_maintenance_muted_total", help: "Alerts muted (analyzed but not pushed) due to an active maintenance window.", val: c.maintenanceMutedTotal.Load()},
 	}
 }
@@ -520,6 +550,9 @@ func (c *Counters) writeLocalLLMHealth(w io.Writer) {
 	for _, l := range labels {
 		_, _ = fmt.Fprintf(w, "%s{backend=\"%s\"} %d\n", gauge, escapeLabelValue(l), vals[l])
 	}
+
+	const queued = "victoria_gateway_local_llm_queued"
+	_, _ = fmt.Fprintf(w, "# HELP %s Alerts currently waiting for a local summarizer slot (summarizer.max_concurrent).\n# TYPE %s gauge\n%s %d\n", queued, queued, queued, c.localLLMQueued.Load())
 
 	const skipped = "victoria_gateway_local_llm_skipped_total"
 	_, _ = fmt.Fprintf(w, "# HELP %s Local summarizer backends skipped without a chat call, by reason (probe: health check failed; breaker: circuit breaker open).\n# TYPE %s counter\n", skipped, skipped)

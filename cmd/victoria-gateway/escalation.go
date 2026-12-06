@@ -205,7 +205,9 @@ func buildSummarizer(c config.LLMConfig) *aiops.Summarizer {
 	for i, fb := range c.Fallbacks {
 		backends = append(backends, backend(fmt.Sprintf("summarizer.fallbacks[%d]", i), fb, fb.Health(top)))
 	}
-	return aiops.NewSummarizerWithFallbacks(backends)
+	sum := aiops.NewSummarizerWithFallbacks(backends)
+	sum.SetConcurrency(c.MaxConcurrent, c.QueueWait())
+	return sum
 }
 
 // summarizerBanner is the startup banner's summarizer field: the
@@ -241,6 +243,9 @@ func startupNotes(cfg *config.Config) []string {
 			eps[i] = fmt.Sprintf("%s (%s)", fb.Endpoint, fb.Model)
 		}
 		notes = append(notes, "summarizer fallbacks: "+strings.Join(eps, ", "))
+	}
+	if n := cfg.Summarizer.MaxConcurrent; n > 0 && !cfg.CloudOnly() {
+		notes = append(notes, fmt.Sprintf("summarizer max_concurrent: %d (alerts beyond that wait up to %s for a slot)", n, cfg.Summarizer.QueueWait()))
 	}
 	if n := len(cfg.CloudFallbacks); n > 0 {
 		ps := make([]string, n)

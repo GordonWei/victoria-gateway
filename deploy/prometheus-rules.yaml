@@ -112,6 +112,15 @@ groups:
           summary: the local model is twice as slow as its weekly average
           description: The average local LLM call over the last 30 minutes took {{ $value | humanizeDuration }}, more than twice the 7-day average. Typical causes are a model swapped for a larger one, memory pressure on the model host, or the GPU shared with another job.
 
+      - alert: VictoriaGatewayLocalLLMQueueTimeouts
+        expr: increase(victoria_gateway_local_llm_queue_timeout_total{job="victoria-gateway"}[30m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: alerts gave up waiting for the local model
+          description: In the last 30 minutes {{ $value | humanize }} alert(s) waited longer than summarizer.queue_timeout_sec for a slot under summarizer.max_concurrent and went on without the local model (to the cloud if their route allows). A burst of alerts is the usual cause; if it keeps happening, raise max_concurrent or queue_timeout_sec, or speed the model up.
+
       - alert: VictoriaGatewayRAGFailures
         expr: |
           sum by (job) (increase(victoria_gateway_rag_capture_failures_total{job="victoria-gateway"}[30m]))
