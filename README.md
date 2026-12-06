@@ -555,11 +555,11 @@ They are set at build time:
 
 ```bash
 docker build \
-  --build-arg VERSION=v1.18.0 \
+  --build-arg VERSION=v1.19.0 \
   --build-arg COMMIT=$(git rev-parse --short HEAD) \
-  -t victoria-gateway:v1.18.0 .
+  -t victoria-gateway:v1.19.0 .
 # or, without Docker:
-go build -ldflags "-X main.version=v1.18.0 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
+go build -ldflags "-X main.version=v1.19.0 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
 ```
 
 Without the build args the image reports `version="docker"`,
@@ -1054,6 +1054,50 @@ endpoint. If you need real SSO/OIDC, the auth check is a swappable
 `AuthMiddleware` (see `cmd/victoria-gateway/auth.go`); basic auth is the
 only implementation shipped today, but plugging in something else there
 doesn't require touching any handler.
+
+#### SSO in front of the web UI with oauth2-proxy
+
+Without touching victoria-gateway, you can put
+[oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) in front of it
+and let your OIDC provider (Keycloak, for example) do the login. The proxy
+takes the published port; victoria-gateway keeps only its internal
+network address. The machine-to-machine routes skip SSO and stay
+protected the way they were: the webhooks by `webhook_auth`, `/healthz`
+and `/metrics` as before.
+
+```yaml
+  oauth2-proxy:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.13.0
+    ports: ["8090:4180"]          # the address people already open
+    env_file: ./oauth2-proxy.env  # OAUTH2_PROXY_CLIENT_ID / _CLIENT_SECRET / _COOKIE_SECRET
+    command:
+      - --http-address=0.0.0.0:4180
+      - --provider=keycloak-oidc
+      - --oidc-issuer-url=https://sso.example.com/realms/ops
+      - --redirect-url=http://gateway.example.com:8090/oauth2/callback
+      - --upstream=http://victoria-gateway:8090
+      - --authenticated-emails-file=/etc/oauth2-proxy/emails.txt
+      - --code-challenge-method=S256
+      - --cookie-secure=false     # true once the address is HTTPS
+      - --skip-auth-route=POST=^/webhook/
+      - --skip-auth-route=^/healthz$
+      - --skip-auth-route=^/metrics$
+  victoria-gateway:
+    # no "ports:" here; Alertmanager and Grafana reach it as victoria-gateway:8090
+```
+
+In Keycloak, create a confidential client with the standard flow only,
+add an **Audience** mapper that puts the client id into the token
+(oauth2-proxy rejects tokens without it), and make sure the users who
+sign in have a verified email (or turn on **Trust Email** for an LDAP
+federation). If your provider's certificate comes from a private CA,
+mount it and pass `--provider-ca-file`.
+
+Two things to know. You can then drop `webui_auth`, but `doctor` keeps
+warning that the web UI is unauthenticated, because victoria-gateway
+cannot see the proxy. And the audit log's actor becomes the proxy's
+address (`ip:...`) rather than the person, since victoria-gateway does
+not trust forwarded identity headers.
 
 ### Audit log
 
@@ -2477,9 +2521,9 @@ Either path uses the same binary, the same `config.yaml`, and every
 feature above works identically regardless of which one runs it — pick
 whichever matches where you already run things.
 
-## v1.19.0 (Unreleased)
+## v1.19.0
 
-One config value added; nothing changes unless you set it.
+Released 2026-12-06. One config value added; nothing changes unless you set it.
 
 - `summary_language: "zh-CN"`: Simplified Chinese, with a prompt written in
   mainland technical terms rather than converted from zh-TW.
@@ -2491,6 +2535,8 @@ One config value added; nothing changes unless you set it.
 - zh-TW (the default) is unchanged byte for byte; a golden test rendered
   from v1.18.0 pins it.
 - `doctor` lists the language, and the startup banner prints it when set.
+- Docs: **SSO in front of the web UI with oauth2-proxy**, a way to put the
+  pages behind Keycloak or another OIDC provider without code changes.
 
 ## v1.18.0
 
