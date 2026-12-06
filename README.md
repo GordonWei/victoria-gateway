@@ -512,11 +512,11 @@ They are set at build time:
 
 ```bash
 docker build \
-  --build-arg VERSION=v1.17.3 \
+  --build-arg VERSION=v1.18.0 \
   --build-arg COMMIT=$(git rev-parse --short HEAD) \
-  -t victoria-gateway:v1.17.3 .
+  -t victoria-gateway:v1.18.0 .
 # or, without Docker:
-go build -ldflags "-X main.version=v1.17.3 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
+go build -ldflags "-X main.version=v1.18.0 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
 ```
 
 Without the build args the image reports `version="docker"`,
@@ -2436,7 +2436,7 @@ whichever matches where you already run things.
 
 ## v1.18.0
 
-Unreleased. Three additions, all off or unchanged by default:
+Released 2026-12-06. Three additions, all off or unchanged by default:
 
 - `summarizer.max_concurrent` (and `queue_timeout_sec`) caps how many
   alerts call the local model at once; the rest wait their turn instead
