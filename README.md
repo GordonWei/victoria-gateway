@@ -2038,6 +2038,34 @@ rows are affected. It's a warning, not a hard failure — you may already be
 mid-migration — but it's the only thing standing between a silent model
 swap and slowly-degrading answers nobody notices.
 
+**Measuring retrieval: `cmd/rag-eval`.** The asymmetry above and any
+change of `embedding_model`, `top_k` or `similarity_threshold` can be
+checked with a number instead of by feel. `rag-eval` is read-only against
+the RAG database and only calls the embedding endpoint. It takes every
+Confirmed record as a query (leave-one-out: the record itself is dropped
+from its own results) and counts a hit when another record with the same
+alert name comes back in the top K:
+
+```sh
+go run ./cmd/rag-eval \
+  --postgres-dsn "$VICTORIA_GATEWAY_RAG_DSN" \
+  --embedding-endpoint http://llm-host:1234 --embedding-model bge-m3 \
+  --top-k 3 --threshold 0.75          # add --min-recall 0.8 to gate on it, --json for machines
+```
+
+It prints recall@K, recall@K at or above the threshold (what a
+notification would actually show), the mean best similarity to the same
+alert versus to other alerts (the gap is how well the embedding tells them
+apart), and every miss with what came back instead. Records whose alert
+name occurs only once have nothing to find and aren't counted. Unlike the
+startup check, a model mismatch is fatal here: if any row was embedded
+with a known model other than `--embedding-model`, it exits 2 without a
+number, since scores across models mean nothing. Rows from before the
+`embedding_model` column only get a note. Exit 1 means recall fell below
+`--min-recall`. One limit: a live query embeds the alert's description
+annotation, which isn't stored, so the stored summary stands in for it;
+treat the result as an upper bound on live recall.
+
 No Postgres already running? `deploy/rag-quickstart/` has a
 `docker-compose.yml` that stands up pgvector and applies `schema.sql`
 automatically — `cd deploy/rag-quickstart && docker compose up -d` gets you
@@ -2577,6 +2605,9 @@ Unreleased. Off unless you turn it on:
 - `webhook_outbox`: async analyses a restart cuts short are run again at
   the next start instead of being lost. See **Surviving a restart that runs
   past the grace period**.
+- `cmd/rag-eval`: measures RAG retrieval (recall@K, leave-one-out over
+  Confirmed records) and refuses to report a number when stored vectors
+  come from another embedding model. See **Measuring retrieval**.
 
 ## v1.20.0
 
