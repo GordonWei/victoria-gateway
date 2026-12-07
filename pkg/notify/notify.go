@@ -55,6 +55,12 @@ type Message struct {
 	// Telegram caps a message at 4096 characters.
 	MitigationNote string
 
+	// Note, if non-empty, is one line about how this alert was handled
+	// that a reader wouldn't otherwise guess, e.g. that it stayed on the
+	// local model because the same alert was confirmed recently. Already
+	// in Lang.
+	Note string
+
 	// Lang is the language the fixed text around the summary is written
 	// in (see i18n.Supported; "" is zh-TW, the text every version before
 	// v1.19.0 sent). The summary itself is whatever the model wrote.

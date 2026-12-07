@@ -105,6 +105,7 @@ type BodyTemplateData struct {
 	Error          string
 	PendingURL     string
 	MitigationNote string
+	Note           string
 	Similar        []SimilarIncident
 	// Text is the whole notification pre-rendered as plain text (the same
 	// content the Telegram push carries, without its HTML) — the one field
@@ -151,6 +152,7 @@ type webhookBody struct {
 	AnalyzedBy       string            `json:"analyzed_by,omitempty"`
 	EscalatedTo      string            `json:"escalated_to,omitempty"`
 	Error            string            `json:"error,omitempty"`
+	Note             string            `json:"note,omitempty"`
 	SimilarIncidents []similarIncident `json:"similar_incidents,omitempty"`
 }
 
@@ -182,6 +184,7 @@ func (w *WebhookChannel) Send(msg Message) error {
 		AnalyzedBy:  msg.AnalyzedBy,
 		EscalatedTo: msg.EscalatedTo,
 		Error:       msg.Error,
+		Note:        msg.Note,
 	}
 	for _, s := range msg.Similar {
 		body.SimilarIncidents = append(body.SimilarIncidents, similarIncident(s))
@@ -233,6 +236,7 @@ func (w *WebhookChannel) renderTemplate(msg Message) ([]byte, error) {
 		Error:          msg.Error,
 		PendingURL:     msg.PendingURL,
 		MitigationNote: msg.MitigationNote,
+		Note:           msg.Note,
 		Similar:        msg.Similar,
 		Text:           FormatPlainText(msg),
 	}
@@ -271,6 +275,9 @@ func FormatPlainText(msg Message) string {
 		b.WriteString(i18n.Tf(msg.Lang, "🔍 %s (%s)\n已升級至 cloud model 深度分析\n\n%s", msg.AlertName, msg.Host, msg.Summary))
 	default:
 		fmt.Fprintf(&b, "🚨 %s (%s)\n\n%s", msg.AlertName, msg.Host, msg.Summary)
+	}
+	if msg.Note != "" {
+		b.WriteString("\n\nℹ️ " + msg.Note)
 	}
 	if msg.MitigationNote != "" {
 		b.WriteString("\n\n🛠 " + msg.MitigationNote)
