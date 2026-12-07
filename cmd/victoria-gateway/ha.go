@@ -163,9 +163,18 @@ func (h *handler) setupHA(cfg *config.Config) error {
 		ta.store = btn
 		ta.proc.Store = btn
 	}
+	if sa := h.slackActions; sa != nil {
+		btn := &hastate.Buttons{
+			DB: db, Scope: "slack",
+			TTL:   time.Duration(cfg.SlackActions.EffectiveButtonTTLSec()) * time.Second,
+			Codec: h.actionPayloadCodec(),
+		}
+		sa.store = btn
+		sa.proc.Store = btn
+	}
 	h.ha = s
 	h.metrics.SetHAEnabled()
-	log.Printf("ha: enabled as replica %s (lease %s); dedup, escalation.max_per_hour, maintenance windows and Telegram buttons are shared in Postgres", id, lease)
+	log.Printf("ha: enabled as replica %s (lease %s); dedup, escalation.max_per_hour, maintenance windows and Telegram/Slack buttons are shared in Postgres", id, lease)
 	return nil
 }
 

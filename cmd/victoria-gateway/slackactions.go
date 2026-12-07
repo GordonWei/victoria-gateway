@@ -33,7 +33,7 @@ const maxSlackButtons = 3000
 const slackActionTimeout = 60 * time.Second
 
 type slackActions struct {
-	store         *tgactions.Store
+	store         tgactions.ButtonStore // in memory, or Postgres under ha (setupHA)
 	signer        *tgactions.Signer
 	proc          *slackactions.Processor
 	signingSecret string

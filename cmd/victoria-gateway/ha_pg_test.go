@@ -325,3 +325,48 @@ func TestHA_TelegramButtonAcrossReplicas(t *testing.T) {
 		t.Errorf("second press not refused as already used: %v", answers)
 	}
 }
+
+// Under ha, Slack buttons live in Postgres like Telegram's: a button one
+// replica sent can be pressed through the other (Slack's request lands
+// on whichever pod the load balancer picks), and only once in total.
+func TestHA_SlackButtonAcrossReplicas(t *testing.T) {
+	dsn := pgtest.Schema(t)
+	mk := func() *slackRig {
+		r := newSlackRig(t, 5)
+		cfg := &config.Config{
+			SlackActions: &config.SlackActionsConfig{Enabled: true, SigningSecret: slackTestSecret, AllowedUserIDs: []string{slackTestUser}},
+			RAG:          &config.RAGConfig{Enabled: true, PostgresDSN: dsn},
+			HA:           &config.HAConfig{Enabled: true, LeaseSec: 3},
+		}
+		if err := r.h.setupHA(cfg); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = r.h.ha.db.Close() })
+		return r
+	}
+	sender, other := mk(), mk()
+
+	sender.h.notifyResult(sender.localResult(), tgLabels)
+	posts, _ := sender.slack.snapshot()
+	if len(posts) != 1 {
+		t.Fatalf("chat.postMessage calls = %d", len(posts))
+	}
+	msg := decodePost(t, posts[0])
+	ack := buttonValue(t, msg, "✅")
+	// Each rig only posts to its own fake response_url, so the same press
+	// is built once per replica.
+	other.press(t, pressBody(t, msg, slackTestUser, slackTestChannel, ack, "/actions/1", other.slack.srv.URL))   // through the replica that didn't send it
+	sender.press(t, pressBody(t, msg, slackTestUser, slackTestChannel, ack, "/actions/1", sender.slack.srv.URL)) // and again through the one that did
+
+	_, first := other.slack.snapshot()
+	if len(first) != 1 || strings.Contains(first[0], "已經處理過") {
+		t.Fatalf("press via the other replica: responses = %v", first)
+	}
+	_, second := sender.slack.snapshot()
+	if len(second) != 1 || !strings.Contains(second[0], "已經處理過") {
+		t.Fatalf("second press must be refused as already handled: %v", second)
+	}
+	if got := strings.Join(other.audit.actions(), ","); !strings.Contains(got, "slack.ack") {
+		t.Errorf("other replica audit = %s", got)
+	}
+}
