@@ -23,6 +23,7 @@ services:
       VG_SUMMARY_LANGUAGE: ${VG_SUMMARY_LANGUAGE:-en}
       VICTORIA_GATEWAY_CLOUD_API_KEY: ${VICTORIA_GATEWAY_CLOUD_API_KEY:-}
     # config.template.yaml has ${VG_*} placeholders; fill them in at start.
+    # (Plain sed: values containing | or & would need escaping.)
     entrypoint:
       - sh
       - -c
@@ -38,6 +39,8 @@ services:
       - ./config.template.yaml:/etc/victoria-gateway/config.template.yaml:ro
     ports:
       - "127.0.0.1:8090:8090"
+    # The only service on both networks: it alone can reach the socket proxy.
+    networks: [default, dockerapi]
     depends_on:
       docker-socket-proxy: { condition: service_started }
       prometheus: { condition: service_started }
@@ -65,7 +68,8 @@ services:
     environment:
       OLLAMA_HOST: ollama:11434
       VG_PULL_MODELS: ${VG_PULL_MODELS:-qwen2.5:1.5b qwen2.5:7b}
-    entrypoint: ["sh", "-c", "for m in $$VG_PULL_MODELS; do ollama pull $$m || exit 1; done"]
+    # Pulls only what isn't there yet, so a second start works offline.
+    entrypoint: ["sh", "-c", "for m in $$VG_PULL_MODELS; do ollama show $$m >/dev/null 2>&1 || ollama pull $$m || exit 1; done"]
     depends_on:
       ollama: { condition: service_healthy }
     restart: "no"
@@ -77,15 +81,20 @@ services:
       - ./alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
     restart: unless-stopped
 
-  # The only thing with the Docker socket. Allows GET on containers (list,
-  # logs) and /version; anything else, including creating or starting a
-  # container, is refused before it reaches Docker.
+  # The only thing with the Docker socket. Lets through GET under
+  # /containers (which includes inspect, so container environment
+  # variables) and /version; anything that writes, such as creating or
+  # starting a container, is refused before it reaches Docker. It sits on
+  # an internal network of its own that only victoria-gateway joins.
   docker-socket-proxy:
     image: tecnativa/docker-socket-proxy:v0.4.2
     environment:
       CONTAINERS: 1
+      EVENTS: 0
+      PING: 0
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock:ro
+    networks: [dockerapi]
     restart: unless-stopped
 
   alertmanager:
@@ -110,3 +119,8 @@ services:
 
 volumes:
   ollama:
+
+networks:
+  default: {}
+  dockerapi:
+    internal: true

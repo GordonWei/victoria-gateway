@@ -14,7 +14,7 @@ log_source:
 # talks to Loki.
 loki:
   lookback_sec: 600
-  limit: 100
+  limit: 40   # lines per alert; fewer lines = a shorter prompt = faster on a CPU
 
 # The numbers behind each Prometheus alert go into the analysis too.
 metrics_source:
@@ -25,7 +25,9 @@ metrics_source:
 summarizer:
   endpoint: "http://ollama:11434"
   model: "${VG_LOCAL_MODEL}"
-  timeout_sec: 300   # CPU inference; the first call also loads the model
+  # CPU inference, and both alerts queue on one Ollama that holds one model
+  # at a time: this covers the wait as well as the call.
+  timeout_sec: 900
 
 # Escalation: by default a bigger model on the same Ollama. Point it at a
 # cloud model or any OpenAI-compatible gateway with the VG_ESCALATION_*
@@ -34,7 +36,7 @@ cloud:
   provider: "${VG_ESCALATION_PROVIDER}"
   endpoint: "${VG_ESCALATION_ENDPOINT}"
   model: "${VG_ESCALATION_MODEL}"
-  timeout_sec: 300
+  timeout_sec: 900
 
 escalation:
   always_cloud:

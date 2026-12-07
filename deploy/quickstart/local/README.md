@@ -24,12 +24,21 @@ the main README; the rest of this setup is the same.
 
 ## What you need
 
-- Docker with Compose v2 (Docker Desktop on macOS or Windows is fine).
-- About 6 GB of disk for the two models, and about 6 GB of memory free
-  inside Docker (Ollama keeps one model loaded at a time; the 7B alone
-  takes about 5 GB). Everything runs on the CPU; no GPU needed. With less
-  memory the 7B fails to load, and victoria-gateway falls back to the 1.5B
-  for that alert, which its log says (`falling back to the local model`).
+- Docker with Compose v2. Docker Desktop on macOS or Windows works, and so
+  does Docker Engine on Linux, with two exceptions:
+  - SELinux in enforcing mode (Fedora, RHEL and similar) stops a container
+    from reading the Docker socket. Add `security_opt: ["label=disable"]`
+    to the `docker-socket-proxy` service.
+  - Rootless Docker keeps its socket elsewhere; set `DOCKER_SOCK` to it
+    (for example `DOCKER_SOCK=$XDG_RUNTIME_DIR/docker.sock` in `.env`).
+- About 12 GB of disk: 5.7 GB for the two models, 4.3 GB for the Ollama
+  image, and the rest for the other images and for building
+  victoria-gateway.
+- About 6 GB of memory free inside Docker. Ollama keeps one model loaded at
+  a time, and the 7B alone takes about 5 GB. Everything runs on the CPU; no
+  GPU needed. With less memory the 7B fails to load, and victoria-gateway
+  falls back to the 1.5B for that alert; its log then says `falling back to
+  the local model`.
 - Nothing listening on `127.0.0.1:8090`.
 
 ## Run it
@@ -40,11 +49,16 @@ From this directory:
 docker compose up -d --build
 ```
 
-The first start pulls `qwen2.5:1.5b` and `qwen2.5:7b` (a few minutes on a
-normal connection); victoria-gateway starts once they're in. Then:
+The first start pulls `qwen2.5:1.5b` and `qwen2.5:7b`, about 6 GB, and the
+command waits until they're in before starting victoria-gateway, without
+printing any progress. To watch the download, run `docker compose logs -f
+models` in another terminal. If a download fails, run the same `up` command
+again; models already pulled aren't downloaded twice.
+
+Then:
 
 ```bash
-docker compose exec victoria-gateway victoria-gateway doctor -config /tmp/config.yaml
+docker compose exec victoria-gateway victoria-gateway doctor
 ```
 
 `log source` should say `Docker <version>` and `metrics` should be OK. The
@@ -57,21 +71,32 @@ Watch the summaries arrive:
 docker compose logs -f receiver
 ```
 
-Within a few minutes of the models being ready, both alerts fire:
+Both alerts start firing about two minutes after `up`. Alertmanager keeps
+retrying until victoria-gateway is up, so they arrive right after the models
+are ready:
 
 - **DemoCheckoutErrors** carries `host` and `container` labels, so
   victoria-gateway reads exactly that container's logs. It's on the
-  `always_cloud` list, so it goes straight to the escalation model:
-  `analyzed by: ... (escalated to ...)`.
+  `always_cloud` list, so it goes straight to the escalation model. The
+  receiver shows `analyzed by: cloud (escalated to openai-compatible)`:
+  "cloud" is victoria-gateway's name for the escalation slot, which here is
+  the local 7B reached through Ollama's OpenAI-compatible API.
 - **DemoSlowResponses** only has `host: demo-shop`. A container is named like
-  that host, so its logs are read; the small local model handles this one.
+  that host, so its logs are read; the small local model handles this one
+  (`analyzed by: local`).
 
 Each summary sees the log lines (the `ERROR checkout failed ...` and `WARN
-... db pool exhausted` lines) and the counter's recent values from
-Prometheus. It's slow on a CPU: on Docker Desktop on an Apple-silicon Mac,
-the 7B escalation took about 4 minutes, and the 1.5B, which waits for the 7B
-to unload, finished about a minute after it. A cloud model for the
-escalation (below) cuts that to the 1.5B's own time. The small model doesn't
+... db pool exhausted` lines) and what Prometheus returns for the alert's
+expression over the last few minutes. It's slow on a CPU: the two alerts
+queue on one Ollama, so whichever goes second waits for the first. On
+Docker Desktop on an Apple-silicon Mac, the 1.5B took about a minute and
+the 7B three to four minutes, so both summaries were in four to five
+minutes after the models were ready.
+Both model calls are allowed 15 minutes (`timeout_sec: 900`), the wait
+included. On a slower machine, a log line `local summarizer unavailable ...
+escalating instead` or `falling back to the local model` means a call ran
+out of time; raise `timeout_sec`, or use a cloud model for the escalation
+(below), which leaves only the 1.5B's own time. The small model doesn't
 always answer in victoria-gateway's structured format; its log then says
 `was not valid structured JSON; showing raw reply`, and the receiver shows
 the reply as it came.
@@ -79,29 +104,44 @@ the reply as it came.
 To see what victoria-gateway itself did: `docker compose logs -f
 victoria-gateway`.
 
-To make both alerts go through again (after changing the config, say),
-recreate Alertmanager together with its volume; it remembers what it already
-sent and otherwise waits an hour before repeating:
+## Seeing the alerts again
+
+Alertmanager remembers what it already sent, and waits an hour
+(`repeat_interval`) before sending the same alert again. After changing
+something, recreate it together with its volume, and recreate
+victoria-gateway (which also clears its 10-minute duplicate filter and
+picks up any change to `config.template.yaml`):
 
 ```bash
-docker compose rm -sfv alertmanager && docker compose up -d alertmanager
-docker compose restart victoria-gateway   # clears its 10-minute duplicate filter
+docker compose rm -sfv alertmanager
+docker compose up -d --force-recreate victoria-gateway alertmanager
 ```
 
 ## How the logs are read, and why through a proxy
 
 victoria-gateway never gets the Docker socket. `docker-socket-proxy` does,
-and only lets through `GET` on containers (listing them, reading their logs)
-and `/version`; victoria-gateway talks to it at `tcp://docker-socket-proxy:2375`.
-Anything that can use the Docker socket directly can start a privileged
-container, which is root on the host, so this is the setup to copy. Try it:
+and lets through only `GET` requests under `/containers` and `/version`;
+anything that writes, such as creating or starting a container, is refused
+before it reaches Docker. Anything that can use the Docker socket directly
+can start a privileged container, which is root on the host.
+
+`GET` under `/containers` is still more than reading logs: it includes
+inspecting a container, which shows its environment variables (an API key
+you pass to victoria-gateway, for instance), and copying files out of it.
+So the proxy sits on an internal network of its own, `dockerapi`, which
+only victoria-gateway joins; the demo app, Prometheus and the rest can't
+reach it. Try it:
 
 ```bash
-docker compose exec demo-shop python -c "import urllib.request as u; print(u.urlopen('http://docker-socket-proxy:2375/containers/json').status)"
-docker compose exec demo-shop python -c "import urllib.request as u; u.urlopen(u.Request('http://docker-socket-proxy:2375/containers/create', data=b'{}', method='POST'))"
+docker compose exec victoria-gateway wget -qO- http://docker-socket-proxy:2375/version
+docker compose exec victoria-gateway wget -qO- --post-data='{}' http://docker-socket-proxy:2375/containers/create
+docker compose exec demo-shop python -c "import urllib.request as u; u.urlopen('http://docker-socket-proxy:2375/version')"
 ```
 
-The first prints `200`; the second fails with `HTTP Error 403: Forbidden`.
+The first prints Docker's version; the second fails with `403 Forbidden`;
+the third fails because `docker-socket-proxy` isn't reachable from
+`demo-shop` at all. Keep both parts when you copy this: the proxy, and a
+network only victoria-gateway shares with it.
 
 `docker.host` is left empty in `config.template.yaml` because there's
 exactly one machine. Once alerts from other hosts arrive at the same
@@ -110,23 +150,34 @@ alert about another machine doesn't get this one's logs.
 
 ## Using a cloud model for the escalation
 
-The escalation target comes from environment variables. For example, any
-OpenAI-compatible endpoint (a hosted API, OpenRouter, a LiteLLM proxy):
+The escalation target comes from environment variables. Put them in a
+`.env` file in this directory, which Compose reads on every command (and
+which git ignores), rather than on the command line: they then stay set for
+later `docker compose up` runs, the key doesn't land in your shell history,
+and it works the same in PowerShell. For any OpenAI-compatible endpoint (a
+hosted API, OpenRouter, a LiteLLM proxy):
 
-```bash
-VG_ESCALATION_ENDPOINT=https://api.openai.com \
-VG_ESCALATION_MODEL=<model name> \
-VICTORIA_GATEWAY_CLOUD_API_KEY=<key> \
-VG_PULL_MODELS=qwen2.5:1.5b \
-docker compose up -d
+```dotenv
+VG_ESCALATION_ENDPOINT=https://api.openai.com
+VG_ESCALATION_MODEL=<chat model name>
+VICTORIA_GATEWAY_CLOUD_API_KEY=<key>
+VG_PULL_MODELS=qwen2.5:1.5b
 ```
 
 `VG_ESCALATION_ENDPOINT` is the base URL; `/v1/chat/completions` is
-appended. For Claude directly, set `VG_ESCALATION_PROVIDER=anthropic`,
+appended. victoria-gateway sends `max_tokens` and `temperature`, which some
+reasoning models reject (the call then fails and the alert falls back to
+the 1.5B); use a regular chat model. For Claude directly, set `VG_ESCALATION_PROVIDER=anthropic`,
 `VG_ESCALATION_ENDPOINT=https://api.anthropic.com` and a Claude model name.
-`VG_PULL_MODELS=qwen2.5:1.5b` skips downloading the 7B model you no longer
-need. `VG_SUMMARY_LANGUAGE` takes `en` (the default here), `zh-TW` or
-`zh-CN`.
+`VG_PULL_MODELS=qwen2.5:1.5b` skips the 7B model you no longer need.
+`VG_SUMMARY_LANGUAGE` takes `en` (the default here), `zh-TW` or `zh-CN`.
+
+Then apply it and send the alerts again:
+
+```bash
+docker compose up -d
+docker compose rm -sfv alertmanager && docker compose up -d alertmanager
+```
 
 ## Making it yours
 
@@ -137,13 +188,17 @@ need. `VG_SUMMARY_LANGUAGE` takes `en` (the default here), `zh-TW` or
   **Notification routing** in the main README).
 - Add `webhook_auth` before anything other than this Alertmanager can reach
   port 8090.
+- `config.template.yaml` is filled in with `sed` when victoria-gateway
+  starts; a value containing `|` or `&` would need escaping there.
 
 ## Clean up
 
 ```bash
-docker compose down -v
+docker compose down -v --rmi all
+docker builder prune
 ```
 
 `-v` also deletes the `ollama` volume holding the models; leave it off to
-keep them for next time. The `victoria-gateway:quickstart` image stays
-until you `docker rmi` it.
+keep them for next time. `--rmi all` removes the images this setup pulled
+or built, and `docker builder prune` the build cache from building
+victoria-gateway.
