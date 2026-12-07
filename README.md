@@ -566,11 +566,11 @@ They are set at build time:
 
 ```bash
 docker build \
-  --build-arg VERSION=v1.20.0 \
+  --build-arg VERSION=v1.21.0 \
   --build-arg COMMIT=$(git rev-parse --short HEAD) \
-  -t victoria-gateway:v1.20.0 .
+  -t victoria-gateway:v1.21.0 .
 # or, without Docker:
-go build -ldflags "-X main.version=v1.20.0 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
+go build -ldflags "-X main.version=v1.21.0 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
 ```
 
 Without the build args the image reports `version="docker"`,
@@ -2611,7 +2611,8 @@ whichever matches where you already run things.
 
 ## v1.21.0
 
-Unreleased. Off unless you turn it on:
+Released 2026-12-07. Off unless you turn it on (an existing database
+needs `pkg/rag/schema.sql` re-run before `webhook_outbox`):
 
 - `webhook_outbox`: async analyses a restart cuts short are run again at
   the next start instead of being lost. See **Surviving a restart that runs
