@@ -225,6 +225,11 @@ summarizer:
 #     aws_devops_agent: {user_id: "REPLACE", space_id: "REPLACE"}
 #     # Add mitigation_plan: true inside aws_devops_agent to attach its mitigation plan to the
 #     # tracker issue (a second billed agent run, 2-5 min; off by default — see README).
+#     # Optional: only alerts that arrived on these webhooks may escalate here
+#     # ("alertmanager", "grafana", "generic:<name>"); others skip to the next
+#     # target in the route, or stay local. Unset = every source (README:
+#     # "Which alert sources may use a target").
+#     allowed_sources: ["alertmanager"]
 #   gcp:   # needs Premium Support or account-team access to run investigations (README)
 #     provider: "gcp-cloud-assist"
 #     project: "REPLACE-gcp-project"
@@ -252,6 +257,16 @@ summarizer:
 #   # broadly or always_cloud matches more than intended — an alert that
 #   # hits the cap stays on the local result instead of failing.
 #   max_per_hour: 20
+#   # Optional, needs rag.enabled: an alert whose alertname and host a person
+#   # confirmed (on /pending, with `note`, or by closing its tracker issue)
+#   # within the last within_hours hours stays on the local model, and the
+#   # notification says so. "Confirmed" doesn't record noise vs. real
+#   # problem, so list bypass matchers for alerts that should escalate
+#   # anyway (README: "Not re-escalating something already confirmed").
+#   skip_if_recently_confirmed:
+#     within_hours: 6
+#     bypass:
+#       - {severity: "critical"}
 
 # Optional. An independent second opinion from TypeSafe AI's Jev model on
 # top of the local summarizer's own self-reported escalate signal —

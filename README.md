@@ -166,6 +166,11 @@ logs it. A mapping that doesn't match what the sender actually posts is
 a configuration error, and failing loudly beats sending an empty host to
 log lookup.
 
+Whoever feeds a Grafana or generic webhook also writes the labels that
+pick a hybrid route, and with it an escalation target. To keep those
+sources off a costly target, see **Which alert sources may use a target:
+`allowed_sources`**.
+
 ### Identifying what an alert is about
 
 Alerts arrive from two different worlds here, and they don't share a label
@@ -927,7 +932,7 @@ notifications:
 ```
 
 The template sees `.AlertName`, `.Host`, `.Summary`, `.AnalyzedBy`,
-`.EscalatedTo`, `.Error`, `.PendingURL`, `.MitigationNote`, `.Similar`
+`.EscalatedTo`, `.Error`, `.PendingURL`, `.MitigationNote`, `.Note`, `.Similar`
 (a list of `.Ref` / `.Date` / `.URL`), and `.Text`: the whole
 notification pre-rendered as plain text, the same content as the Telegram
 push without its HTML. Wrap anything free-form in `{{json ...}}`, which
@@ -1305,6 +1310,8 @@ authenticated by `webui_auth` the same as `/incidents` and `/pending`:
 | `suppression.apply_silence` | `suppression-candidates --apply-silences --yes` creates a silence |
 | `escalation.trigger` | an alert is handed to a cloud escalation target, with the reason, the target that answered, and `result=ok` / `result=failed error=...` |
 | `escalation.rate_limited` | `escalation.max_per_hour` stopped an escalation that would otherwise have happened |
+| `escalation.source_denied` | an escalation skipped one or more targets because the alert's source isn't in their `allowed_sources`: `source=...`, `targets=...` |
+| `escalation.skipped_recently_confirmed` | `escalation.skip_if_recently_confirmed` kept an alert local: the confirmed incident's id and `confirmed_at` |
 | `telegram.ack`, `telegram.escalate`, `telegram.silence` | a Telegram action button was pressed and carried out, with `result=ok` / `rate_limited` / `no_target` / `error`; silence entries carry the Alertmanager silence id. Actor `telegram:<user id>` (v1.14.0; see **Action buttons on Telegram notifications**) |
 | `telegram.action_denied` | a button press was refused: `reason=user_not_allowed` / `wrong_chat` / `bad_signature` / `expired` / `already_used` |
 | `mcp.search_incidents`, `mcp.get_incident`, `mcp.list_pending` | an MCP tool was called, including refused calls (`result=invalid`/`not_found`/`error`); search records the query's length, never its text. Actor `mcp:stdio` or `mcp:http` (v1.14.0; see **Read-only MCP server**) |
@@ -1321,7 +1328,7 @@ the caller's remote IP otherwise (`ip:1.2.3.4`) — there's no real identity
 system here, so an unauthenticated deployment gets the closest honest
 substitute rather than an empty field. CLI-triggered entries (from
 `suppression-candidates --apply-silences --yes`) record `cli:$USER`, and the
-two `escalation.*` actions, which the alert pipeline decides on its own,
+`escalation.*` actions, which the alert pipeline decides on its own,
 record `system`.
 Analyzing an alert, notifying, and every other step of the core
 webhook→Loki→LLM→notify path is not audited; an escalation is the one
@@ -1456,6 +1463,64 @@ failing the alert outright — check the process logs for
 **Fallbacks** below). Notifications and the JSON response also say which
 target answered (`escalated_to`; in this single-`cloud` mode that's the
 provider name, e.g. `bedrock`), without changing `analyzed_by`'s values.
+
+### Not re-escalating something already confirmed: `escalation.skip_if_recently_confirmed`
+
+An alert that flaps (fires, resolves, fires again two hours later) is a
+new event each time. If the local model has nothing to go on and asks to
+escalate, every firing goes to the paid model, which keeps finding the
+same thing, or keeps saying there isn't enough to go on. Once a person
+has confirmed the incident, there's little reason to pay for the same
+answer again a few hours later:
+
+```yaml
+escalation:
+  skip_if_recently_confirmed:
+    within_hours: 6
+    bypass:                      # optional: these still escalate
+      - {severity: critical}
+```
+
+When an alert would escalate and a person confirmed an incident with the
+same alertname and host (the host shown in the notification, i.e.
+`namespace/pod` for a Kubernetes alert) within the last `within_hours`
+hours, it is analyzed by the local model only, and the notification gets
+one extra line, in `summary_language`:
+
+```
+ℹ️ The same alert on this host was confirmed by a person within the last 6h (incident 17), so this one was analyzed by the local model only and not escalated.
+```
+
+What counts as "confirmed" is what the RAG store records: a resolution
+attached on `/pending` (one by one or as a group), with
+`victoria-gateway note`, by `sync`, or by the tracker webhook when the
+issue is closed. **The store doesn't record whether that resolution said
+"known noise" or "real problem, fixed"**, so neither can this rule: any
+recent confirmation counts. That's why the setting is named for what it
+checks, not "known noise", and why `bypass` exists: list label matchers
+(same glob syntax as `hybrid_routes`) for alerts that should escalate
+even right after a confirmation. A Telegram ✅ press isn't stored in the
+RAG database and doesn't count.
+
+- Covers every automatic escalation: the local model asking,
+  `escalation.always_cloud`, the Jev judge, and the "local model
+  unavailable" handover (that alert then gets an error, as when
+  `max_per_hour` is used up). The Telegram ☁️ escalate button stays: a
+  person pressing it is deciding to escalate.
+- The lookup runs only when an alert is about to escalate, so alerts that
+  stay local cost no extra query. If the lookup fails, the alert escalates
+  as it would have without this setting. A skipped escalation doesn't use
+  an `escalation.max_per_hour` slot.
+- Each skip is logged, counted in
+  `victoria_gateway_escalation_skipped_recently_confirmed_total{route}`,
+  and recorded in the audit log as
+  `escalation.skipped_recently_confirmed` with the confirmed incident's id.
+- Needs `rag.enabled`, a local summarizer, and somewhere to escalate to;
+  config load says so plainly when one is missing. `doctor` prints the
+  rule when it's on.
+- If an alert keeps getting confirmed as the same thing, it's a candidate
+  for a real silence: see **Turning repeat confirmations into suppression
+  rule candidates**.
 
 ### Cloud-only: no local model at all
 
@@ -2134,6 +2199,68 @@ context for the next on-prem alert that looks like it, and vice versa —
 including AWS DevOps Agent's conclusions, which are captured like any
 other escalation result.
 
+### Which alert sources may use a target: `allowed_sources`
+
+`webhook_auth` decides who can post at all, but once Grafana or a generic
+source is enabled, whoever feeds that webhook also writes the labels the
+routes match on. A tool that posts to `/webhook/generic/zabbix` can add
+`cloud: aws` and land on the AWS DevOps Agent route. `allowed_sources` on
+an escalation target says which webhooks an alert must have arrived on to
+escalate there:
+
+```yaml
+escalation_targets:
+  aws:
+    provider: aws-devops-agent
+    aws_devops_agent: {user_id: "...", space_id: "..."}
+    allowed_sources: ["alertmanager"]
+  default:
+    provider: gemini
+    model: gemini-2.5-flash
+    # no allowed_sources: every source may escalate here
+
+hybrid_routes:
+  - matchers: {cloud: aws}
+    log_source: aws
+    escalation: [aws, default]
+  - default: true
+    log_source: onprem
+    escalation: default
+```
+
+With this, an Alertmanager alert labeled `cloud: aws` escalates to `aws`;
+the same alert from Grafana or a generic source skips `aws` and goes to
+`default`. A source that no target in the route allows is analyzed
+locally only, as on a route with no escalation.
+
+- Source names are `alertmanager`, `grafana`, and `generic:<name>` for
+  each `alert_sources.generic` entry. The source is the endpoint the alert
+  arrived on, set by the gateway; nothing in the request body can change
+  it.
+- It applies everywhere a target gets picked: the local model asking to
+  escalate, `escalation.always_cloud`, the Jev judge, the "local model
+  unavailable" handover, and the Telegram ☁️ escalate button (which only
+  offers the targets the alert's source may use, and isn't shown when
+  there are none). On a cloud-only gateway (no `summarizer`), an alert
+  whose source no target allows gets an error instead of an answer;
+  startup warns about that combination.
+- It works on the single-backend blocks too (`cloud`, `cloud_fallbacks`).
+- Skipping a target doesn't use an `escalation.max_per_hour` slot. Each
+  skip is logged (`from source "generic:zabbix" skips escalation
+  target(s) aws (...): not in their allowed_sources`), counted in
+  `victoria_gateway_escalation_source_denied_total{target}`, and recorded
+  in the audit log as `escalation.source_denied`.
+- Unset means every source, exactly as before. Config load fails on an
+  unknown name (`escalation_targets.aws.allowed_sources: unknown alert
+  source "cloudwatch" (this config receives alerts from "alertmanager",
+  "generic:zabbix", "grafana")`), on `grafana` while
+  `alert_sources.grafana` is off, on a `generic:<name>` that isn't
+  defined, and on an empty list. Startup and `doctor` print each
+  restriction.
+- An alert re-run from `webhook_outbox` after a restart keeps its source.
+  One queued by a version before this setting existed has none, and only
+  gets targets without `allowed_sources`.
+
 ## RAG: grounding the summary in past incidents
 
 Optional, and off by default. When enabled, victoria-gateway embeds each new
@@ -2730,6 +2857,8 @@ unlabeled `0`.
 | `victoria_gateway_alerts_total`, `victoria_gateway_alerts_error_total` | `route` (`hybrid_routes[N]` or `default`) | `legacy` |
 | `victoria_gateway_escalations_total`, `victoria_gateway_escalation_failures_total`, `victoria_gateway_escalation_rate_limited_total` | `target` (escalation target name) | provider, e.g. `bedrock`; a fallback is `bedrock (cloud_fallbacks[0])` |
 | `victoria_gateway_escalation_no_target_total` | `route` | `legacy` |
+| `victoria_gateway_escalation_source_denied_total` (a target skipped because the alert's source isn't in its `allowed_sources`) | `target` | as for `escalations_total` |
+| `victoria_gateway_escalation_skipped_recently_confirmed_total` (an escalation skipped by `escalation.skip_if_recently_confirmed`) | `route` | `legacy` |
 | `victoria_gateway_loki_query_duration_seconds_sum`/`_count` (every log backend, despite the name) | `log_source` (log source name) | the type: `loki`, `cloudwatch`, `gcp_logging`, `docker`, `elasticsearch`, `none` |
 | `victoria_gateway_log_query_refused_total` (alert summarized without logs because its search term was refused) | `log_source` | as above |
 | `victoria_gateway_cloud_llm_duration_seconds_sum`/`_count` | `target` | as for `escalations_total` |
