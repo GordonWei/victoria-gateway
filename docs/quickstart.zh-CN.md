@@ -32,6 +32,8 @@ Victoria Gateway 收到 Alertmanager 告警后，先捞同一台主机、同一�
 
 4. 在 Alertmanager 加一个 webhook receiver 指向 `http://victoria-gateway:8090/webhook/alertmanager`（范例见 [`deploy/alertmanager_receiver_example.md`](../deploy/alertmanager_receiver_example.md)）。webhook 不要暴露在公网，请设置 `webhook_auth`。
 
+没有 Loki 也可以：`log_source.type` 可以改成 `docker`（直接读这台机器的容器日志，建议通过只读的 docker-socket-proxy）、`elasticsearch`（Elasticsearch／OpenSearch）、`cloudwatch`、`gcp_logging`，或 `none`（不查日志，只看告警本身和指标）。配置示例在 `config.yaml` 的 `log_source` 注释里，说明见英文 README 的「Log source」。
+
 完整步骤见 [`DEPLOYMENT.md`](../DEPLOYMENT.md)（英文）。AI 的分析在人确认之前都只是未验证的猜测；确认过的案例才会进入 RAG，成为下一次相似告警的参考。
 
 > 这里只有快速开始。其他功能（RAG、云端升级、维护窗口、网页确认等）见英文 [README](../README.md)，内容以英文版为准。

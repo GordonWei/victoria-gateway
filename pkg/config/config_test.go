@@ -613,3 +613,74 @@ func TestCompareOffsetDuration(t *testing.T) {
 		t.Errorf("Validate err = %v, want compare_offset", err)
 	}
 }
+
+func TestValidate_NewLogSources(t *testing.T) {
+	es := func(e ElasticsearchConfig) *LogSourceConfig {
+		return &LogSourceConfig{Type: "elasticsearch", Elasticsearch: &e}
+	}
+	cases := []struct {
+		name string
+		ls   *LogSourceConfig
+		want string // "" = valid
+	}{
+		{"docker, empty block", &LogSourceConfig{Type: "docker"}, ""},
+		{"docker, tcp proxy", &LogSourceConfig{Type: "docker", Docker: &DockerLogsConfig{Endpoint: "tcp://socket-proxy:2375", Host: "box"}}, ""},
+		{"docker, https with TLS", &LogSourceConfig{Type: "docker", Docker: &DockerLogsConfig{Endpoint: "https://h:2376", CAFile: "ca", CertFile: "c", KeyFile: "k"}}, ""},
+		{"docker, bad scheme", &LogSourceConfig{Type: "docker", Docker: &DockerLogsConfig{Endpoint: "/var/run/docker.sock"}}, "docker.endpoint"},
+		{"docker, TLS on tcp", &LogSourceConfig{Type: "docker", Docker: &DockerLogsConfig{Endpoint: "tcp://h:2375", CAFile: "ca"}}, "https://"},
+		{"docker, cert without key", &LogSourceConfig{Type: "docker", Docker: &DockerLogsConfig{Endpoint: "https://h:2376", CertFile: "c"}}, "go together"},
+		{"docker, negative", &LogSourceConfig{Type: "docker", Docker: &DockerLogsConfig{MaxContainers: -1}}, "negative"},
+		{"es, basic", es(ElasticsearchConfig{Endpoint: "https://es:9200", Index: "logs-*", Username: "vg", Password: "p"}), ""},
+		{"es, api key", es(ElasticsearchConfig{Endpoint: "http://es:9200", Index: "logs-*", APIKey: "k"}), ""},
+		{"es, no index", es(ElasticsearchConfig{Endpoint: "http://es:9200"}), "endpoint/index"},
+		{"es, no block", &LogSourceConfig{Type: "elasticsearch"}, "endpoint/index"},
+		{"es, bad url", es(ElasticsearchConfig{Endpoint: "es:9200", Index: "a"}), "http(s)://"},
+		{"es, both auths", es(ElasticsearchConfig{Endpoint: "http://es:9200", Index: "a", Username: "u", APIKey: "k"}), "not both"},
+		{"es, password alone", es(ElasticsearchConfig{Endpoint: "http://es:9200", Index: "a", Password: "p"}), "username"},
+		{"none", &LogSourceConfig{Type: "none"}, ""},
+		{"typo", &LogSourceConfig{Type: "elastic"}, `"docker", "elasticsearch" or "none"`},
+	}
+	for _, tc := range cases {
+		c := validConfig()
+		c.Loki.Endpoint = "" // none of these need Loki
+		c.LogSource = tc.ls
+		err := c.Validate()
+		switch {
+		case tc.want == "" && err != nil:
+			t.Errorf("%s: Validate() = %v, want nil", tc.name, err)
+		case tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)):
+			t.Errorf("%s: Validate() = %v, want an error mentioning %q", tc.name, err, tc.want)
+		}
+	}
+}
+
+func TestLoad_EnvOverride_ElasticsearchSecrets(t *testing.T) {
+	path := writeTempConfig(t, `summarizer:
+  endpoint: "http://llm:1234"
+  model: "m"
+log_source:
+  type: elasticsearch
+  elasticsearch:
+    endpoint: "http://es:9200"
+    index: "logs-*"
+    username: "vg"
+log_sources:
+  site-b:
+    type: elasticsearch
+    elasticsearch:
+      endpoint: "http://es-b:9200"
+      index: "logs-*"
+`)
+	t.Setenv("VICTORIA_GATEWAY_ELASTICSEARCH_PASSWORD", "legacy-pw")
+	t.Setenv("VICTORIA_GATEWAY_LOG_SOURCE_SITE_B_API_KEY", "b-key")
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if cfg.LogSource.Elasticsearch.Password != "legacy-pw" {
+		t.Errorf("legacy password = %q", cfg.LogSource.Elasticsearch.Password)
+	}
+	if cfg.LogSources["site-b"].Elasticsearch.APIKey != "b-key" {
+		t.Errorf("log_sources.site-b api_key = %q", cfg.LogSources["site-b"].Elasticsearch.APIKey)
+	}
+}

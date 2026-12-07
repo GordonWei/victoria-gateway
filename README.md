@@ -12,8 +12,9 @@
 > logs → a local LLM summarizes what's going on → the summary is pushed to
 > Telegram. Optionally: escalate hard alerts to a cloud model, ground the
 > analysis in similar past incidents (RAG), auto-file a Gitea/GitHub issue
-> per alert. Single Go binary, no runtime dependency beyond Loki and an
-> LLM endpoint.
+> per alert. Single Go binary, no runtime dependency beyond a log store and
+> an LLM endpoint: Loki by default, or CloudWatch, GCP Cloud Logging,
+> Elasticsearch/OpenSearch, plain Docker container logs, or none at all.
 
 An Alertmanager webhook receiver: on each incoming alert, it pulls the
 surrounding Loki logs for the alerting host, asks a local OpenAI-compatible
@@ -371,7 +372,7 @@ for later use shouldn't be able to silently turn a whole feature on by
 itself. (`VICTORIA_GATEWAY_CONFIG`, which picks *which* config.yaml to
 load, is unrelated to this table and already existed.)
 
-### Log source: Loki, CloudWatch, or GCP Cloud Logging
+### Log source: Loki, CloudWatch, GCP Cloud Logging, Docker, Elasticsearch/OpenSearch, or none
 
 Loki is the default and requires no extra config beyond `loki.endpoint`
 above. If your alerts' logs live in CloudWatch or GCP Cloud Logging
@@ -472,6 +473,174 @@ several at once — on-prem Loki *and* CloudWatch *and* Cloud Logging, with
 each alert queried against the one it actually lives in — see
 **Hybrid cloud routing** below.
 
+#### Docker container logs: `type: docker`
+
+No log store at all, just Docker on the machine whose alerts this is: the
+logs are read straight from the Docker Engine API (the same thing `docker
+logs` does), so a single box or a small Compose setup needs no Loki,
+Promtail or Alloy.
+
+```yaml
+log_source:
+  type: "docker"
+  docker:
+    host: "web-01"   # this machine's name as alerts label it; see below
+    # endpoint: "unix:///var/run/docker.sock"   # the default
+    # endpoint: "tcp://docker-socket-proxy:2375"   # recommended, see below
+    # exclude_containers: ["promtail", "node-exporter*"]
+    # max_containers: 20
+```
+
+Which containers an alert reads:
+
+| Alert labels | Containers read |
+|---|---|
+| `container` (with or without `host`) | that container, by container name or Compose service name, running or stopped: a crashed container's last lines are usually the answer |
+| `namespace` + `pod` | containers carrying the Kubernetes label `io.kubernetes.pod.name` (cri-dockerd); rarely useful, but cheap |
+| `host` only | a container named like the host if there is one, otherwise every running container on this Docker host (up to `max_containers`), each line prefixed with `[container-name]` |
+| `deployment` / `statefulset` / a host other than `docker.host` | nothing: Docker has no idea about either, so the analysis runs without logs rather than on the wrong machine's |
+
+`docker.host` matters as soon as more than one machine sends alerts here:
+it names the machine this Docker Engine belongs to (matched without regard
+to case), and an alert for any other host gets no logs instead of this
+machine's. Left empty, every host-only alert reads this machine's
+containers, which is right only when there is exactly one machine. To
+cover several Docker hosts, give each its own entry in `log_sources`,
+each pointing at that host's Engine (over `tcp://` through a socket proxy
+or `https://` with client certificates), and route alerts to them with
+`hybrid_routes`.
+
+A host-wide search never includes victoria-gateway's own container, and
+`exclude_containers` (globs with `*` and `?`, matched against container and
+Compose service names) drops others whose chatter only gets in the way:
+log shippers, exporters, the socket proxy itself. Asking for an excluded
+container by name in a `container` label still works.
+
+Docker applies `tail` before the time window, so with very chatty
+containers the oldest part of the window can be cut off: the newest
+`loki.limit` lines per container are what you get, which for an alert that
+just fired is the part that matters.
+
+**Giving the container access to the socket.** The image runs as a
+non-root user, and the socket is root-owned with group `docker`. Mounting
+`/var/run/docker.sock` alone fails with "no permission to use the Docker
+socket"; add the socket's group:
+
+```yaml
+  victoria-gateway:
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    group_add:
+      - "999"   # stat -c %g /var/run/docker.sock on the host
+```
+
+The `:ro` doesn't make the API read-only: anything that can talk to the
+Docker socket can start a privileged container, which is root on the host.
+**Prefer a read-only socket proxy** such as
+[`tecnativa/docker-socket-proxy`](https://github.com/Tecnativa/docker-socket-proxy)
+with only `CONTAINERS=1` (plus the default `VERSION=1`), and point
+`endpoint` at it; victoria-gateway needs nothing but `GET /version`,
+`GET /containers/json` and `GET /containers/{id}/logs`. With the proxy
+there's no socket mount and no `group_add` on victoria-gateway at all, and
+a `POST` (create, start, exec) is refused before it reaches Docker.
+
+```yaml
+  docker-socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    environment:
+      CONTAINERS: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+```
+
+A remote Engine over TLS takes `endpoint: "https://host:2376"` with
+`ca_file`, and `cert_file` + `key_file` for a client certificate.
+
+#### Elasticsearch / OpenSearch: `type: elasticsearch`
+
+For logs already shipped to Elasticsearch or OpenSearch (Filebeat, Elastic
+Agent, Fluent Bit, Logstash, Data Prepper). Both speak the same `_search`
+API; one type covers them.
+
+```yaml
+log_source:
+  type: "elasticsearch"
+  elasticsearch:
+    endpoint: "https://es.internal:9200"
+    index: "logs-*,filebeat-*"   # anything _search accepts: names, patterns, aliases, data streams
+    api_key: ""      # base64 "id:key", as Elasticsearch's API key endpoint returns it ("encoded")
+    # username: "vg"   # or basic auth (OpenSearch's security plugin, ES native users)
+    # password: ""
+    # ca_file: "/etc/victoria-gateway/es-ca.pem"
+    # fields:          # only where your documents differ from ECS
+    #   timestamp: "@timestamp"
+    #   message: "message"
+    #   host: "host.name"
+    #   container: "container.name"
+    #   namespace: "kubernetes.namespace"
+    #   pod: "kubernetes.pod.name"
+```
+
+The defaults are ECS field names, which is what Filebeat, Elastic Agent and
+Elastic's Kubernetes integration write. Other shippers name things their
+own way; Fluent Bit's Docker input, for instance, writes `log`,
+`container_name` and whatever field you add for the host:
+
+```yaml
+    fields:
+      message: "log"
+      container: "container_name"
+      host: "host_name"
+```
+
+Per alert, the query is a time-range filter plus an exact phrase match on
+each field the alert identifies (pod and namespace; or host, and container
+if the alert has one). Deployment and StatefulSet alerts match pods whose
+name starts with `<name>-`, which needs a keyword field: the query tries
+both the field and its `.keyword` subfield, so it works whether your
+mapping is a template's keyword or the dynamic `text` + `.keyword`. The
+newest `loki.limit` hits are returned, oldest first. A document without the
+`message` field is shown as its whole `_source` in JSON rather than
+dropped. Label values only ever appear as JSON string values, never as
+query syntax, so there's no escaping to get wrong and nothing refused.
+
+Give victoria-gateway an identity that can only read: an API key with
+`read` on the log indices (`POST /_security/api_key` with a role
+descriptor), or an OpenSearch user mapped to a role with `read` on them.
+A key that can't `GET /` is fine; `doctor` just reports less. The
+password and key can come from the environment instead of the file:
+`VICTORIA_GATEWAY_ELASTICSEARCH_PASSWORD` / `_API_KEY` for `log_source`,
+and `VICTORIA_GATEWAY_LOG_SOURCE_<NAME>_PASSWORD` / `_API_KEY` for an
+entry in `log_sources` (the name upper-cased, anything but letters and
+digits as `_`).
+
+`ignore_unavailable` and `allow_no_indices` are set, so a pattern that
+matches nothing yet returns no logs instead of an error; a search where
+every shard failed (typically a field of the wrong type) is an error, and
+one where only some shards failed returns what the others found.
+
+#### No log search: `type: none`
+
+```yaml
+log_source:
+  type: "none"
+```
+
+Each alert is analyzed from its own labels and annotations, plus
+`metrics_source` if that's set. Useful when there's nowhere to read logs
+from yet, or when the metric says more than the logs would. The prompt
+tells the model that no logs are available rather than that the window was
+empty, so it shouldn't read silence as health.
+
+#### Checking it: `doctor`
+
+`docker` and `elasticsearch` are always probed by `victoria-gateway
+doctor` (unlike CloudWatch and Cloud Logging, which need
+`--probe-cloud-logs` because a query costs money): it reports the Docker
+version or the Elasticsearch/OpenSearch version and index, or the actual
+reason it can't search, such as the socket permission, a TLS name
+mismatch, or a 401/403.
+
 `summarizer` is normally an unauthenticated local server, but
 `summarizer.api_key` lets it be a real cloud OpenAI-compatible endpoint
 instead — sent as `Authorization: Bearer <key>`. Useful if a local backend
@@ -534,11 +703,11 @@ They are set at build time:
 
 ```bash
 docker build \
-  --build-arg VERSION=v1.21.0 \
+  --build-arg VERSION=v1.22.0 \
   --build-arg COMMIT=$(git rev-parse --short HEAD) \
-  -t victoria-gateway:v1.21.0 .
+  -t victoria-gateway:v1.22.0 .
 # or, without Docker:
-go build -ldflags "-X main.version=v1.21.0 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
+go build -ldflags "-X main.version=v1.22.0 -X main.commit=$(git rev-parse --short HEAD)" ./cmd/victoria-gateway
 ```
 
 Without the build args the image reports `version="docker"`,
@@ -2540,7 +2709,7 @@ unlabeled `0`.
 | `victoria_gateway_alerts_total`, `victoria_gateway_alerts_error_total` | `route` (`hybrid_routes[N]` or `default`) | `legacy` |
 | `victoria_gateway_escalations_total`, `victoria_gateway_escalation_failures_total`, `victoria_gateway_escalation_rate_limited_total` | `target` (escalation target name) | provider, e.g. `bedrock`; a fallback is `bedrock (cloud_fallbacks[0])` |
 | `victoria_gateway_escalation_no_target_total` | `route` | `legacy` |
-| `victoria_gateway_loki_query_duration_seconds_sum`/`_count` (every log backend, despite the name) | `log_source` (log source name) | the type: `loki`, `cloudwatch`, `gcp_logging` |
+| `victoria_gateway_loki_query_duration_seconds_sum`/`_count` (every log backend, despite the name) | `log_source` (log source name) | the type: `loki`, `cloudwatch`, `gcp_logging`, `docker`, `elasticsearch`, `none` |
 | `victoria_gateway_log_query_refused_total` (alert summarized without logs because its search term was refused) | `log_source` | as above |
 | `victoria_gateway_cloud_llm_duration_seconds_sum`/`_count` | `target` | as for `escalations_total` |
 | `victoria_gateway_local_llm_skipped_total` (local backend skipped without a chat call) | `backend` (`summarizer` or `summarizer.fallbacks[N]`), `reason` (`probe` or `breaker`) | same |
@@ -2576,6 +2745,26 @@ directory's README for why), a direct translation of the same
 Either path uses the same binary, the same `config.yaml`, and every
 feature above works identically regardless of which one runs it — pick
 whichever matches where you already run things.
+
+## v1.22.0
+
+Released 2026-12-07. Three new `log_source` types, so Loki is no longer
+the only way to run without a cloud log service. Existing configs are
+unchanged.
+
+- `docker`: reads container logs straight from the Docker Engine API (the
+  socket, or better a read-only socket proxy), for a single box or a
+  Compose setup with no log store.
+- `elasticsearch`: searches Elasticsearch or OpenSearch, ECS field names
+  by default and configurable for other shippers; API key or basic auth.
+- `none`: no log search at all; the analysis uses the alert and
+  `metrics_source`.
+- `doctor` probes both new backends on every run.
+- When there are no logs, the prompt now says no logs are available
+  (rather than that none were found), since with `none` nothing was
+  searched.
+
+See **Log source**.
 
 ## v1.21.0
 

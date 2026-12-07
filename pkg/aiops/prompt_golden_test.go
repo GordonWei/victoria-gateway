@@ -103,7 +103,7 @@ func TestBuildPrompt_NoLogsHasNoLogBlock(t *testing.T) {
 	if strings.Contains(prompt, logDataOpen) || strings.Contains(prompt, ragDataOpen) {
 		t.Errorf("empty sections should not emit data blocks:\n%s", prompt)
 	}
-	if !strings.Contains(prompt, "（這個時間窗內沒有查到任何 log）") {
+	if !strings.Contains(prompt, "（沒有可用的 log：這個時間窗內查無資料，或沒有設定 log 來源。沒有 log 不代表沒有錯誤）") {
 		t.Errorf("missing no-logs note:\n%s", prompt)
 	}
 }

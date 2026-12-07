@@ -562,3 +562,68 @@ func TestDoctor_TrustedProxyIsOKNotWARN(t *testing.T) {
 		t.Error("no web UI line in doctor output")
 	}
 }
+
+func TestDoctor_NoneLogSourceIsOK(t *testing.T) {
+	r := newDoctorRig(t)
+	r.cfg.LogSource = &config.LogSourceConfig{Type: "none"}
+	res := onlyResult(t, runDoctorChecks(r.cfg, quick, r.env), "log source")
+	if res.Status != statusOK || !strings.Contains(res.Detail, "no log search") {
+		t.Errorf("got %+v", res)
+	}
+}
+
+// docker and elasticsearch are always probed (no --probe-cloud-logs),
+// through the real backends against fake servers.
+func TestDoctor_DockerAndElasticsearchProbed(t *testing.T) {
+	docker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/version":
+			_, _ = w.Write([]byte(`{"Version":"29.1.0","ApiVersion":"1.52"}`))
+		case "/containers/json":
+			_, _ = w.Write([]byte(`[]`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer docker.Close()
+	es := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "ApiKey es-secret-key" {
+			http.Error(w, `{"error":"bad key es-secret-key"}`, http.StatusUnauthorized)
+			return
+		}
+		if r.URL.Path == "/" {
+			_, _ = w.Write([]byte(`{"version":{"number":"8.19.0"}}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"_shards":{"total":1,"failed":0},"hits":{"hits":[]}}`))
+	}))
+	defer es.Close()
+
+	r := newDoctorRig(t)
+	r.env.buildLogSource = buildLogSourceEntry
+	r.cfg.LogSource = &config.LogSourceConfig{Type: "docker", Docker: &config.DockerLogsConfig{Endpoint: docker.URL}}
+	res := onlyResult(t, runDoctorChecks(r.cfg, quick, r.env), "log source")
+	if res.Status != statusOK || res.Detail != "Docker 29.1.0 (API 1.52)" {
+		t.Errorf("docker: %+v", res)
+	}
+
+	r.cfg.LogSource = &config.LogSourceConfig{Type: "elasticsearch", Elasticsearch: &config.ElasticsearchConfig{Endpoint: es.URL, Index: "logs-*", APIKey: "es-secret-key"}}
+	res = onlyResult(t, runDoctorChecks(r.cfg, quick, r.env), "log source")
+	if res.Status != statusOK || res.Detail != "Elasticsearch 8.19.0, searched logs-*" {
+		t.Errorf("elasticsearch: %+v", res)
+	}
+
+	// A wrong key fails, and the key itself never reaches the output.
+	r.cfg.LogSource.Elasticsearch.APIKey = "wrong-key-1234"
+	results := runDoctorChecks(r.cfg, quick, r.env)
+	res = onlyResult(t, results, "log source")
+	if res.Status != statusFail {
+		t.Errorf("wrong key: %+v", res)
+	}
+	r.cfg.LogSource.Elasticsearch.APIKey = "es-secret-key"
+	var out strings.Builder
+	printResults(&out, []checkResult{{Status: statusFail, Category: "log source", Name: "x", Detail: "bad key es-secret-key"}}, newRedactor(r.cfg))
+	if strings.Contains(out.String(), "es-secret-key") {
+		t.Errorf("api_key printed: %s", out.String())
+	}
+}

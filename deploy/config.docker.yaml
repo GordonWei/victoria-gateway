@@ -80,10 +80,11 @@ loki:
 # Optional. Switches which backend fetches an alert's logs — omit this
 # whole block to keep using loki: above (the default). loki.lookback_sec/
 # loki.limit remain the general knobs regardless of which one is active.
-# See README's "Log source: Loki, CloudWatch, or GCP Cloud Logging" for
-# why query_template/filter_template matter more here than they might look.
+# See README's "Log source" for each type; for cloudwatch/gcp_logging, why
+# query_template/filter_template matter more here than they might look.
 # log_source:
-#   type: "cloudwatch"   # "loki" (default), "cloudwatch", or "gcp_logging"
+#   type: "cloudwatch"   # "loki" (default), "cloudwatch", "gcp_logging",
+#                        # "docker", "elasticsearch" or "none"
 #   cloudwatch:
 #     region: "us-east-1"
 #     log_group_names:
@@ -94,6 +95,25 @@ loki:
 #   #   project_id: "REPLACE-your-gcp-project"
 #   #   # filter_template: 'jsonPayload.host="{{TERM}}"'
 #   #   # timeout_sec: 30
+#
+# Docker container logs, no log store (prefer a read-only socket proxy;
+# mounting the socket needs group_add with its group, see README):
+# log_source:
+#   type: "docker"
+#   docker:
+#     host: "REPLACE-this-machine-as-alerts-name-it"
+#     endpoint: "tcp://docker-socket-proxy:2375"
+#     # exclude_containers: ["docker-socket-proxy", "promtail"]
+#
+# Elasticsearch / OpenSearch (ECS field names by default):
+# log_source:
+#   type: "elasticsearch"
+#   elasticsearch:
+#     endpoint: "https://REPLACE-es-host:9200"
+#     index: "logs-*"
+#     api_key: ""   # or VICTORIA_GATEWAY_ELASTICSEARCH_API_KEY; or username/password
+#     # ca_file: "/etc/victoria-gateway/es-ca.pem"
+#     # fields: {message: "log", host: "host_name", container: "container_name"}
 
 # Optional. Attach the numbers behind a Prometheus alert to its analysis:
 # the rule's expression (from the alert's generatorURL) is re-run around

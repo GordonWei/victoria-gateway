@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"net/url"
 	"os"
 	"regexp"
 	"sort"
@@ -276,10 +277,15 @@ type LokiConfig struct {
 // Config.LogSource's doc comment for the default-to-Loki behavior when
 // this whole block is omitted.
 type LogSourceConfig struct {
-	// Type is "loki" (default if empty), "cloudwatch", or "gcp_logging".
-	Type       string            `yaml:"type"`
-	CloudWatch *CloudWatchConfig `yaml:"cloudwatch"`
-	GCPLogging *GCPLoggingConfig `yaml:"gcp_logging"`
+	// Type is "loki" (default if empty), "cloudwatch", "gcp_logging",
+	// "docker" (container logs read from a Docker Engine),
+	// "elasticsearch" (Elasticsearch or OpenSearch), or "none" (no log
+	// search: the analysis uses the alert, and metrics_source if set).
+	Type          string               `yaml:"type"`
+	CloudWatch    *CloudWatchConfig    `yaml:"cloudwatch"`
+	GCPLogging    *GCPLoggingConfig    `yaml:"gcp_logging"`
+	Docker        *DockerLogsConfig    `yaml:"docker"`
+	Elasticsearch *ElasticsearchConfig `yaml:"elasticsearch"`
 	// Loki optionally points a type-"loki" entry at its own Loki
 	// instance. Only meaningful inside log_sources (a hybrid deployment
 	// may have more than one Loki, e.g. one per site); unset falls back
@@ -385,6 +391,73 @@ type GCPLoggingConfig struct {
 	FilterTemplate string `yaml:"filter_template,omitempty"`
 	// TimeoutSec bounds one query. 0 defaults to 30.
 	TimeoutSec int `yaml:"timeout_sec,omitempty"`
+}
+
+// DockerLogsConfig configures pkg/dockerlogs: container logs read from a
+// Docker Engine. Every field is optional; an empty block reads the local
+// socket.
+type DockerLogsConfig struct {
+	// Endpoint is unix:///var/run/docker.sock (the default),
+	// tcp://host:port, http://host:port or https://host:port — for
+	// example a docker-socket-proxy that only allows container reads.
+	Endpoint string `yaml:"endpoint,omitempty"`
+	// Host is the alerts' `host` label value for the machine this Docker
+	// runs on. A host-only alert for any other host finds no logs
+	// instead of this machine's. Empty: every host-only alert is taken to
+	// be about this machine.
+	Host string `yaml:"host,omitempty"`
+	// MaxContainers caps how many running containers a host-wide search
+	// reads. 0 means 20.
+	MaxContainers int `yaml:"max_containers,omitempty"`
+	// ExcludeContainers are glob patterns of container or Compose
+	// service names a host-wide search skips (log shippers, monitoring
+	// agents). victoria-gateway's own container is always skipped.
+	ExcludeContainers []string `yaml:"exclude_containers,omitempty"`
+	// CAFile, CertFile and KeyFile are for an https:// endpoint (Docker's
+	// own TLS, `dockerd --tlsverify`).
+	CAFile   string `yaml:"ca_file,omitempty"`
+	CertFile string `yaml:"cert_file,omitempty"`
+	KeyFile  string `yaml:"key_file,omitempty"`
+	// TimeoutSec bounds one search. 0 means 15.
+	TimeoutSec int `yaml:"timeout_sec,omitempty"`
+}
+
+// ElasticsearchConfig configures pkg/elasticsearch: logs searched in
+// Elasticsearch or OpenSearch.
+type ElasticsearchConfig struct {
+	// Endpoint is the cluster URL, e.g. "https://es.internal:9200".
+	Endpoint string `yaml:"endpoint"`
+	// Index is the index, alias, data stream or comma-separated pattern
+	// list to search, e.g. "logs-*,filebeat-*".
+	Index string `yaml:"index"`
+	// Username/Password (Basic auth) or APIKey (Elasticsearch's base64
+	// "id:key" form, sent as Authorization: ApiKey). Both secrets can
+	// come from VICTORIA_GATEWAY_ELASTICSEARCH_PASSWORD /
+	// _API_KEY (legacy log_source) or
+	// VICTORIA_GATEWAY_LOG_SOURCE_<NAME>_PASSWORD / _API_KEY (an entry of
+	// log_sources) instead.
+	Username string `yaml:"username,omitempty"`
+	Password string `yaml:"password,omitempty"`
+	APIKey   string `yaml:"api_key,omitempty"`
+	// CAFile verifies a cluster certificate signed by a private CA.
+	CAFile string `yaml:"ca_file,omitempty"`
+	// Fields renames the document fields searched and read. Each one
+	// defaults to its Elastic Common Schema name (what Filebeat and
+	// Elastic Agent write).
+	Fields ElasticsearchFields `yaml:"fields,omitempty"`
+	// TimeoutSec bounds one search. 0 means 15.
+	TimeoutSec int `yaml:"timeout_sec,omitempty"`
+}
+
+// ElasticsearchFields are the field names an Elasticsearch log source
+// uses; see ElasticsearchConfig.Fields.
+type ElasticsearchFields struct {
+	Timestamp string `yaml:"timestamp,omitempty"` // default "@timestamp"
+	Message   string `yaml:"message,omitempty"`   // default "message"
+	Host      string `yaml:"host,omitempty"`      // default "host.name"
+	Container string `yaml:"container,omitempty"` // default "container.name"
+	Namespace string `yaml:"namespace,omitempty"` // default "kubernetes.namespace"
+	Pod       string `yaml:"pod,omitempty"`       // default "kubernetes.pod.name"
 }
 
 // LLMConfig is the OpenAI-compatible endpoint the summarizer calls (LM
@@ -1135,8 +1208,49 @@ func validateLogSourceEntry(label string, ls *LogSourceConfig, defaultLokiEndpoi
 		if gl == nil || gl.ProjectID == "" {
 			return fmt.Errorf("%s.type is \"gcp_logging\" but %s.gcp_logging.project_id is missing in config.yaml", label, label)
 		}
+	case "docker":
+		if d := ls.Docker; d != nil {
+			if d.Endpoint != "" {
+				u, err := url.Parse(d.Endpoint)
+				if err != nil || (u.Scheme != "unix" && u.Scheme != "tcp" && u.Scheme != "http" && u.Scheme != "https") {
+					return fmt.Errorf("%s.docker.endpoint %q: want unix:///path/to/docker.sock, tcp://host:port, http://host:port or https://host:port", label, d.Endpoint)
+				}
+				if (d.CAFile != "" || d.CertFile != "" || d.KeyFile != "") && u.Scheme != "https" {
+					return fmt.Errorf("%s.docker.ca_file/cert_file/key_file only apply to an https:// endpoint", label)
+				}
+			}
+			if (d.CertFile == "") != (d.KeyFile == "") {
+				return fmt.Errorf("%s.docker.cert_file and key_file go together", label)
+			}
+			for _, p := range d.ExcludeContainers {
+				if err := glob.Validate(p); err != nil {
+					return fmt.Errorf("%s.docker.exclude_containers %q: %w", label, p, err)
+				}
+			}
+			if d.MaxContainers < 0 || d.TimeoutSec < 0 {
+				return fmt.Errorf("%s.docker.max_containers and timeout_sec can't be negative", label)
+			}
+		}
+	case "elasticsearch":
+		es := ls.Elasticsearch
+		if es == nil || es.Endpoint == "" || es.Index == "" {
+			return fmt.Errorf("%s.type is \"elasticsearch\" but %s.elasticsearch.endpoint/index is missing in config.yaml", label, label)
+		}
+		if u, err := url.Parse(es.Endpoint); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return fmt.Errorf("%s.elasticsearch.endpoint %q: want http(s)://host:port", label, es.Endpoint)
+		}
+		if es.APIKey != "" && es.Username != "" {
+			return fmt.Errorf("%s.elasticsearch: set username/password or api_key, not both", label)
+		}
+		if es.Username == "" && es.Password != "" {
+			return fmt.Errorf("%s.elasticsearch.password is set but username is not", label)
+		}
+		if es.TimeoutSec < 0 {
+			return fmt.Errorf("%s.elasticsearch.timeout_sec can't be negative", label)
+		}
+	case "none":
 	default:
-		return fmt.Errorf("%s.type is %q, want \"loki\", \"cloudwatch\", or \"gcp_logging\"", label, logSourceType)
+		return fmt.Errorf("%s.type is %q, want \"loki\", \"cloudwatch\", \"gcp_logging\", \"docker\", \"elasticsearch\" or \"none\"", label, logSourceType)
 	}
 	return nil
 }
@@ -1562,6 +1676,17 @@ func applyEnvOverrides(cfg *Config) {
 			fb.APIKey = v
 		}
 	}
+	// Elasticsearch secrets: the legacy log_source block reads
+	// VICTORIA_GATEWAY_ELASTICSEARCH_*, each log_sources entry its own
+	// VICTORIA_GATEWAY_LOG_SOURCE_<NAME>_*.
+	if cfg.LogSource != nil {
+		applyElasticsearchEnv(cfg.LogSource.Elasticsearch, "VICTORIA_GATEWAY_ELASTICSEARCH_")
+	}
+	for name, ls := range cfg.LogSources {
+		if ls != nil {
+			applyElasticsearchEnv(ls.Elasticsearch, "VICTORIA_GATEWAY_LOG_SOURCE_"+EnvName(name)+"_")
+		}
+	}
 	// One var per named escalation target, e.g. escalation_targets.default
 	// → VICTORIA_GATEWAY_ESCALATION_DEFAULT_API_KEY. Non-alphanumeric
 	// characters in the name become "_" so a name like "aws-prod" still
@@ -1613,6 +1738,18 @@ func applyEnvOverrides(cfg *Config) {
 				cfg.RAG.GitHub.Token = v
 			}
 		}
+	}
+}
+
+func applyElasticsearchEnv(es *ElasticsearchConfig, prefix string) {
+	if es == nil {
+		return
+	}
+	if v := os.Getenv(prefix + "PASSWORD"); v != "" {
+		es.Password = v
+	}
+	if v := os.Getenv(prefix + "API_KEY"); v != "" {
+		es.APIKey = v
 	}
 }
 

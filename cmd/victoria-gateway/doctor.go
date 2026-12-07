@@ -369,6 +369,28 @@ func probeLogSource(ctx context.Context, env doctorEnv, opts doctorOptions, labe
 		}
 		return httpCheck(env.http, req, "Loki GET /ready")
 	}
+	switch typ {
+	case "none":
+		return statusOK, "no log search: alerts are analyzed from their labels and annotations (and metrics_source, if set) only"
+	case "docker", "elasticsearch":
+		// Both are read-only and usually on the same network, so they
+		// are always checked, not only with --probe-cloud-logs.
+		src, err := env.buildLogSource(label, ls, defaultLoki)
+		if err != nil {
+			return statusFail, err.Error()
+		}
+		p, ok := src.(interface {
+			Ping(context.Context) (string, error)
+		})
+		if !ok {
+			return statusSkip, typ + " has no health check"
+		}
+		desc, err := p.Ping(ctx)
+		if err != nil {
+			return statusFail, err.Error()
+		}
+		return statusOK, desc
+	}
 	if !opts.probeCloudLogs {
 		return statusSkip, typ + " not queried; pass --probe-cloud-logs for a one-minute read-only query"
 	}
@@ -658,6 +680,16 @@ func newRedactor(cfg *config.Config) *redactor {
 	}
 	if cfg.MCP != nil && cfg.MCP.HTTP != nil {
 		add(cfg.MCP.HTTP.BearerToken)
+	}
+	logSources := []*config.LogSourceConfig{cfg.LogSource}
+	for _, ls := range cfg.LogSources {
+		logSources = append(logSources, ls)
+	}
+	for _, ls := range logSources {
+		if ls != nil && ls.Elasticsearch != nil {
+			add(ls.Elasticsearch.Password)
+			add(ls.Elasticsearch.APIKey)
+		}
 	}
 	if cfg.TelegramActions != nil {
 		add(cfg.TelegramActions.HMACSecret)

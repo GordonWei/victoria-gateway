@@ -359,10 +359,7 @@ func runServe(args []string) {
 			hybridSummary(cfg), summarizerBanner(cfg), h.notifier.Enabled(), ragEnabled)
 	} else {
 		srcType := logSourceType(cfg)
-		logSourceDesc := cfg.Loki.Endpoint
-		if srcType != "loki" {
-			logSourceDesc = srcType
-		}
+		logSourceDesc := logSourceBanner(cfg, srcType)
 		fmt.Printf("   log source (%s): %s | summarizer: %s | notify: %v | cloud: %v | rag: %v\n",
 			srcType, logSourceDesc, summarizerBanner(cfg), h.notifier.Enabled(), cloud != nil, ragEnabled)
 	}
@@ -563,7 +560,7 @@ type handler struct {
 	// is what the many test-constructed handlers that only set cloud get.
 	legacyEscalations []escalationStep
 	// legacyLogSource labels the legacy log source in metrics: its type
-	// ("loki", "cloudwatch", "gcp_logging").
+	// ("loki", "cloudwatch", "gcp_logging", "docker", "elasticsearch", "none").
 	legacyLogSource string
 	escalation      config.EscalationConfig
 	lookback        time.Duration

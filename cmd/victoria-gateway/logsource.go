@@ -1,14 +1,26 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"time"
 
 	"github.com/gordonwei/victoria-gateway/pkg/aiops"
 	"github.com/gordonwei/victoria-gateway/pkg/cloudwatch"
 	"github.com/gordonwei/victoria-gateway/pkg/config"
+	"github.com/gordonwei/victoria-gateway/pkg/dockerlogs"
+	"github.com/gordonwei/victoria-gateway/pkg/elasticsearch"
 	"github.com/gordonwei/victoria-gateway/pkg/gcplogging"
 )
+
+// noLogSource is type "none": no log search at all. Each alert is
+// analyzed from its own labels and annotations (and metrics_source, if
+// set), the same as a search that found nothing.
+type noLogSource struct{}
+
+func (noLogSource) QueryRange(context.Context, aiops.LogIdentity, time.Time, time.Time, int) ([]aiops.LogEntry, error) {
+	return nil, nil
+}
 
 // logSourceType returns cfg.LogSource.Type, defaulting to "loki" when the
 // whole block (or just Type) is left unset — the pre-LogSource behavior.
@@ -22,7 +34,7 @@ func logSourceType(cfg *config.Config) string {
 // buildLogSource constructs whichever backend cfg.LogSource.Type selects
 // (the legacy single-source path, used when hybrid_routes is unset).
 // cfg.Validate is assumed to have already rejected any type other than
-// "loki"/"cloudwatch"/"gcp_logging" and confirmed the matching block's
+// the types it knows and confirmed the matching block's
 // required fields are present — this only returns an error for the
 // "shouldn't happen" case of Validate not having been called, so callers
 // that do call Validate first (runServe does) can treat that path as
@@ -81,7 +93,67 @@ func buildLogSourceEntry(label string, ls *config.LogSourceConfig, defaultLokiEn
 			FilterTemplate: gl.FilterTemplate,
 			Timeout:        time.Duration(gl.TimeoutSec) * time.Second,
 		}), nil
+	case "docker":
+		d := ls.Docker
+		if d == nil {
+			d = &config.DockerLogsConfig{}
+		}
+		return dockerlogs.NewClient(dockerlogs.ClientConfig{
+			Endpoint:          d.Endpoint,
+			Host:              d.Host,
+			MaxContainers:     d.MaxContainers,
+			ExcludeContainers: d.ExcludeContainers,
+			CAFile:            d.CAFile,
+			CertFile:          d.CertFile,
+			KeyFile:           d.KeyFile,
+			Timeout:           time.Duration(d.TimeoutSec) * time.Second,
+		}), nil
+	case "elasticsearch":
+		es := ls.Elasticsearch
+		if es == nil {
+			return nil, fmt.Errorf("%s.type is \"elasticsearch\" but %s.elasticsearch is not set", label, label)
+		}
+		return elasticsearch.NewClient(elasticsearch.ClientConfig{
+			Endpoint: es.Endpoint,
+			Index:    es.Index,
+			Username: es.Username,
+			Password: es.Password,
+			APIKey:   es.APIKey,
+			CAFile:   es.CAFile,
+			Fields: elasticsearch.Fields{
+				Timestamp: es.Fields.Timestamp,
+				Message:   es.Fields.Message,
+				Host:      es.Fields.Host,
+				Container: es.Fields.Container,
+				Namespace: es.Fields.Namespace,
+				Pod:       es.Fields.Pod,
+			},
+			Timeout: time.Duration(es.TimeoutSec) * time.Second,
+		}), nil
+	case "none":
+		return noLogSource{}, nil
 	default:
-		return nil, fmt.Errorf("%s.type %q is not one of \"loki\", \"cloudwatch\", \"gcp_logging\"", label, typ)
+		return nil, fmt.Errorf("%s.type %q is not one of \"loki\", \"cloudwatch\", \"gcp_logging\", \"docker\", \"elasticsearch\", \"none\"", label, typ)
 	}
+}
+
+// logSourceBanner is the startup line's description of the legacy log
+// source: where its logs come from.
+func logSourceBanner(cfg *config.Config, typ string) string {
+	switch typ {
+	case "loki":
+		return cfg.Loki.Endpoint
+	case "docker":
+		ep := dockerlogs.DefaultEndpoint
+		if d := cfg.LogSource.Docker; d != nil && d.Endpoint != "" {
+			ep = d.Endpoint
+		}
+		return ep
+	case "elasticsearch":
+		es := cfg.LogSource.Elasticsearch
+		return es.Endpoint + " index " + es.Index
+	case "none":
+		return "no log search (alert and metrics_source only)"
+	}
+	return typ
 }

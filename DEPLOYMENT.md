@@ -31,10 +31,10 @@ earlier steps.
 - [ ] **Alertmanager already running** and reachable from that host or
       cluster. This service is an additive webhook receiver; it doesn't
       replace anything in your existing routing.
-- [ ] **Loki** reachable from the container, or CloudWatch / GCP Cloud
-      Logging credentials on the host if your logs live there instead (see
-      README's "Log source: Loki, CloudWatch, or GCP Cloud Logging"; the
-      steps below assume Loki).
+- [ ] **Loki** reachable from the container, or one of the other log
+      sources: CloudWatch / GCP Cloud Logging credentials, Elasticsearch /
+      OpenSearch, the Docker Engine (socket or read-only socket proxy), or
+      none (see README's "Log source"; the steps below assume Loki).
 - [ ] **An OpenAI-compatible LLM endpoint** for `summarizer`: a local
       server (LM Studio, Ollama, vLLM) or a cloud one that accepts a bearer
       key. Note its base URL and the model name it serves.
