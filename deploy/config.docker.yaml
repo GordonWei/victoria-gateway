@@ -96,8 +96,9 @@ loki:
 #   #   # filter_template: 'jsonPayload.host="{{TERM}}"'
 #   #   # timeout_sec: 30
 #
-# Docker container logs, no log store (prefer a read-only socket proxy;
-# mounting the socket needs group_add with its group, see README):
+# Docker container logs, no log store (prefer a GET-only socket proxy on a
+# network only victoria-gateway joins; mounting the socket needs group_add
+# with its group; see README):
 # log_source:
 #   type: "docker"
 #   docker:

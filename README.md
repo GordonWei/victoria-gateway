@@ -538,19 +538,36 @@ The `:ro` doesn't make the API read-only: anything that can talk to the
 Docker socket can start a privileged container, which is root on the host.
 **Prefer a read-only socket proxy** such as
 [`tecnativa/docker-socket-proxy`](https://github.com/Tecnativa/docker-socket-proxy)
-with only `CONTAINERS=1` (plus the default `VERSION=1`), and point
-`endpoint` at it; victoria-gateway needs nothing but `GET /version`,
-`GET /containers/json` and `GET /containers/{id}/logs`. With the proxy
-there's no socket mount and no `group_add` on victoria-gateway at all, and
-a `POST` (create, start, exec) is refused before it reaches Docker.
+with `CONTAINERS=1`, and point `endpoint` at it; victoria-gateway needs
+nothing but `GET /version`, `GET /containers/json` and
+`GET /containers/{id}/logs`. With the proxy there's no socket mount and no
+`group_add` on victoria-gateway at all, and a `POST` (create, start, exec)
+is refused before it reaches Docker.
+
+The proxy can't narrow it down further than that: `CONTAINERS=1` allows
+every `GET` under `/containers`, including inspect, which shows each
+container's environment variables (victoria-gateway's own API keys among
+them), and archive, which copies files out. So don't put the proxy on a
+network other containers share: give it an internal network that only
+victoria-gateway joins. The image also allows `/events` and `/_ping` by
+default; victoria-gateway uses neither.
 
 ```yaml
+services:
+  victoria-gateway:
+    networks: [default, dockerapi]
   docker-socket-proxy:
-    image: tecnativa/docker-socket-proxy:latest
+    image: tecnativa/docker-socket-proxy:v0.4.2
     environment:
       CONTAINERS: 1
+      EVENTS: 0
+      PING: 0
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [dockerapi]
+networks:
+  dockerapi:
+    internal: true
 ```
 
 A remote Engine over TLS takes `endpoint: "https://host:2376"` with
