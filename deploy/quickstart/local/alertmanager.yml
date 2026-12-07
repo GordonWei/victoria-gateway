@@ -1,0 +1,10 @@
+route:
+  receiver: victoria-gateway
+  group_by: ["alertname"]
+  group_wait: 10s
+  repeat_interval: 1h
+receivers:
+  - name: victoria-gateway
+    webhook_configs:
+      - url: "http://victoria-gateway:8090/webhook/alertmanager"
+        send_resolved: false

@@ -1,0 +1,112 @@
+# victoria-gateway local quickstart: the whole loop on one machine, no cloud
+# account and no log store. A demo app logs errors and counts them →
+# Prometheus fires two alerts at Alertmanager → victoria-gateway reads the
+# app's container logs straight from Docker (through a read-only socket
+# proxy) plus the metric behind the alert, a small local model writes the
+# first pass, and one alert is escalated to a bigger model. Summaries print
+# in the `receiver` container's log (no Telegram needed). See README.md in
+# this directory.
+name: vg-quickstart
+
+services:
+  victoria-gateway:
+    build:
+      context: ../../..
+      args: { VERSION: quickstart }
+    image: victoria-gateway:quickstart
+    environment:
+      VICTORIA_GATEWAY_CONFIG: /tmp/config.yaml
+      VG_LOCAL_MODEL: ${VG_LOCAL_MODEL:-qwen2.5:1.5b}
+      VG_ESCALATION_PROVIDER: ${VG_ESCALATION_PROVIDER:-openai-compatible}
+      VG_ESCALATION_ENDPOINT: ${VG_ESCALATION_ENDPOINT:-http://ollama:11434}
+      VG_ESCALATION_MODEL: ${VG_ESCALATION_MODEL:-qwen2.5:7b}
+      VG_SUMMARY_LANGUAGE: ${VG_SUMMARY_LANGUAGE:-en}
+      VICTORIA_GATEWAY_CLOUD_API_KEY: ${VICTORIA_GATEWAY_CLOUD_API_KEY:-}
+    # config.template.yaml has ${VG_*} placeholders; fill them in at start.
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        sed -e "s|\$${VG_LOCAL_MODEL}|$$VG_LOCAL_MODEL|g"
+        -e "s|\$${VG_ESCALATION_PROVIDER}|$$VG_ESCALATION_PROVIDER|g"
+        -e "s|\$${VG_ESCALATION_ENDPOINT}|$$VG_ESCALATION_ENDPOINT|g"
+        -e "s|\$${VG_ESCALATION_MODEL}|$$VG_ESCALATION_MODEL|g"
+        -e "s|\$${VG_SUMMARY_LANGUAGE}|$$VG_SUMMARY_LANGUAGE|g"
+        /etc/victoria-gateway/config.template.yaml > /tmp/config.yaml
+        && exec victoria-gateway
+    volumes:
+      - ./config.template.yaml:/etc/victoria-gateway/config.template.yaml:ro
+    ports:
+      - "127.0.0.1:8090:8090"
+    depends_on:
+      docker-socket-proxy: { condition: service_started }
+      prometheus: { condition: service_started }
+      models: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  # Pulls the models once, then exits. Using a cloud model for escalation?
+  # Set VG_PULL_MODELS to just the local one (see README).
+  ollama:
+    image: ollama/ollama:0.40.15
+    environment:
+      # One model in memory at a time: the 1.5B is unloaded before the 7B
+      # loads, so the pair fits in ~6 GB instead of needing both at once.
+      OLLAMA_MAX_LOADED_MODELS: 1
+      OLLAMA_NUM_PARALLEL: 1
+    volumes: [ollama:/root/.ollama]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      retries: 30
+    restart: unless-stopped
+
+  models:
+    image: ollama/ollama:0.40.15
+    environment:
+      OLLAMA_HOST: ollama:11434
+      VG_PULL_MODELS: ${VG_PULL_MODELS:-qwen2.5:1.5b qwen2.5:7b}
+    entrypoint: ["sh", "-c", "for m in $$VG_PULL_MODELS; do ollama pull $$m || exit 1; done"]
+    depends_on:
+      ollama: { condition: service_healthy }
+    restart: "no"
+
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
+    restart: unless-stopped
+
+  # The only thing with the Docker socket. Allows GET on containers (list,
+  # logs) and /version; anything else, including creating or starting a
+  # container, is refused before it reaches Docker.
+  docker-socket-proxy:
+    image: tecnativa/docker-socket-proxy:v0.4.2
+    environment:
+      CONTAINERS: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.34.1
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    restart: unless-stopped
+
+  # Stand-in for a real app: logs to stdout, counts errors on /metrics.
+  demo-shop:
+    image: python:3.13-alpine
+    command: ["python", "-u", "/demo_shop.py"]
+    volumes: [./demo_shop.py:/demo_shop.py:ro]
+    restart: unless-stopped
+
+  # Prints every summary victoria-gateway sends to its webhook channel.
+  receiver:
+    image: python:3.13-alpine
+    command: ["python", "-u", "/receiver.py"]
+    volumes: [./receiver.py:/receiver.py:ro]
+    restart: unless-stopped
+
+volumes:
+  ollama:

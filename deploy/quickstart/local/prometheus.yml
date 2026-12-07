@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: demo-shop
+    static_configs:
+      - targets: ["demo-shop:8000"]
+
+rule_files: ["/etc/prometheus/alert-rules.yml"]
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]

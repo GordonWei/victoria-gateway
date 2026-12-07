@@ -2,6 +2,8 @@
 
 [English](../README.md) ｜ [繁體中文](quickstart.zh-TW.md) ｜ **简体中文**
 
+> 想先在一台电脑上看完整流程？[`deploy/quickstart/local`](../deploy/quickstart/local) 只要 Docker：示例程序出错、Prometheus 发告警、VG 直接读容器日志并交给本地模型分析，不需要 Loki 或任何云账号（说明为英文）。
+
 Victoria Gateway 收到 Alertmanager 告警后，先捞同一台主机、同一时间窗口的日志，交给本地模型整理成摘要，再推送到 Telegram。设置 `summary_language: "zh-CN"` 之后，摘要、通知、Telegram 按钮、Issue 内容和 `/pending`、`/incidents`、`/audit` 页面都会用简体中文。
 
 1. 构建镜像（在跑 Loki／Alertmanager 的那台服务器上，于 repo 根目录执行）：

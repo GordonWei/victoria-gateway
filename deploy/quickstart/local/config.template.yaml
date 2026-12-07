@@ -1,0 +1,53 @@
+# Filled in from environment variables at container start (see
+# docker-compose.yml). Everything else is a normal victoria-gateway config.
+listen_addr: ":8090"
+summary_language: "${VG_SUMMARY_LANGUAGE}"
+
+# No log store: logs are read straight from Docker, through a read-only
+# socket proxy (victoria-gateway never touches the Docker socket itself).
+log_source:
+  type: "docker"
+  docker:
+    endpoint: "tcp://docker-socket-proxy:2375"
+
+# loki: is only the "how far back / how many lines" knobs here; nothing
+# talks to Loki.
+loki:
+  lookback_sec: 600
+  limit: 100
+
+# The numbers behind each Prometheus alert go into the analysis too.
+metrics_source:
+  prometheus:
+    endpoint: "http://prometheus:9090"
+
+# First pass: a small model on Ollama.
+summarizer:
+  endpoint: "http://ollama:11434"
+  model: "${VG_LOCAL_MODEL}"
+  timeout_sec: 300   # CPU inference; the first call also loads the model
+
+# Escalation: by default a bigger model on the same Ollama. Point it at a
+# cloud model or any OpenAI-compatible gateway with the VG_ESCALATION_*
+# variables — see README.md.
+cloud:
+  provider: "${VG_ESCALATION_PROVIDER}"
+  endpoint: "${VG_ESCALATION_ENDPOINT}"
+  model: "${VG_ESCALATION_MODEL}"
+  timeout_sec: 300
+
+escalation:
+  always_cloud:
+    - "DemoCheckoutErrors"   # always escalates; DemoSlowResponses is left to the local model
+  max_per_hour: 20
+
+webhook_async: true
+
+notifications:
+  channels:
+    - name: "console"
+      type: webhook
+      url: "http://receiver:8080/"
+  routes:
+    - default: true
+      channels: ["console"]

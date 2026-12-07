@@ -1,0 +1,24 @@
+# Each alert carries a host label (victoria-gateway's name for "what is
+# this about"). DemoCheckoutErrors also names the container, so its logs
+# are read directly; DemoSlowResponses only has the host, and since a
+# container is named like it, that container is read.
+groups:
+  - name: vg-quickstart
+    rules:
+      - alert: DemoCheckoutErrors
+        expr: increase(demo_checkout_errors_total[2m]) > 3
+        for: 30s
+        labels:
+          severity: critical
+          host: demo-shop
+          container: demo-shop
+        annotations:
+          summary: "demo-shop is failing checkouts"
+      - alert: DemoSlowResponses
+        expr: increase(demo_slow_requests_total[2m]) > 3
+        for: 30s
+        labels:
+          severity: warning
+          host: demo-shop
+        annotations:
+          summary: "demo-shop responses are slow"

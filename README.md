@@ -8,6 +8,8 @@
 
 **English** ｜ [繁體中文快速開始](docs/quickstart.zh-TW.md) ｜ [简体中文快速开始](docs/quickstart.zh-CN.md)
 
+Try the whole loop on one machine with only Docker (no Loki, no cloud account): [`deploy/quickstart/local`](deploy/quickstart/local).
+
 > **TL;DR** — Alertmanager fires → Victoria Gateway pulls the matching Loki
 > logs → a local LLM summarizes what's going on → the summary is pushed to
 > Telegram. Optionally: escalate hard alerts to a cloud model, ground the
