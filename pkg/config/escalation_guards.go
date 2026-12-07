@@ -14,11 +14,21 @@ const (
 	SourceAlertmanager  = "alertmanager"
 	SourceGrafana       = "grafana"
 	SourceGenericPrefix = "generic:"
+	// The built-in hosted-monitoring sources; the same strings as
+	// alertsource.Source* (a test in cmd/victoria-gateway keeps them equal;
+	// this package can't import alertsource).
+	SourceCloudWatch    = "cloudwatch"
+	SourceGCPMonitoring = "gcp-monitoring"
+	SourceAzureMonitor  = "azure-monitor"
+	SourcePagerDuty     = "pagerduty"
+	SourcePagerDutyV3   = "pagerduty-v3"
 )
 
 // AlertSourceIDs lists every alert source this config receives alerts
 // from: alertmanager always, grafana when alert_sources.grafana is
-// enabled, and generic:<name> for each alert_sources.generic entry.
+// enabled, generic:<name> for each alert_sources.generic entry, and each
+// enabled built-in source (cloudwatch, gcp-monitoring, azure-monitor,
+// pagerduty, pagerduty-v3).
 // Sorted, so error messages that quote it are stable. A new webhook
 // source adds its identifier here.
 func (c *Config) AlertSourceIDs() []string {
@@ -29,6 +39,23 @@ func (c *Config) AlertSourceIDs() []string {
 		}
 		for _, g := range a.Generic {
 			ids = append(ids, SourceGenericPrefix+g.Name)
+		}
+		if a.CloudWatch != nil && a.CloudWatch.Enabled {
+			ids = append(ids, SourceCloudWatch)
+		}
+		if a.GCPMonitoring != nil && a.GCPMonitoring.Enabled {
+			ids = append(ids, SourceGCPMonitoring)
+		}
+		if a.AzureMonitor != nil && a.AzureMonitor.Enabled {
+			ids = append(ids, SourceAzureMonitor)
+		}
+		if pd := a.PagerDuty; pd != nil {
+			if pd.Enabled {
+				ids = append(ids, SourcePagerDuty)
+			}
+			if pd.WebhooksV3 != nil && pd.WebhooksV3.Enabled {
+				ids = append(ids, SourcePagerDutyV3)
+			}
 		}
 	}
 	sort.Strings(ids)

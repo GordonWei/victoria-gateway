@@ -195,3 +195,23 @@ func TestSkipIfRecentlyConfirmed_WindowNilSafe(t *testing.T) {
 		t.Error("nil Window should be 0")
 	}
 }
+
+func TestAlertSourceIDs_Builtin(t *testing.T) {
+	c := guardConfig()
+	c.AlertSources.CloudWatch = &CloudWatchSourceConfig{Enabled: true, AllowedTopicARNs: []string{"arn:aws:sns:us-east-1:123456789012:t"}}
+	c.AlertSources.GCPMonitoring = &GCPMonitoringSourceConfig{Enabled: true}
+	c.AlertSources.AzureMonitor = &AzureMonitorSourceConfig{Enabled: false}
+	c.AlertSources.PagerDuty = &PagerDutySourceConfig{WebhooksV3: &PagerDutyV3SourceConfig{Enabled: true, SigningSecrets: []string{"s"}}}
+	want := []string{"alertmanager", "cloudwatch", "gcp-monitoring", "generic:zabbix", "grafana", "pagerduty-v3"}
+	if got := c.AlertSourceIDs(); !reflect.DeepEqual(got, want) {
+		t.Errorf("AlertSourceIDs = %v, want %v", got, want)
+	}
+	c.EscalationTargets["costly"].AllowedSources = []string{"cloudwatch", "pagerduty-v3"}
+	if err := c.Validate(); err != nil {
+		t.Errorf("enabled built-in sources should be accepted: %v", err)
+	}
+	c.EscalationTargets["costly"].AllowedSources = []string{"azure-monitor"}
+	if err := c.Validate(); err == nil || !strings.Contains(err.Error(), "azure-monitor") {
+		t.Errorf("a disabled source should be refused, got %v", err)
+	}
+}

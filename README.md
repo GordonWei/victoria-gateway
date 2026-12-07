@@ -2529,8 +2529,10 @@ the same alert from Grafana or a generic source skips `aws` and goes to
 `default`. A source that no target in the route allows is analyzed
 locally only, as on a route with no escalation.
 
-- Source names are `alertmanager`, `grafana`, and `generic:<name>` for
-  each `alert_sources.generic` entry. The source is the endpoint the alert
+- Source names are `alertmanager`, `grafana`, `generic:<name>` for each
+  `alert_sources.generic` entry, and the built-in `cloudwatch`,
+  `gcp-monitoring`, `azure-monitor`, `pagerduty` and `pagerduty-v3`; a
+  source can only be listed when it's enabled. The source is the endpoint the alert
   arrived on, set by the gateway; nothing in the request body can change
   it.
 - It applies everywhere a target gets picked: the local model asking to
