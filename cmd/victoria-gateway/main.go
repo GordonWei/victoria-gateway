@@ -44,9 +44,13 @@ import (
 	"github.com/gordonwei/victoria-gateway/pkg/metrics"
 	"github.com/gordonwei/victoria-gateway/pkg/model"
 	"github.com/gordonwei/victoria-gateway/pkg/notify"
+	"github.com/gordonwei/victoria-gateway/pkg/observe"
 	"github.com/gordonwei/victoria-gateway/pkg/outbox"
 	"github.com/gordonwei/victoria-gateway/pkg/rag"
 	"github.com/gordonwei/victoria-gateway/pkg/tracker"
+
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // version and commit identify the build. They are set at link time,
@@ -103,6 +107,14 @@ func runServe(args []string) {
 		os.Exit(1)
 	}
 	if err := cfg.ValidateForServe(); err != nil {
+		fmt.Fprintf(os.Stderr, "❌ %v\n", err)
+		os.Exit(1)
+	}
+	if cfg.LogFormat == "json" {
+		observe.UseJSONLogs(os.Stderr)
+	}
+	tracerProvider, shutdownTracing, err := observe.StartTracing(context.Background(), cfg.Tracing, version)
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "❌ %v\n", err)
 		os.Exit(1)
 	}
@@ -189,6 +201,10 @@ func runServe(args []string) {
 		async:             cfg.WebhookAsync,
 		audit:             audit.NoopLogger{}, // overridden below if rag.audit_log is set
 		metricsCtx:        buildMetricsContext(cfg.MetricsSource),
+		tracer:            observe.Tracer(tracerProvider),
+	}
+	if tracerProvider != nil {
+		log.Printf("tracing: OpenTelemetry spans exported over OTLP/HTTP (%s)", tracingEndpointDesc(cfg.Tracing))
 	}
 
 	if cfg.Judge != nil && cfg.Judge.APIKey != "" {
@@ -448,6 +464,11 @@ func runServe(args []string) {
 	case <-time.After(grace):
 		log.Printf("shutdown: grace period expired with analyses still in flight, exiting anyway")
 	}
+	flushCtx, cancelFlush := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelFlush()
+	if err := shutdownTracing(flushCtx); err != nil {
+		log.Printf("shutdown: tracing flush: %v", err)
+	}
 }
 
 // buildNotifier assembles the notification router from config, honoring
@@ -615,6 +636,7 @@ type handler struct {
 	ragSimThreshold float64
 	maskLogExcerpt  bool               // config.RAGConfig.MaskLogExcerpt — see pkg/mask
 	metricsCtx      *metricsContext    // metrics_source; nil = off
+	tracer          trace.Tracer       // no-op unless tracing.enabled; nil in tests = no-op
 	publicBaseURL   string             // prefix for /incidents links in notifications; "" renders bare paths
 	issueURL        func(int64) string // issue number → browse URL; nil if not derivable
 	tracker         tracker.Tracker    // nil if no issue tracker (Gitea/GitHub) is configured
@@ -977,11 +999,24 @@ const maxWebhookBodyBytes = 4 << 20
 // failure only surfaced as a notification (if any channel is set up)
 // and a metrics tick.
 func (h *handler) processAlert(alert aiops.Alert) alertResult {
-	res := h.summarizeOne(alert)
+	ctx, span := h.tr().Start(context.Background(), "alert", trace.WithAttributes(
+		attribute.String("alert.name", alert.Labels["alertname"]),
+		attribute.String("alert.source", alert.Source),
+		attribute.String("alert.status", alert.Status),
+		attribute.String("alert.fingerprint", alert.Fingerprint),
+	))
+	res := h.summarizeOneCtx(ctx, alert)
 	if res.Error != "" {
 		log.Printf("aiops: alert %q failed: %s", res.AlertName, res.Error)
 	}
+	_, nspan := h.tr().Start(ctx, "notify")
 	h.notifyResult(res, alert.Labels)
+	nspan.End()
+	observe.End(span, res.Error,
+		attribute.String("alert.host", res.Host),
+		attribute.String("vg.analyzed_by", res.AnalyzedBy),
+		attribute.String("vg.escalated_to", res.EscalatedTo),
+	)
 	return res
 }
 
@@ -989,7 +1024,13 @@ func (h *handler) processAlert(alert aiops.Alert) alertResult {
 // (bad host label, Loki unreachable, LLM error) are captured in the result
 // rather than aborting the whole webhook request — a payload can carry
 // multiple alerts, and one bad one shouldn't blank out the rest.
-func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
+func (h *handler) summarizeOne(alert aiops.Alert) alertResult {
+	return h.summarizeOneCtx(context.Background(), alert)
+}
+
+// summarizeOneCtx is summarizeOne with the trace context processAlert
+// opened; each step below gets a child span (no-op unless tracing is on).
+func (h *handler) summarizeOneCtx(ctx context.Context, alert aiops.Alert) (res alertResult) {
 	route := h.route(alert.Labels)
 	h.metrics.IncAlertsTotal(route.metricLabel())
 	analysisStart := time.Now()
@@ -1050,7 +1091,9 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 		log.Printf("aiops: alert %q log search host %q is a URL, searching for its hostname %q instead", res.AlertName, identity.Host, queryIdentity.Host)
 	}
 	logQueryStart := time.Now()
-	logs, err := route.logs.QueryRange(context.Background(), queryIdentity, start.Add(-h.lookback), time.Now(), h.limit)
+	qctx, qspan := h.tr().Start(ctx, "logs.query", trace.WithAttributes(attribute.String("vg.route", route.name)))
+	logs, err := route.logs.QueryRange(qctx, queryIdentity, start.Add(-h.lookback), time.Now(), h.limit)
+	observe.End(qspan, observe.ErrText(err), attribute.Int("logs.count", len(logs)))
 	h.metrics.ObserveLokiQueryDuration(route.logSourceName, time.Since(logQueryStart))
 	if errors.Is(err, aiops.ErrUnsafeSearchTerm) {
 		// The query was never sent: the alert's identity can't be
@@ -1069,7 +1112,9 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 		log.Printf("aiops: alert %q found no logs for container %q on host %q, searching the whole host instead", res.AlertName, queryIdentity.Container, queryIdentity.Host)
 		hostOnly := queryIdentity
 		hostOnly.Container = ""
-		logs, err = route.logs.QueryRange(context.Background(), hostOnly, start.Add(-h.lookback), time.Now(), h.limit)
+		qctx, qspan := h.tr().Start(ctx, "logs.query", trace.WithAttributes(attribute.Bool("logs.host_fallback", true)))
+		logs, err = route.logs.QueryRange(qctx, hostOnly, start.Add(-h.lookback), time.Now(), h.limit)
+		observe.End(qspan, observe.ErrText(err), attribute.Int("logs.count", len(logs)))
 	}
 	if err != nil {
 		res.Error = fmt.Sprintf("log query: %v", err)
@@ -1078,14 +1123,18 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 
 	// metrics_source: the numbers behind the alert ride along as an
 	// annotation, added before masking so they get the same redaction.
+	_, mspan := h.tr().Start(ctx, "metrics.attach")
 	alert = h.attachMetrics(alert, start)
+	mspan.End()
 
 	// From here on alert and logs are what leaves the process (both model
 	// prompts, the embedder, Jev, the stored record), so they are the
 	// redacted copies when rag.mask_log_excerpt is on — see masking.go.
 	alert, logs = h.maskInputs(alert, logs)
 
+	_, rspan := h.tr().Start(ctx, "rag.retrieve")
 	ragContext, similar := h.retrieveRAGContext(alert, logs)
+	observe.End(rspan, "", attribute.Int("rag.similar", len(similar)))
 	ragContext = h.maskText(ragContext)
 	res.similar = similar
 
@@ -1123,7 +1172,7 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 			}
 			log.Printf("aiops: alert %q would go to the cloud (%s) but escalation.max_per_hour is already reached this hour; analyzing with the local model instead", res.AlertName, reason)
 		} else {
-			cloudResult, step, cloudErr := h.runEscalation(steps, alert, logs, ragContext, reason)
+			cloudResult, step, cloudErr := h.runEscalationTraced(ctx, steps, alert, logs, ragContext, reason)
 			cloudResult = h.maskResult(cloudResult)
 			if cloudErr == nil {
 				res.AnalyzedBy = "cloud"
@@ -1143,7 +1192,9 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 	}
 
 	localStart := time.Now()
+	_, lspan := h.tr().Start(ctx, "llm.local")
 	local, err := h.summarizer.Summarize(alert, logs, ragContext)
+	observe.End(lspan, observe.ErrText(err), attribute.Bool("llm.escalate_requested", err == nil && local.Escalate))
 	h.metrics.ObserveLocalLLMDuration(time.Since(localStart))
 	local = h.maskResult(local)
 	if err != nil {
@@ -1172,7 +1223,7 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 			res.Error = fmt.Sprintf("summarize: %v; cloud escalation skipped: escalation.max_per_hour reached", err)
 			return
 		}
-		cloudResult, step, cloudErr := h.runEscalation(steps, alert, logs, ragContext, reasonLocalUnavailable)
+		cloudResult, step, cloudErr := h.runEscalationTraced(ctx, steps, alert, logs, ragContext, reasonLocalUnavailable)
 		cloudResult = h.maskResult(cloudResult)
 		if cloudErr != nil {
 			res.Error = fmt.Sprintf("summarize: %v; cloud escalation (%s) also failed: %v", err, reasonLocalUnavailable, cloudErr)
@@ -1230,7 +1281,7 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 		// summary is still a real (if less confident) answer, and an
 		// operator seeing it plus runEscalation's log lines knows to
 		// double-check it themselves rather than getting nothing.
-		if cloudResult, step, cloudErr := h.runEscalation(steps, alert, logs, ragContext, reason); cloudErr == nil {
+		if cloudResult, step, cloudErr := h.runEscalationTraced(ctx, steps, alert, logs, ragContext, reason); cloudErr == nil {
 			result = h.maskResult(cloudResult)
 			res.AnalyzedBy = "cloud"
 			res.EscalatedTo = step.display

@@ -322,6 +322,9 @@ func runDoctorChecks(cfg *config.Config, opts doctorOptions, env doctorEnv) []ch
 
 	// 9. Alert endpoints (listed only when alert_sources is set).
 	out = append(out, alertSourceChecks(cfg)...)
+
+	// 10. Log format and tracing (listed only when set).
+	out = append(out, observabilityChecks(cfg)...)
 	return out
 }
 

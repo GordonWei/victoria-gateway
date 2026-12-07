@@ -23,6 +23,11 @@ import (
 
 type Config struct {
 	ListenAddr string `yaml:"listen_addr"` // e.g. ":8090"
+	// LogFormat is "text" (the default: the gateway's log lines exactly as
+	// before) or "json" (one JSON object per line); see observability.go.
+	LogFormat string `yaml:"log_format"`
+	// Tracing exports OpenTelemetry spans for each alert; nil = off.
+	Tracing *TracingConfig `yaml:"tracing"`
 	// MetricsListenAddr, when set, moves /metrics off the main listener
 	// onto a second one at this address (e.g. ":9091", or
 	// "127.0.0.1:9091" on a host where Prometheus runs alongside). The
@@ -1176,6 +1181,9 @@ func (c *Config) Validate() error {
 		return err
 	}
 	if err := c.validateEscalationGuards(); err != nil {
+		return err
+	}
+	if err := c.validateObservability(); err != nil {
 		return err
 	}
 	return nil

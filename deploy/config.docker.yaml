@@ -516,3 +516,10 @@ webhook_async: true
 #   # http:
 #   #   listen_addr: "127.0.0.1:9300"
 #   #   bearer_token: ""           # 32+ chars; prefer VICTORIA_GATEWAY_MCP_BEARER_TOKEN
+
+# JSON log lines and OpenTelemetry tracing (both off by default; see
+# README "JSON logs and OpenTelemetry tracing"):
+# log_format: json
+# tracing:
+#   enabled: true
+#   endpoint: "http://otel-collector:4318"   # or set OTEL_EXPORTER_OTLP_ENDPOINT

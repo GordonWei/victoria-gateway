@@ -3322,6 +3322,60 @@ Either path uses the same binary, the same `config.yaml`, and every
 feature above works identically regardless of which one runs it — pick
 whichever matches where you already run things.
 
+### JSON logs and OpenTelemetry tracing
+
+Both are off by default; with neither set, the gateway prints and does
+exactly what it did before.
+
+`log_format: json` turns every log line into one JSON object:
+
+```json
+{"time":"2026-12-07T09:12:03.4+08:00","level":"INFO","component":"aiops","msg":"alert \"DiskFull\" escalated to cloud (...)"}
+```
+
+The gateway's lines start with a short lower-case prefix (`aiops:`,
+`outbox:`, `slack actions:`, `shutdown:`); it becomes `component`, so a
+log pipeline can filter on it. Lines without one keep the whole text in
+`msg`. Every line is `INFO`: the gateway's log calls don't carry a level,
+and guessing one from the words in a message would be wrong often enough
+to mislead.
+
+`tracing` exports one OpenTelemetry trace per alert over OTLP/HTTP:
+
+```yaml
+tracing:
+  enabled: true
+  endpoint: "http://otel-collector:4318"   # spans go to <endpoint>/v1/traces
+  # service_name: victoria-gateway
+  # sample_ratio: 1.0                      # fraction of alerts traced
+```
+
+Leave `endpoint` empty to use the standard
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` / `OTEL_EXPORTER_OTLP_ENDPOINT`
+variables (else `http://localhost:4318`). Headers for a hosted backend
+(an API key) go in `OTEL_EXPORTER_OTLP_HEADERS`, so no credential sits in
+`config.yaml`. Anything that accepts OTLP/HTTP works: an OpenTelemetry
+Collector, Jaeger, Grafana Tempo, or a hosted service.
+
+Each trace has an `alert` span (attributes `alert.name`, `alert.source`,
+`alert.status`, `alert.fingerprint`, `alert.host`, `vg.analyzed_by`,
+`vg.escalated_to`; marked as an error when the analysis failed) and one
+child span per step:
+
+| Span | What it covers | Attributes |
+|---|---|---|
+| `logs.query` | the log source query (a second one if a container query found nothing and it fell back to the whole host) | `vg.route`, `logs.count`, `logs.host_fallback` |
+| `metrics.attach` | `metrics_source` query | |
+| `rag.retrieve` | similar-incident search | `rag.similar` |
+| `llm.local` | the local model | `llm.escalate_requested` |
+| `llm.escalation` | the escalation chain, fallbacks included | `vg.escalation.reason`, `vg.escalation.steps`, `vg.escalation.target` |
+| `notify` | handing the result to the notification channels | |
+
+Prompts, log lines and summaries are never put on spans. A collector
+that's down doesn't stop or slow the gateway: spans are batched and
+dropped if they can't be sent. `doctor` sends an empty OTLP export (no
+spans) to the traces URL and reports whether the collector accepted it.
+
 ## v1.22.0
 
 Released 2026-12-07. Three new `log_source` types, so Loki is no longer
