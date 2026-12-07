@@ -1,0 +1,32 @@
+# victoria-gateway config for the EKS quickstart. Copy it, fill in
+# REPLACE_CHAT_ID, and load it as the victoria-gateway-config Secret
+# (README.md, step 5). The Telegram bot token is not in this file: it
+# comes from the VICTORIA_GATEWAY_TELEGRAM_BOT_TOKEN environment variable.
+listen_addr: ":8090"
+
+loki:
+  endpoint: "http://loki.monitoring.svc.cluster.local:3100"
+  lookback_sec: 600
+  limit: 100
+
+# First pass: the 1.5B model running in the cluster (ollama.yaml).
+summarizer:
+  endpoint: "http://ollama.llm.svc.cluster.local:11434"   # OpenAI-compatible /v1/chat/completions
+  model: "qwen2.5:1.5b"
+  timeout_sec: 240   # CPU inference on a small node is slow; see README "What bit me"
+
+# Second opinion: Claude on Bedrock, authenticated by EKS Pod Identity —
+# no api_key on purpose (this provider rejects one).
+cloud:
+  provider: "bedrock"
+  region: "us-east-1"
+  model: "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+
+escalation:
+  always_cloud:
+    - "VGQuickstartCrashLoop"
+  max_per_hour: 20
+
+telegram:
+  bot_token: ""        # set via VICTORIA_GATEWAY_TELEGRAM_BOT_TOKEN
+  chat_id: REPLACE_CHAT_ID

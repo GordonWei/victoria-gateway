@@ -59,7 +59,8 @@ All commands below run from this directory unless they say otherwise.
 export PROJECT_ID=<your-project-id>
 export REGION=us-central1 ZONE=us-central1-a CLUSTER=vg-quickstart REPO=vg-quickstart
 export PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format='value(projectNumber)')
-export IMAGE=$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/victoria-gateway:v1.17.2
+export VG_VERSION=v1.22.0   # the release you have checked out (git describe --tags)
+export IMAGE=$REGION-docker.pkg.dev/$PROJECT_ID/$REPO/victoria-gateway:$VG_VERSION
 # keep this cluster's credentials out of your main kubeconfig
 export KUBECONFIG=$PWD/.kubeconfig-vg-quickstart
 ```
@@ -97,7 +98,7 @@ gcloud artifacts repositories create $REPO --project $PROJECT_ID \
 # from the repo root
 cd ../../.. && gcloud builds submit --project $PROJECT_ID \
   --config deploy/quickstart/gke/cloudbuild.yaml \
-  --substitutions=_IMAGE=$IMAGE,_VERSION=v1.17.2 . && cd -
+  --substitutions=_IMAGE=$IMAGE,_VERSION=$VG_VERSION . && cd -
 ```
 
 The nodes run as the project's default compute service account, which
@@ -263,6 +264,10 @@ The first four should list nothing; the last should print `0`.
 Verified 2026-12-04 with v1.17.2: cluster created in ~7 minutes, Cloud
 Build ~2 minutes, monitoring stack ~2½ minutes, Ollama ready ~2 minutes,
 first escalated analysis in the sink ~2½ minutes after the demo app.
+On 2026-12-07 `config.yaml` was checked against v1.22.0
+(`victoria-gateway doctor` accepts it) and `vg/` was built with
+`kubectl kustomize`, but the whole walkthrough wasn't run on a cluster
+again.
 
 ## Not production
 

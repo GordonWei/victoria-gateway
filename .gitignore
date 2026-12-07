@@ -25,6 +25,8 @@ coverage.html
 .env
 .envrc
 config.yaml
+# ...except the quickstarts' example configs, which hold only placeholders.
+!deploy/quickstart/*/config.yaml
 
 # 本機工作筆記不進版控：docs/ 底下以底線開頭的檔案與資料夾都是本機草稿、
 # 審查與歷史紀錄（要公開的請用 `!docs/_xxx.md` 例外）。docs/ 底下其他檔案照常 commit。

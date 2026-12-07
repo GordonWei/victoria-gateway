@@ -2,7 +2,7 @@
 
 [English](../README.md) ｜ **繁體中文** ｜ [简体中文](quickstart.zh-CN.md)
 
-> 想先在一台電腦上看完整流程？[`deploy/quickstart/local`](../deploy/quickstart/local) 只要 Docker：示範程式出錯、Prometheus 發告警、VG 直接讀容器 log 並交給本地模型分析，不需要 Loki 或任何雲端帳號。說明為英文，摘要預設也是英文；要繁體中文摘要，在該目錄的 `.env` 加 `VG_SUMMARY_LANGUAGE=zh-TW`。
+> 想先在一台電腦上看完整流程？[`deploy/quickstart/local`](../deploy/quickstart/local) 只要 Docker：示範程式出錯、Prometheus 發告警、VG 直接讀容器 log 並交給本地模型分析，不需要 Loki 或任何雲端帳號。說明為英文，摘要預設也是英文；要繁體中文摘要，在該目錄的 `.env` 加 `VG_SUMMARY_LANGUAGE=zh-TW`。在 Kubernetes 上可看 [`deploy/quickstart/eks`](../deploy/quickstart/eks)（升級到 Bedrock 上的 Claude）或 [`deploy/quickstart/gke`](../deploy/quickstart/gke)（升級到 Vertex AI 上的 Gemini）。
 
 Victoria Gateway 收到 Alertmanager 告警後，先撈同一台主機、同一段時間的 log，交給本地模型整理成摘要，再推送到 Telegram。繁體中文是預設語言，不用另外設定：摘要、通知、Telegram 按鈕、Issue 內容和 `/pending`、`/incidents`、`/audit` 頁面都是繁體中文。
 

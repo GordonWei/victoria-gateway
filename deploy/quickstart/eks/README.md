@@ -74,9 +74,10 @@ REPO=$ACCOUNT.dkr.ecr.us-east-1.amazonaws.com/victoria-gateway
 aws ecr create-repository --repository-name victoria-gateway --region us-east-1
 aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin ${REPO%%/*}
 
-# from the repo root
-docker build --platform linux/arm64 --build-arg VERSION=v1.17.2 -t $REPO:v1.17.2 ../../..
-docker push $REPO:v1.17.2
+# the release you have checked out (git describe --tags)
+VG_VERSION=v1.22.0
+docker build --platform linux/arm64 --build-arg VERSION=$VG_VERSION -t $REPO:$VG_VERSION ../../..
+docker push $REPO:$VG_VERSION
 ```
 
 The node group's IAM role can already pull from ECR in the same account;
@@ -124,7 +125,7 @@ kubectl -n victoria-gateway create secret generic victoria-gateway-telegram \
 Point the kustomization at your image and apply:
 
 ```sh
-cd vg && kustomize edit set image REPLACE-your-registry/victoria-gateway=$REPO:v1.17.2 && cd ..
+cd vg && kustomize edit set image REPLACE-your-registry/victoria-gateway=$REPO:$VG_VERSION && cd ..
 kubectl apply -k vg
 kubectl -n victoria-gateway rollout status deploy/victoria-gateway
 ```
@@ -236,6 +237,11 @@ All three should print `[]`.
   crash-looping, and in the v1.17.0 run the gateway received the alert
   again every ~5 minutes after the first one, each time a new Bedrock call
   and a new Telegram message. Delete the demo app once you've seen it.
+
+Last run end to end on EKS on 2026-11-11 with v1.17.0. On 2026-12-07
+`config.yaml` was checked against v1.22.0 (`victoria-gateway doctor`
+accepts it) and `vg/` was built with `kubectl kustomize`, but the whole
+walkthrough wasn't run on a cluster again.
 
 ## Not production
 
