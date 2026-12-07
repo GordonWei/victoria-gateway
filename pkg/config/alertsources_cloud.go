@@ -132,17 +132,17 @@ func (a *AlertSourcesConfig) validateBuiltin() error {
 				return fmt.Errorf("%s.dimension_labels has an empty dimension name", l)
 			}
 		}
-		if err := c.SourceOverrides.validate(l); err != nil {
+		if err := c.validate(l); err != nil {
 			return err
 		}
 	}
 	if c := a.GCPMonitoring; c != nil && c.Enabled {
-		if err := c.SourceOverrides.validate("alert_sources.gcp_monitoring"); err != nil {
+		if err := c.validate("alert_sources.gcp_monitoring"); err != nil {
 			return err
 		}
 	}
 	if c := a.AzureMonitor; c != nil && c.Enabled {
-		if err := c.SourceOverrides.validate("alert_sources.azure_monitor"); err != nil {
+		if err := c.validate("alert_sources.azure_monitor"); err != nil {
 			return err
 		}
 	}
@@ -153,7 +153,7 @@ func (a *AlertSourcesConfig) validateBuiltin() error {
 					return fmt.Errorf("alert_sources.pagerduty.routing_keys has an empty entry")
 				}
 			}
-			if err := c.SourceOverrides.validate("alert_sources.pagerduty"); err != nil {
+			if err := c.validate("alert_sources.pagerduty"); err != nil {
 				return err
 			}
 		}
@@ -167,7 +167,7 @@ func (a *AlertSourcesConfig) validateBuiltin() error {
 					return fmt.Errorf("%s.signing_secrets has an empty entry", l)
 				}
 			}
-			if err := v3.SourceOverrides.validate(l); err != nil {
+			if err := v3.validate(l); err != nil {
 				return err
 			}
 		}

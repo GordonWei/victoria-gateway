@@ -263,7 +263,7 @@ func (c *CloudWatch) dimensionIdentity(dims map[string]string) map[string]string
 func sanitizeLabelName(k string) string {
 	b := []byte(k)
 	for i, c := range b {
-		if !(c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z') {
+		if c != '_' && (c < '0' || c > '9') && (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') {
 			b[i] = '_'
 		}
 	}

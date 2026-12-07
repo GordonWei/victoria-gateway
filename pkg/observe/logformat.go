@@ -65,7 +65,7 @@ func SplitComponent(msg string) (component, rest string) {
 		return "", msg
 	}
 	for _, c := range p {
-		if !(unicode.IsLower(c) || unicode.IsDigit(c) || c == ' ' || c == '-' || c == '_') {
+		if !unicode.IsLower(c) && !unicode.IsDigit(c) && c != ' ' && c != '-' && c != '_' {
 			return "", msg
 		}
 	}

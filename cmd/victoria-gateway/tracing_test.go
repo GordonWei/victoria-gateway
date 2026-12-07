@@ -24,7 +24,7 @@ func recordingTracer(t *testing.T) (trace.Tracer, *tracetest.SpanRecorder) {
 func spanAttrs(s sdktrace.ReadOnlySpan) map[string]string {
 	m := map[string]string{}
 	for _, kv := range s.Attributes() {
-		m[string(kv.Key)] = kv.Value.Emit()
+		m[string(kv.Key)] = kv.Value.String()
 	}
 	return m
 }
