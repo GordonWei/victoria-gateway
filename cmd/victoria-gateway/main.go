@@ -336,6 +336,13 @@ func runServe(args []string) {
 		}
 	}
 
+	if cfg.HAEnabled() {
+		if err := h.setupHA(cfg); err != nil {
+			fmt.Fprintf(os.Stderr, "❌ ha: %v\n", err)
+			os.Exit(1)
+		}
+	}
+
 	// webUI wraps a web-page handler with cfg.WebUIAuth's check — nil
 	// (the default) makes that part a no-op — and with sameOriginOnly,
 	// which refuses browser writes coming from another site whether or
@@ -415,11 +422,14 @@ func runServe(args []string) {
 	// Re-run analyses a previous process accepted but didn't finish.
 	// After the listener is up on purpose: replay goes through the same
 	// background path as a fresh delivery and must not hold up startup.
-	if h.outbox != nil {
+	// With ha.enabled both of these are leader-only work instead, started
+	// and stopped by the lease (see startHA).
+	if h.outbox != nil && h.ha == nil {
 		go h.replayOutbox(ctx)
 	}
+	h.startHA(ctx)
 
-	if h.tgActions != nil {
+	if h.tgActions != nil && h.ha == nil {
 		// Stops with ctx: no new presses are taken once shutdown starts.
 		go h.tgActions.run(ctx)
 		fmt.Printf("   telegram_actions: buttons on, polling getUpdates for presses from %d allowed user(s)\n", len(cfg.TelegramActions.AllowedUserIDs))
@@ -464,6 +474,7 @@ func runServe(args []string) {
 	case <-time.After(grace):
 		log.Printf("shutdown: grace period expired with analyses still in flight, exiting anyway")
 	}
+	h.stopHA()
 	flushCtx, cancelFlush := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancelFlush()
 	if err := shutdownTracing(flushCtx); err != nil {
@@ -694,6 +705,11 @@ type handler struct {
 	// outbox is nil unless webhook_outbox is on and its table exists —
 	// see outbox.go.
 	outbox outbox.Store
+
+	// ha is nil unless ha.enabled: then dedup, max_per_hour, maintenance
+	// windows and Telegram buttons are shared through Postgres and a
+	// leader lease decides who polls Telegram — see ha.go.
+	ha *haState
 }
 
 // recordAudit is a nil-safe wrapper around h.audit.Record — the same
@@ -731,6 +747,9 @@ func (h *handler) currentMaintenanceWindows() []maintenance.Window {
 func (h *handler) allowEscalation() bool {
 	if h.escalation.MaxPerHour <= 0 {
 		return true
+	}
+	if ok, shared := h.haAllowEscalation(); shared {
+		return ok
 	}
 	h.escalationMu.Lock()
 	defer h.escalationMu.Unlock()
@@ -782,6 +801,8 @@ func (h *handler) checkWebhookAuth(r *http.Request) bool {
 // mean every deployment needs a durable store just for this, when RAG
 // (the one store this service already has) is itself optional. A rare,
 // harmless-worst-case duplicate on restart is the accepted tradeoff.
+// (ha.enabled is the exception: there the claim lives in Postgres, shared
+// by every replica — see ha.go.)
 const dedupWindow = 10 * time.Minute
 
 // claimFingerprint reports whether this is the first time this alert
@@ -794,6 +815,9 @@ const dedupWindow = 10 * time.Minute
 func (h *handler) claimFingerprint(fp string) bool {
 	if fp == "" {
 		return true
+	}
+	if ok, shared := h.haClaimFingerprint(fp); shared {
+		return ok
 	}
 	h.dedupMu.Lock()
 	defer h.dedupMu.Unlock()
@@ -817,6 +841,7 @@ func (h *handler) claimFingerprint(fp string) bool {
 // just resolved, so if the same alert fires again later as a genuinely
 // new episode it isn't mistaken for a duplicate of the old one.
 func (h *handler) clearFingerprint(fp string) {
+	h.haClearFingerprint(fp)
 	h.dedupMu.Lock()
 	defer h.dedupMu.Unlock()
 	delete(h.recentFP, fp)

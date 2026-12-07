@@ -168,6 +168,9 @@ type Config struct {
 	// SlackActions, if enabled, adds the same buttons to type slack
 	// notification channels. See SlackActionsConfig.
 	SlackActions *SlackActionsConfig `yaml:"slack_actions"`
+	// HA, if enabled, lets more than one replica share one database. See
+	// HAConfig (ha.go).
+	HA *HAConfig `yaml:"ha"`
 }
 
 // NotificationsConfig declares named delivery channels and the routes
@@ -1172,6 +1175,9 @@ func (c *Config) Validate() error {
 		return err
 	}
 	if err := c.validateSlackActions(); err != nil {
+		return err
+	}
+	if err := c.validateHA(); err != nil {
 		return err
 	}
 	if err := ValidateMaintenanceWindows(c.MaintenanceWindows); err != nil {

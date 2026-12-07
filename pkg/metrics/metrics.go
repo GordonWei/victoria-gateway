@@ -94,6 +94,9 @@ type Counters struct {
 	// buildInfo is the running binary's version and commit, exposed as
 	// victoria_gateway_build_info once SetBuildInfo is called.
 	buildInfo atomic.Pointer[[2]string]
+
+	// ha is ha.enabled's leader/fallback series; see ha.go.
+	ha haMetrics
 }
 
 // SetBuildInfo records the binary's version and commit for the
@@ -698,6 +701,7 @@ func (c *Counters) Handler() http.Handler {
 		c.writeMitigationPlan(w)
 		c.writeTelegramActions(w)
 		c.writeSlackActions(w)
+		c.writeHA(w)
 		if c == nil {
 			return
 		}

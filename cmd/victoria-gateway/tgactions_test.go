@@ -263,9 +263,9 @@ func TestTelegramButtons_WhichButtons(t *testing.T) {
 		}
 	}
 	// Muted alerts are never dispatched, so get no buttons either.
-	before := r.h.tgActions.store.Len()
+	before := r.h.tgActions.store.(*tgactions.Store).Len()
 	r.h.notifyResult(alertResult{AlertName: "x", muted: true}, tgLabels)
-	if r.h.tgActions.store.Len() != before {
+	if r.h.tgActions.store.(*tgactions.Store).Len() != before {
 		t.Fatal("buttons issued for a muted alert")
 	}
 }

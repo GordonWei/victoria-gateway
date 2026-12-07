@@ -17,8 +17,9 @@
 //     signature, nonce) and only then hands the press to an Executor,
 //     auditing every outcome, refusals included.
 //
-// Nothing here survives a restart: buttons from before a restart simply
-// stop working, which is the safe direction.
+// Store keeps nothing across a restart: buttons from before a restart
+// simply stop working, which is the safe direction. (With ha.enabled the
+// buttons live in Postgres instead — see ButtonStore — and do survive.)
 package tgactions
 
 import (
@@ -86,6 +87,28 @@ func (s *Signer) Verify(data string) (string, error) {
 	return parts[1], nil
 }
 
+// ButtonStore is where issued buttons live: Store (process memory, the
+// default) or a shared one (pkg/hastate.Buttons, for ha.enabled), where a
+// button issued by one replica can be pressed while another one polls.
+// Implementations keep Store's semantics: single use, expiry, Release.
+type ButtonStore interface {
+	Issue(kinds []Kind, payload any) (map[Kind]string, error)
+	Claim(nonce string) (Kind, any, error)
+	Release(nonce string)
+}
+
+var _ ButtonStore = (*Store)(nil)
+
+// NewNonce returns a fresh random nonce in the form Signer signs and
+// Verify accepts.
+func NewNonce() (string, error) {
+	buf := make([]byte, nonceBytes)
+	if _, err := rand.Read(buf); err != nil {
+		return "", err
+	}
+	return b64.EncodeToString(buf), nil
+}
+
 // Store holds issued buttons. The zero value is not usable; see NewStore.
 type Store struct {
 	mu      sync.Mutex
@@ -121,11 +144,10 @@ func (s *Store) Issue(kinds []Kind, payload any) (map[Kind]string, error) {
 	out := make(map[Kind]string, len(kinds))
 	exp := s.now().Add(s.ttl)
 	for _, k := range kinds {
-		buf := make([]byte, nonceBytes)
-		if _, err := rand.Read(buf); err != nil {
+		n, err := NewNonce()
+		if err != nil {
 			return nil, err
 		}
-		n := b64.EncodeToString(buf)
 		s.entries[n] = &entry{kind: k, payload: payload, expires: exp}
 		s.order = append(s.order, n)
 		out[k] = n

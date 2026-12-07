@@ -41,6 +41,9 @@ func (h *handler) handleMaintenanceWindows(w http.ResponseWriter, r *http.Reques
 }
 
 func (h *handler) handleGetMaintenanceWindows(w http.ResponseWriter, r *http.Request) {
+	// With ha.enabled another replica may have taken a PUT since this
+	// one last refreshed; look before answering. No-op otherwise.
+	h.haRefreshWindows(r.Context())
 	h.maintenanceMu.RLock()
 	defs := h.maintenanceWindowDefs
 	h.maintenanceMu.RUnlock()
@@ -86,9 +89,29 @@ func (h *handler) handlePutMaintenanceWindows(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	// With ha.enabled the set goes to Postgres first, for every replica;
+	// if that fails nothing changes here either, so replicas never
+	// disagree about what is suppressed. No-op otherwise.
+	ver, err := h.haReplaceWindows(r.Context(), defs)
+	if err != nil {
+		log.Printf("maintenance-windows: PUT not applied, shared store failed: %v", err)
+		http.Error(w, "could not store the windows for the other replicas (ha.enabled); nothing was changed: "+err.Error(), http.StatusServiceUnavailable)
+		return
+	}
+
 	h.maintenanceMu.Lock()
-	h.maintenanceWindowDefs = defs
-	h.maintenanceWindows = windows
+	switch {
+	case h.ha == nil:
+		h.maintenanceWindowDefs = defs
+		h.maintenanceWindows = windows
+	case ver > h.ha.windowsVersion:
+		h.maintenanceWindowDefs = defs
+		h.maintenanceWindows = windows
+		h.ha.windowsVersion = ver
+	default:
+		// A later PUT on another replica already landed here through the
+		// refresh; it is the one in effect everywhere.
+	}
 	h.maintenanceMu.Unlock()
 
 	log.Printf("maintenance-windows: replaced via PUT, now %d window(s)", len(windows))

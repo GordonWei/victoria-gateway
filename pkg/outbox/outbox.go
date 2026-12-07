@@ -21,6 +21,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"sort"
 	"sync"
 	"time"
 
@@ -53,6 +54,54 @@ type Store interface {
 // PGStore is the Postgres-backed Store, writing to analysis_outbox.
 type PGStore struct {
 	db *sql.DB
+	// owner is this replica's id with ha.enabled (see SetOwner), "" without.
+	owner string
+}
+
+// SetOwner makes Add record which replica accepted each alert (the
+// analysis_outbox.owner column, added for ha.enabled). Without it, Add
+// writes exactly what it always has. Call before serving.
+func (s *PGStore) SetOwner(owner string) { s.owner = owner }
+
+// ClaimOrphans takes over, for owner, every unfinished analysis whose
+// owner is not a live replica — no heartbeat in ha_replicas within
+// liveWithin — or that has no owner at all (written without ha.enabled).
+// Rows of live replicas are left alone: those analyses are still running
+// somewhere. Each claimed row counts one more attempt; Attempts in the
+// result is the count before this claim, as Pending would have returned
+// it. FOR UPDATE SKIP LOCKED keeps two concurrent claimers from taking
+// the same row.
+func (s *PGStore) ClaimOrphans(ctx context.Context, owner string, liveWithin time.Duration) ([]Item, error) {
+	rows, err := s.db.QueryContext(ctx, `
+UPDATE analysis_outbox o SET owner = $1, attempts = o.attempts + 1
+ WHERE o.id IN (
+    SELECT c.id FROM analysis_outbox c
+     WHERE c.owner IS NULL
+        OR (c.owner <> $1 AND NOT EXISTS (
+            SELECT 1 FROM ha_replicas r
+             WHERE r.replica_id = c.owner AND r.heartbeat_at > now() - make_interval(secs => $2)))
+     ORDER BY c.id
+       FOR UPDATE SKIP LOCKED)
+RETURNING o.id, o.fingerprint, o.alert, o.received_at, o.attempts - 1`, owner, liveWithin.Seconds())
+	if err != nil {
+		return nil, fmt.Errorf("outbox: claim orphans: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []Item
+	for rows.Next() {
+		var it Item
+		var alert string
+		if err := rows.Scan(&it.ID, &it.Fingerprint, &alert, &it.ReceivedAt, &it.Attempts); err != nil {
+			return nil, fmt.Errorf("outbox: scan: %w", err)
+		}
+		it.Alert = []byte(alert)
+		out = append(out, it)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, nil
 }
 
 // OpenPostgres opens a pool against dsn: the same rag.postgres_dsn RAG
@@ -85,9 +134,16 @@ func (s *PGStore) HasTable(ctx context.Context) (bool, error) {
 
 func (s *PGStore) Add(ctx context.Context, fingerprint string, alert []byte) (int64, error) {
 	var id int64
-	err := s.db.QueryRowContext(ctx,
-		`INSERT INTO analysis_outbox (fingerprint, alert) VALUES ($1, $2) RETURNING id`,
-		fingerprint, string(alert)).Scan(&id)
+	var err error
+	if s.owner == "" {
+		err = s.db.QueryRowContext(ctx,
+			`INSERT INTO analysis_outbox (fingerprint, alert) VALUES ($1, $2) RETURNING id`,
+			fingerprint, string(alert)).Scan(&id)
+	} else {
+		err = s.db.QueryRowContext(ctx,
+			`INSERT INTO analysis_outbox (fingerprint, alert, owner) VALUES ($1, $2, $3) RETURNING id`,
+			fingerprint, string(alert), s.owner).Scan(&id)
+	}
 	if err != nil {
 		return 0, fmt.Errorf("outbox: insert: %w", err)
 	}

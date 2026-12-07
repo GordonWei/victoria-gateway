@@ -37,7 +37,7 @@ type Auditor func(ctx context.Context, actor, action, target, detail string)
 // Processor checks and dispatches button presses.
 type Processor struct {
 	Signer  *Signer
-	Store   *Store
+	Store   ButtonStore
 	Client  *Client
 	ChatID  int64
 	Allowed map[int64]bool

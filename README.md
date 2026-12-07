@@ -1690,6 +1690,75 @@ webhook_outbox: true   # needs webhook_async and rag.enabled
   `dropped_stale`, `dropped_attempts`, `dropped_corrupt` and
   `write_failed`; the metrics dashboard has a panel for it.
 
+## Running more than one replica: `ha`
+
+By default some of the gateway's state lives only in process memory, so
+it has to run as exactly one process. `ha.enabled: true` moves that state
+into the RAG Postgres database and elects one leader for the work only
+one process may do, so two or more replicas can sit behind one Service
+(or one load balancer) and a pod can be replaced without a gap.
+
+```yaml
+rag:
+  enabled: true
+  postgres_dsn: postgres://...   # ha uses the same database
+ha:
+  enabled: true
+  # lease_sec: 15     # leader lease; failover takes at most about lease_sec + lease_sec/3
+  # refresh_sec: 5    # how soon a PUT /maintenance-windows on one replica applies on the others
+```
+
+- Needs `rag.enabled` (validation refuses `ha` without it). The tables are
+  in `pkg/rag/schema.sql`: an existing database gets them by re-running
+  that file, which is safe (every statement is `IF NOT EXISTS`). Unlike
+  `webhook_outbox`, a missing table stops startup with a message naming
+  it: running several replicas with per-process state is exactly what
+  `ha` is there to prevent.
+- Without the `ha` block nothing changes: the state stays in memory and
+  the gateway makes no extra database calls.
+
+What each piece of state does with `ha` on:
+
+| State | Without `ha` | With `ha` | Why |
+|---|---|---|---|
+| 10-minute duplicate-delivery filter (fingerprints) | memory | Postgres `ha_dedup` | Alertmanager's retry, or a second Alertmanager, can land on another replica. One `INSERT ... ON CONFLICT ... WHERE` decides who handles it, so the same alert is analyzed, escalated and notified once. A resolved alert clears it for all replicas. |
+| `escalation.max_per_hour` | memory | Postgres `ha_rate_window` | One budget for all replicas, not one each. Check and increment are one statement. |
+| Telegram buttons (nonces, single use, expiry, payload) | memory | Postgres `ha_buttons` | A button is sent by whichever replica analyzed the alert, but presses are read by the leader. The claim is one `UPDATE ... WHERE NOT used RETURNING`, so a double press is refused on any replica. The escalation chain is rebuilt from the alert's labels on the replica handling the press. Buttons now survive a restart, until their TTL. |
+| Telegram `getUpdates` long polling | every process | leader only | Two pollers on one bot get `409 Conflict` and steal each other's updates. A press delivered again after a leader change is refused by the nonce. |
+| Maintenance windows changed by `PUT /maintenance-windows` | memory | Postgres `ha_maintenance_windows`, re-read every `refresh_sec` | A PUT on one replica applies on all of them; `GET` reads the current set. If the database write fails the PUT answers 503 and changes nothing anywhere. A PUT survives a rolling restart as long as `config.yaml`'s `maintenance_windows` didn't change; a changed `config.yaml` wins, as it always has. |
+| Unfinished async analyses (`webhook_outbox`) | re-run by the next start | re-run by the leader once their owner stops heartbeating | "Rows left at start" can't tell a crashed process from a live replica mid-analysis. Each row records its owner (`analysis_outbox.owner`); replicas heartbeat in `ha_replicas`, and the leader takes over (`FOR UPDATE SKIP LOCKED`) rows whose owner has been silent for `lease_sec`. |
+| Cleanup of expired dedup claims, buttons, old replica rows | n/a | leader only, every minute | Housekeeping, so one replica is enough. |
+| Local-model circuit breakers and health state | memory | memory, per replica | Each replica sees the backend for itself; the worst case is one trial call per replica after a cooldown. |
+| `summarizer.max_concurrent` slots | memory | memory, per replica | It limits this process's calls. With N replicas the backend can get N × `max_concurrent`; divide it accordingly. |
+| `/metrics` counters | memory | memory, per replica | Prometheus scrapes each pod and sums. |
+| Graceful-shutdown drain (`inFlight`) | memory | memory, per replica | It is about this process's own goroutines. |
+| Pending / confirmed incidents, audit log, tracker webhooks | Postgres | Postgres | Already shared; nothing to change. |
+| `victoria-gateway sync` | cron | cron | A separate command, not a loop inside the server; run it from one place. |
+
+Leader election is a lease row (`ha_leader`), not a Postgres advisory
+lock. An advisory lock lives as long as the session that took it, and
+Postgres only notices the session is gone when its TCP connection visibly
+closes; after a network partition or a frozen node that can take as long
+as the server's keepalive settings (hours by default), with nobody able to
+take over. A lease is data with an expiry on the database's clock: the
+leader renews it every `lease_sec/3`; when it stops, any replica takes it
+once it has expired. The leader gives up on its own after failing to renew
+for `lease_sec - lease_sec/3`, so it has stopped polling before anyone else
+can start. A killed database session alone isn't a lost lease: the next
+renewal reconnects. On SIGTERM the leader stops polling and expires the
+lease at once, so the next leader takes over within a tick, while the
+replica's heartbeat keeps going until its in-flight analyses have drained.
+
+When the database can't be reached, alerts are not dropped: the dedup
+filter and `max_per_hour` fall back to the replica's own in-memory state
+(so duplicates across replicas, and up to replicas × `max_per_hour`
+escalations, are possible until it's back), and
+`victoria_gateway_ha_state_fallback_total{op}` counts every fallback.
+`victoria_gateway_ha_leader` (1 on the leader) and
+`victoria_gateway_ha_leader_changes_total` show the election; `doctor`
+checks the tables and prints who holds the lease and which replicas are
+heartbeating. See `deploy/k8s/README.md` for the Kubernetes settings.
+
 ## Triage: escalating a hard alert to a cloud model
 
 The local model is fast and free, but it's a small quantized model — it can
@@ -3314,8 +3383,8 @@ existing docker-compose stack (same network as Loki/Prometheus/Alertmanager).
 Alertmanager route as an additive second webhook target.
 
 **Kubernetes** — for a cluster instead of a single host: `deploy/k8s/`
-has a Deployment/Service/Secret (fixed at 1 replica — see that
-directory's README for why), a direct translation of the same
+has a Deployment/Service/Secret (1 replica unless `ha.enabled` — see that
+directory's README), a direct translation of the same
 `config.yaml` shape, not a different way of configuring the service.
 
 Either path uses the same binary, the same `config.yaml`, and every

@@ -420,6 +420,20 @@ webhook_async: true
 # table is in pkg/rag/schema.sql; re-run that file on an existing database.
 # webhook_outbox: true
 
+# Optional. Run more than one replica against the same database (e.g. two
+# pods behind one Kubernetes Service). Moves the duplicate-alert filter,
+# escalation.max_per_hour, Telegram buttons and PUT /maintenance-windows
+# changes into the RAG Postgres database, and elects one leader (a lease
+# row) to poll Telegram and re-run a dead replica's unfinished analyses.
+# Needs rag.enabled; re-run pkg/rag/schema.sql first (a missing table
+# stops startup). Leave it out for a single process: nothing changes and
+# no extra database calls are made. See README "Running more than one
+# replica: ha" and deploy/k8s/README.md.
+# ha:
+#   enabled: true
+#   lease_sec: 15     # failover takes at most about lease_sec + lease_sec/3
+#   refresh_sec: 5    # how soon a maintenance-window PUT reaches the other replicas
+
 # Optional. How long a SIGTERM'd process waits for in-flight analyses to
 # finish before exiting anyway (seconds; 0 = the 300s default). Pair it
 # with stop_grace_period on the compose service so Docker doesn't SIGKILL

@@ -32,7 +32,7 @@ type silencer interface {
 }
 
 type telegramActions struct {
-	store       *tgactions.Store
+	store       tgactions.ButtonStore // memory; Postgres with ha.enabled (see ha.go)
 	signer      *tgactions.Signer
 	client      *tgactions.Client
 	proc        *tgactions.Processor

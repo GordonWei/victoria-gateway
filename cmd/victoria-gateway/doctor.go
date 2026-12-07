@@ -83,6 +83,7 @@ type doctorEnv struct {
 	buildLogSource func(label string, ls *config.LogSourceConfig, defaultLoki string) (aiops.LogSource, error)
 	newChannel     func(ch config.NotifyChannelConfig) (notify.Channel, error)
 	now            func() time.Time
+	haProbe        haProbeFunc // nil: probeHADatabase (doctor_ha.go)
 }
 
 func defaultDoctorEnv() doctorEnv {
@@ -269,6 +270,9 @@ func runDoctorChecks(cfg *config.Config, opts doctorOptions, env doctorEnv) []ch
 	} else {
 		out = append(out, checkResult{Category: "postgres", Name: "rag", Status: statusSkip, Detail: "rag.enabled is off"})
 	}
+
+	// 4b. ha.enabled: shared-state tables, leader, live replicas.
+	out = append(out, haDoctorChecks(cfg, opts, env)...)
 
 	// 5. Notification channels.
 	out = append(out, notificationChecks(cfg, opts, env)...)

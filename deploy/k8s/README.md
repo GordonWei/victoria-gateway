@@ -107,6 +107,71 @@ file because the right CA/trust setup is specific to your registry and
 your cluster, not something a generic manifest here could get right for
 everyone.
 
+## Running more than one replica (`ha.enabled`)
+
+`deployment.yaml` ships with `replicas: 1` and `strategy: Recreate`, and
+without `ha` in `config.yaml` that is a correctness requirement, not a
+default to tune: the duplicate-alert filter, `escalation.max_per_hour`,
+Telegram buttons and runtime maintenance-window changes live in process
+memory, and two Telegram pollers on one bot fight each other (`409
+Conflict`). A second pod would analyze, escalate and notify the same alert
+twice.
+
+With `ha.enabled: true` that state is in the RAG Postgres database and a
+leader lease picks the one pod that polls Telegram and re-runs a dead
+pod's unfinished analyses (see the main README's "Running more than one
+replica: `ha`" for the full table of what moved where). Then:
+
+1. **Database first.** Re-run `pkg/rag/schema.sql` against
+   `rag.postgres_dsn` (safe on an existing database). A pod with
+   `ha.enabled` and missing tables refuses to start and names them;
+   `victoria-gateway doctor` shows the same under `ha`.
+2. **Switch on `ha` with one replica, still `Recreate`.** Put
+   `ha: {enabled: true}` in the config Secret and roll out once. This
+   one rollout must not overlap an old (pre-`ha`) pod with a new one:
+   the old pod still polls Telegram and keeps its state in memory.
+3. **Then scale.** Set `replicas: 2` (or more) and change the strategy:
+
+   ```yaml
+   spec:
+     replicas: 2
+     strategy:
+       type: RollingUpdate
+       rollingUpdate:
+         maxUnavailable: 0
+         maxSurge: 1
+   ```
+
+   `RollingUpdate` is fine now: old and new pods share the dedup filter,
+   the budget and the buttons, and only the lease holder polls. A
+   SIGTERM'd leader hands the lease over at once (the next pod takes it
+   within `lease_sec/3`), then drains its own in-flight analyses for up to
+   `shutdown_grace_sec`, heartbeating so nobody re-runs them. Keep
+   `terminationGracePeriodSeconds` above `shutdown_grace_sec` as before.
+4. **Readiness.** `/healthz` stays the readiness probe: every replica
+   accepts webhooks whether or not it is the leader, so there is no
+   "leader only" readiness to model. Don't make readiness depend on the
+   database either: when Postgres is unreachable the pods keep analyzing
+   alerts on per-pod fallbacks (see below) rather than all going unready
+   together.
+5. **PodDisruptionBudget.** With two or more replicas one now protects
+   something, e.g. `minAvailable: 1`. Not shipped here; add it with your
+   replica count.
+6. **Watch it.** `victoria_gateway_ha_leader` should be 1 on exactly one
+   pod (`sum(victoria_gateway_ha_leader)` = 1);
+   `victoria_gateway_ha_state_fallback_total` rising means pods can't
+   reach Postgres and have fallen back to per-pod state.
+
+Still per pod, by design: local-model circuit breakers (each pod sees the
+backend for itself), `summarizer.max_concurrent` (N pods allow
+N × max_concurrent calls to the local model — divide it), `/metrics`
+counters (scrape every pod), and the shutdown drain. While Postgres is
+unreachable the dedup filter and `max_per_hour` are per pod too, so a
+duplicate across pods, or up to pods × `max_per_hour` escalations, is
+possible until it's back; a `PUT /maintenance-windows` answers 503 and
+changes nothing. `victoria-gateway sync` stays a CronJob-style command,
+not something the pods run.
+
 ## What this intentionally doesn't do
 
 - **No Helm chart.** Three flat manifests are enough for what this is —
@@ -114,14 +179,15 @@ everyone.
   add templating machinery for values (registry, resource limits,
   replica count that must stay 1) that don't vary enough to justify it
   yet. If that changes, revisit.
-- **No HorizontalPodAutoscaler, no multi-replica anything.** See
-  `deployment.yaml`'s `replicas: 1` comment — this isn't a missing
-  feature, it's a correctness requirement until dedup/maintenance-window
-  state moves into Postgres.
+- **No HorizontalPodAutoscaler.** Without `ha.enabled`, `replicas: 1`
+  is a correctness requirement (see `deployment.yaml`'s comment and
+  "Running more than one replica" above). With it, a fixed 2 is what HA
+  needs; load is rarely the reason to add more (the work is waiting on
+  models, not CPU), so autoscaling isn't set up here.
 - **No Ingress.** Exposing this outside the cluster is environment-
   specific (TLS termination, hostname, ingress controller in use) and
   left to you, same as the docker-compose path leaves external exposure
   to you.
-- **No PodDisruptionBudget.** With `replicas: 1` there's nothing a PDB
-  would meaningfully protect — a single pod is always disruptable by
-  definition.
+- **No PodDisruptionBudget.** With the shipped `replicas: 1` there's
+  nothing a PDB would meaningfully protect — a single pod is always
+  disruptable by definition. Add one when you scale up with `ha`.

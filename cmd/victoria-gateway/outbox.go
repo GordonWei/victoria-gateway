@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/gordonwei/victoria-gateway/pkg/aiops"
+	"github.com/gordonwei/victoria-gateway/pkg/outbox"
 )
 
 // outboxMaxAge is how old an unfinished analysis may be and still get
@@ -91,6 +92,13 @@ func (h *handler) replayOutbox(ctx context.Context) {
 		return
 	}
 	log.Printf("outbox: %d analysis(es) a restart cut short", len(items))
+	h.replayItems(ctx, items, true)
+}
+
+// replayItems re-runs (or gives up on) each unfinished analysis. bump
+// says whether to count the attempt here; with ha.enabled the claim that
+// produced items has already counted it.
+func (h *handler) replayItems(ctx context.Context, items []outbox.Item, bump bool) {
 	now := time.Now()
 	for _, it := range items {
 		if ctx.Err() != nil {
@@ -115,8 +123,10 @@ func (h *handler) replayOutbox(ctx context.Context) {
 			h.outboxDone(it.ID)
 			continue
 		}
-		if err := h.outbox.Bump(ctx, it.ID); err != nil {
-			log.Printf("outbox: %v", err)
+		if bump {
+			if err := h.outbox.Bump(ctx, it.ID); err != nil {
+				log.Printf("outbox: %v", err)
+			}
 		}
 		h.claimFingerprint(alert.Fingerprint)
 		log.Printf("outbox: re-running %q (fingerprint=%s, received %s)", alert.Labels["alertname"], alert.Fingerprint, it.ReceivedAt.Format(time.RFC3339))

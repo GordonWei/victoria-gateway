@@ -101,3 +101,80 @@ CREATE TABLE IF NOT EXISTS analysis_outbox (
     alert       TEXT NOT NULL,
     attempts    INT NOT NULL DEFAULT 0
 );
+
+-- pkg/hastate's tables, for ha.enabled: true (running more than one
+-- replica against this database). Same reasoning as audit_log and
+-- analysis_outbox above: everything is IF NOT EXISTS, so an existing
+-- deployment gets them by re-running this file. A gateway without
+-- ha.enabled never reads or writes any of them. See pkg/hastate's
+-- package doc for what each one replaces.
+
+-- Who owns an unfinished analysis: the replica_id of the process that
+-- accepted it (NULL for rows written without ha.enabled). With several
+-- replicas, a row is only re-run once its owner has stopped
+-- heartbeating in ha_replicas — otherwise it is an analysis another
+-- live replica is still working on.
+ALTER TABLE analysis_outbox ADD COLUMN IF NOT EXISTS owner TEXT;
+
+-- One row per running replica, refreshed every few seconds. Rows whose
+-- heartbeat is older than ha.lease_sec belong to dead replicas.
+CREATE TABLE IF NOT EXISTS ha_replicas (
+    replica_id   TEXT PRIMARY KEY,
+    started_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    heartbeat_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Leader lease: at most one row per name, held by holder until
+-- expires_at (database clock). epoch goes up every time a different
+-- replica takes it.
+CREATE TABLE IF NOT EXISTS ha_leader (
+    name       TEXT PRIMARY KEY,
+    holder     TEXT NOT NULL,
+    epoch      BIGINT NOT NULL DEFAULT 1,
+    expires_at TIMESTAMPTZ NOT NULL
+);
+
+-- The 10-minute duplicate-delivery filter, shared: a fingerprint is
+-- "already being handled" while claimed_at is inside the window.
+CREATE TABLE IF NOT EXISTS ha_dedup (
+    fingerprint TEXT PRIMARY KEY,
+    claimed_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    claimed_by  TEXT NOT NULL DEFAULT ''
+);
+
+CREATE INDEX IF NOT EXISTS ha_dedup_claimed_at_idx ON ha_dedup (claimed_at);
+
+-- escalation.max_per_hour, shared: one fixed one-hour window per name.
+CREATE TABLE IF NOT EXISTS ha_rate_window (
+    name         TEXT PRIMARY KEY,
+    window_start TIMESTAMPTZ NOT NULL,
+    used         INT NOT NULL DEFAULT 0
+);
+
+-- Single-use action buttons (Telegram today), so a press can be handled
+-- by whichever replica polls, not only the one that sent the button.
+-- scope keeps different chat integrations' buttons apart.
+CREATE TABLE IF NOT EXISTS ha_buttons (
+    nonce      TEXT PRIMARY KEY,
+    scope      TEXT NOT NULL DEFAULT 'telegram',
+    kind       TEXT NOT NULL,
+    payload    TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at TIMESTAMPTZ NOT NULL,
+    used       BOOLEAN NOT NULL DEFAULT false
+);
+
+CREATE INDEX IF NOT EXISTS ha_buttons_expires_at_idx ON ha_buttons (expires_at);
+
+-- Maintenance windows as last set by PUT /maintenance-windows (or by the
+-- config file at start), so every replica applies the same set.
+-- config_hash is the hash of config.yaml's maintenance_windows the row
+-- was based on: a replica started with a different config.yaml takes
+-- its config's windows instead of the stored ones.
+CREATE TABLE IF NOT EXISTS ha_maintenance_windows (
+    id          INT PRIMARY KEY CHECK (id = 1),
+    defs        TEXT NOT NULL,
+    config_hash TEXT NOT NULL,
+    version     BIGINT NOT NULL DEFAULT 1,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
