@@ -30,6 +30,7 @@ import (
 	"time"
 
 	"github.com/gordonwei/victoria-gateway/pkg/aiops"
+	"github.com/gordonwei/victoria-gateway/pkg/alertsource"
 	"github.com/gordonwei/victoria-gateway/pkg/config"
 	"github.com/gordonwei/victoria-gateway/pkg/mask"
 	"github.com/gordonwei/victoria-gateway/pkg/model"
@@ -318,6 +319,9 @@ func runDoctorChecks(cfg *config.Config, opts doctorOptions, env doctorEnv) []ch
 	// 8. Cloud escalation targets.
 	out = append(out, cloudChecks(cfg, opts, env)...)
 	out = append(out, escalationGuardChecks(cfg)...)
+
+	// 9. Alert endpoints (listed only when alert_sources is set).
+	out = append(out, alertSourceChecks(cfg)...)
 	return out
 }
 
@@ -772,6 +776,9 @@ func newRedactor(cfg *config.Config) *redactor {
 	}
 	if cfg.SlackActions != nil {
 		add(cfg.SlackActions.SigningSecret)
+	}
+	for _, v := range alertsource.BuiltinSecrets(cfg.AlertSources) {
+		add(v)
 	}
 	// Longest first, so a DSN is replaced whole before its password is.
 	sort.Slice(s, func(i, j int) bool { return len(s[i]) > len(s[j]) })

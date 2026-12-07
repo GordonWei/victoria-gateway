@@ -43,6 +43,26 @@ listen_addr: ":8090"
 #         host: host.name    # needed so the alert's logs can be found
 #       annotations:
 #         summary: trigger.description
+#   # Hosted monitoring services (README "Cloud and SaaS alert sources").
+#   # Every one also takes labels / annotations (label -> JSON path in the
+#   # provider's payload) and static_labels to adjust the built-in mapping.
+#   cloudwatch:              # POST /webhook/cloudwatch (SNS HTTPS subscription)
+#     enabled: true
+#     allowed_topic_arns:    # required; SNS signatures are always verified
+#       - arn:aws:sns:us-east-1:123456789012:vg-alarms
+#     # dimension_labels: {Hostname: host}   # extra dimension -> label; "" turns a built-in off
+#     # insufficient_data: ignore            # ignore (default) | firing | resolved
+#   gcp_monitoring:          # POST /webhook/gcp-monitoring (webhook_basicauth channel)
+#     enabled: true
+#   azure_monitor:           # POST /webhook/azure-monitor (common alert schema on)
+#     enabled: true
+#   pagerduty:               # POST /webhook/pagerduty (+ /v2/enqueue): Events API v2
+#     enabled: true
+#     # routing_keys: ["REPLACE-32-char-integration-key"]   # empty: any routing_key
+#     webhooks_v3:           # POST /webhook/pagerduty/v3: PagerDuty's own webhooks
+#       enabled: false
+#       signing_secrets: ["REPLACE-subscription-secret"]
+#       # labels: {host: event.data.service.summary}       # v3 carries no host
 
 # Optional. Requires HTTP Basic Auth on the web pages instead
 # (/incidents, /pending, /maintenance-windows) — separate from

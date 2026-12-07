@@ -24,6 +24,7 @@ func registerAlertSources(mux *http.ServeMux, h *handler, ac *config.AlertSource
 		})
 		log.Printf("alert sources: POST /webhook/grafana enabled")
 	}
+	registerBuiltinAlertSources(mux, h, ac)
 	if len(ac.Generic) == 0 {
 		return
 	}

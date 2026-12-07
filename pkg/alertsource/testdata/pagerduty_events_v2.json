@@ -1,0 +1,34 @@
+{
+  "payload": {
+    "summary": "DISK at 99% on machine prod-datapipe03.example.com",
+    "timestamp": "2015-07-17T08:42:58.315+0000",
+    "severity": "critical",
+    "source": "prod-datapipe03.example.com",
+    "component": "mysql",
+    "group": "prod-datapipe",
+    "class": "disk",
+    "custom_details": {
+      "free space": "1%",
+      "ping time": "1500ms",
+      "load avg": 0.75
+    }
+  },
+  "routing_key": "e93facc04764012d7bfb002500d5d1a6",
+  "dedup_key": "srv01/mysql",
+  "event_action": "trigger",
+  "client": "Sample Monitoring Service",
+  "client_url": "https://monitoring.service.com",
+  "links": [
+    {
+      "href": "https://pagerduty.example.com",
+      "text": "An example link."
+    }
+  ],
+  "images": [
+    {
+      "src": "https://example.com/chart.png",
+      "href": "https://example.com/",
+      "alt": "An example link with an image"
+    }
+  ]
+}

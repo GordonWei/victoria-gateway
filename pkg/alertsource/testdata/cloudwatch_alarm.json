@@ -1,0 +1,46 @@
+{
+  "AlarmName": "web-1 CPU high",
+  "AlarmDescription": "CPU above 80% for 5 minutes on web-1",
+  "AWSAccountId": "123456789012",
+  "AlarmConfigurationUpdatedTimestamp": "2026-11-30T08:01:12.490+0000",
+  "NewStateValue": "ALARM",
+  "NewStateReason": "Threshold Crossed: 1 out of the last 1 datapoints [91.2 (07/12/26 03:15:00)] was greater than the threshold (80.0) (minimum 1 datapoint for OK -> ALARM transition).",
+  "StateChangeTime": "2026-12-07T03:20:46.138+0000",
+  "Region": "US East (N. Virginia)",
+  "AlarmArn": "arn:aws:cloudwatch:us-east-1:123456789012:alarm:web-1 CPU high",
+  "OldStateValue": "OK",
+  "OKActions": ["arn:aws:sns:us-east-1:123456789012:vg-alarms"],
+  "AlarmActions": ["arn:aws:sns:us-east-1:123456789012:vg-alarms"],
+  "InsufficientDataActions": [],
+  "Trigger": {
+    "MetricName": "CPUUtilization",
+    "Namespace": "AWS/EC2",
+    "StatisticType": "Statistic",
+    "Statistic": "AVERAGE",
+    "Unit": null,
+    "Dimensions": [
+      {
+        "value": "i-0123456789abcdef0",
+        "name": "InstanceId"
+      }
+    ],
+    "Period": 300,
+    "EvaluationPeriods": 1,
+    "DatapointsToAlarm": 1,
+    "ComparisonOperator": "GreaterThanThreshold",
+    "Threshold": 80.0,
+    "TreatMissingData": "missing",
+    "EvaluateLowSampleCountPercentile": ""
+  },
+  "AlarmTags": [
+    {
+      "Key": "severity",
+      "Value": "critical"
+    },
+    {
+      "Key": "aws:cloudformation:stack-name",
+      "Value": "web"
+    }
+  ],
+  "AlarmTagsStatus": "Success"
+}

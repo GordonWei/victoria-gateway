@@ -13,6 +13,11 @@ type AlertSourcesConfig struct {
 	Grafana *GrafanaSourceConfig `yaml:"grafana"`
 	// Generic adds one POST /webhook/generic/{name} endpoint per entry.
 	Generic []GenericSourceConfig `yaml:"generic"`
+	// Built-in hosted-monitoring sources; see alertsources_cloud.go.
+	CloudWatch    *CloudWatchSourceConfig    `yaml:"cloudwatch"`     // POST /webhook/cloudwatch (SNS)
+	GCPMonitoring *GCPMonitoringSourceConfig `yaml:"gcp_monitoring"` // POST /webhook/gcp-monitoring
+	AzureMonitor  *AzureMonitorSourceConfig  `yaml:"azure_monitor"`  // POST /webhook/azure-monitor
+	PagerDuty     *PagerDutySourceConfig     `yaml:"pagerduty"`      // POST /webhook/pagerduty, /webhook/pagerduty/v3
 }
 
 // GrafanaSourceConfig turns on the Grafana Alerting webhook endpoint. It
@@ -68,6 +73,9 @@ var genericSourceName = regexp.MustCompile(`^[a-z0-9_-]+$`)
 func (a *AlertSourcesConfig) validate() error {
 	if a == nil {
 		return nil
+	}
+	if err := a.validateBuiltin(); err != nil {
+		return err
 	}
 	seen := map[string]bool{}
 	for i, g := range a.Generic {

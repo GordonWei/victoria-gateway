@@ -36,6 +36,7 @@ import (
 
 	"github.com/gordonwei/victoria-gateway/pkg/aiops"
 	"github.com/gordonwei/victoria-gateway/pkg/alertmanager"
+	"github.com/gordonwei/victoria-gateway/pkg/alertsource"
 	"github.com/gordonwei/victoria-gateway/pkg/audit"
 	"github.com/gordonwei/victoria-gateway/pkg/config"
 	"github.com/gordonwei/victoria-gateway/pkg/judge"
@@ -870,7 +871,7 @@ func (h *handler) handleAlertWebhook(w http.ResponseWriter, r *http.Request, sou
 		if source != "alertmanager" {
 			log.Printf("webhook/%s: rejected payload: %v", source, err)
 		}
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		http.Error(w, err.Error(), alertsource.HTTPStatus(err)) // 400 unless a source says otherwise (403 bad signature, 502 provider unreachable)
 		return
 	}
 
