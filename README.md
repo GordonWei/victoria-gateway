@@ -1724,6 +1724,7 @@ What each piece of state does with `ha` on:
 | 10-minute duplicate-delivery filter (fingerprints) | memory | Postgres `ha_dedup` | Alertmanager's retry, or a second Alertmanager, can land on another replica. One `INSERT ... ON CONFLICT ... WHERE` decides who handles it, so the same alert is analyzed, escalated and notified once. A resolved alert clears it for all replicas. |
 | `escalation.max_per_hour` | memory | Postgres `ha_rate_window` | One budget for all replicas, not one each. Check and increment are one statement. |
 | Telegram buttons (nonces, single use, expiry, payload) | memory | Postgres `ha_buttons` | A button is sent by whichever replica analyzed the alert, but presses are read by the leader. The claim is one `UPDATE ... WHERE NOT used RETURNING`, so a double press is refused on any replica. The escalation chain is rebuilt from the alert's labels on the replica handling the press. Buttons now survive a restart, until their TTL. |
+| Slack buttons (same) | memory | Postgres `ha_buttons`, `scope` `slack` | Slack sends a press to whichever replica the load balancer picks, not the one that sent the message; the same single-use claim applies. |
 | Telegram `getUpdates` long polling | every process | leader only | Two pollers on one bot get `409 Conflict` and steal each other's updates. A press delivered again after a leader change is refused by the nonce. |
 | Maintenance windows changed by `PUT /maintenance-windows` | memory | Postgres `ha_maintenance_windows`, re-read every `refresh_sec` | A PUT on one replica applies on all of them; `GET` reads the current set. If the database write fails the PUT answers 503 and changes nothing anywhere. A PUT survives a rolling restart as long as `config.yaml`'s `maintenance_windows` didn't change; a changed `config.yaml` wins, as it always has. |
 | Unfinished async analyses (`webhook_outbox`) | re-run by the next start | re-run by the leader once their owner stops heartbeating | "Rows left at start" can't tell a crashed process from a live replica mid-analysis. Each row records its owner (`analysis_outbox.owner`); replicas heartbeat in `ha_replicas`, and the leader takes over (`FOR UPDATE SKIP LOCKED`) rows whose owner has been silent for `lease_sec`. |
@@ -3075,7 +3076,8 @@ How a request is checked, in this order:
    a key derived from the signing secret, so no second secret is needed.
 6. **The nonce.** Single use, with an expiry, held in memory exactly like
    the Telegram buttons' (its own store; a restart makes old buttons
-   answer "expired"). A double click, or the same signed request replayed
+   answer "expired"; with `ha` on it is kept in Postgres instead, shared
+   by all replicas). A double click, or the same signed request replayed
    within the five minutes, finds it used.
 
 Refusals at steps 3 to 6 are answered with an ephemeral message only the
@@ -3444,6 +3446,44 @@ Prompts, log lines and summaries are never put on spans. A collector
 that's down doesn't stop or slow the gateway: spans are batched and
 dropped if they can't be sent. `doctor` sends an empty OTLP export (no
 spans) to the traces URL and reports whether the collector accepted it.
+
+## v1.23.0
+
+Released 2026-12-07. Everything here is off until you configure it;
+existing configs behave as before. Re-run `pkg/rag/schema.sql` only
+before turning `ha` on.
+
+- `allowed_sources` on a cloud or escalation target: only alerts from the
+  listed sources (`alertmanager`, `grafana`, `generic:<name>`, and the new
+  cloud sources below) may escalate to it; others go to the next target in
+  the chain or stay local. See **Which alert sources may use a target**.
+- `escalation.skip_if_recently_confirmed`: an alert whose alertname and
+  host a person confirmed within the last N hours stays on the local
+  model, and the notification says why. The escalate button still works.
+  Needs `rag`. See **Not re-escalating something already confirmed**.
+- Slack: a `type: slack` notification channel (bot token,
+  `chat.postMessage`) and `slack_actions`, the same Confirm / Escalate /
+  Silence buttons Telegram has, with Slack's request signature checked,
+  an allow-list of user IDs, and single-use buttons. See **Action buttons
+  on Slack notifications**.
+- New alert sources: AWS CloudWatch via SNS (signature verified, topic
+  allow-list required), Google Cloud Monitoring, Azure Monitor (common
+  alert schema), PagerDuty Events API v2 and Webhooks v3 (HMAC verified).
+  See **Cloud and SaaS alert sources**.
+- `ha: {enabled: true}`: two or more replicas share the RAG Postgres. The
+  duplicate filter, `escalation.max_per_hour`, Telegram and Slack buttons
+  and runtime maintenance-window changes are shared, and a leader lease
+  picks the one replica that polls Telegram and re-runs a dead replica's
+  unfinished analyses. New metrics `victoria_gateway_ha_*`; `doctor` shows
+  the leader and live replicas. See **Running more than one replica**.
+- `log_format: json` and `tracing` (OpenTelemetry over OTLP/HTTP, one
+  trace per alert, no prompt or log text on spans). `doctor` checks the
+  collector. See **JSON logs and OpenTelemetry tracing**.
+
+Tested with two real replicas on one Postgres, a real Jaeger, and fake
+model, Slack and cloud-source endpoints built from each vendor's
+documented payloads; not yet against real Slack, AWS, GCP, Azure or
+PagerDuty accounts.
 
 ## v1.22.0
 

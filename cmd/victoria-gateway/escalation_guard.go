@@ -206,7 +206,7 @@ func escalationGuardDescriptions(cfg *config.Config) (targets []config.LabeledCl
 		lines = append(lines, "only alerts from "+strings.Join(t.Cloud.AllowedSources, ", ")+" may escalate here; other sources skip to the next target in the route's chain, or stay local")
 	}
 	if s := cfg.Escalation.SkipIfRecentlyConfirmed; s.Window() > 0 {
-		confirmed = fmt.Sprintf("an alert whose alertname and host a person confirmed in the last %dh stays on the local model (always_cloud and model-requested escalation alike; the Telegram escalate button still works)", s.WithinHours)
+		confirmed = fmt.Sprintf("an alert whose alertname and host a person confirmed in the last %dh stays on the local model (always_cloud and model-requested escalation alike; the Telegram and Slack escalate buttons still work)", s.WithinHours)
 		if n := len(s.Bypass); n > 0 {
 			confirmed += fmt.Sprintf("; %d bypass matcher set(s) escalate as usual", n)
 		}
