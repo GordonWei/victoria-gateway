@@ -694,13 +694,22 @@
           },
           "expr": "sum by (action, result) (increase(victoria_gateway_telegram_actions_total{job=\"$job\"}[$__rate_interval]))",
           "legendFormat": "{{action}} {{result}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoria-gateway-prometheus"
+          },
+          "expr": "sum by (action, result) (increase(victoria_gateway_slack_actions_total{job=\"$job\"}[$__rate_interval]))",
+          "legendFormat": "slack {{action}} {{result}}"
         }
       ],
       "fieldConfig": {
         "defaults": {},
         "overrides": []
       },
-      "description": "telegram_actions (v1.14.0). action=denied with result bad_signature, user_not_allowed or wrong_chat means someone pressed a button they shouldn't have."
+      "description": "telegram_actions (v1.14.0) and slack_actions (series prefixed slack). action=denied with result bad_signature, user_not_allowed, wrong_chat or wrong_channel means someone pressed a button they shouldn't have; request_signature or request_stale means an unsigned or replayed request reached the Slack endpoint."
     },
     {
       "id": 14,

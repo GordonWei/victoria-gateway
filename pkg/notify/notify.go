@@ -70,6 +70,11 @@ type Message struct {
 	// telegram_actions). Only a TelegramChannel with EnableActions renders
 	// them; every other channel ignores them.
 	Actions []Action
+
+	// SlackActions are the same buttons for Slack (see slack_actions),
+	// issued and signed separately from the Telegram ones. Only a
+	// SlackChannel with EnableActions renders them.
+	SlackActions []Action
 }
 
 // Action is one inline button: the label shown and the opaque, signed
@@ -143,6 +148,14 @@ func NewRouter(channels []Channel, routes []Route, onResult func(channel string,
 		}
 	}
 	return &Router{channels: byName, routes: routes, onResult: onResult}, nil
+}
+
+// Channel returns the channel called name, or nil. Nil-safe.
+func (r *Router) Channel(name string) Channel {
+	if r == nil {
+		return nil
+	}
+	return r.channels[name]
 }
 
 // Enabled reports whether dispatching can deliver anywhere at all.

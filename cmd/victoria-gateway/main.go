@@ -206,12 +206,17 @@ func runServe(args []string) {
 	}
 	h.notifier = notifier
 
-	if cfg.TelegramActionsEnabled() {
+	if cfg.TelegramActionsEnabled() || cfg.SlackActionsEnabled() {
 		var sil silencer
 		if cfg.Alertmanager != nil {
 			sil = alertmanager.NewClient(alertmanager.Config{Endpoint: cfg.Alertmanager.Endpoint, Username: cfg.Alertmanager.Username, Password: cfg.Alertmanager.Password})
 		}
-		h.tgActions = newTelegramActions(cfg, h, "", sil)
+		if cfg.TelegramActionsEnabled() {
+			h.tgActions = newTelegramActions(cfg, h, "", sil)
+		}
+		if cfg.SlackActionsEnabled() {
+			h.slackActions = newSlackActions(cfg, h, sil, "")
+		}
 	}
 
 	if len(cfg.MaintenanceWindows) > 0 {
@@ -327,6 +332,11 @@ func runServe(args []string) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
+	if h.slackActions != nil {
+		// Authenticated by Slack's request signature alone (Slack can't
+		// send webhook_auth's Basic Auth); see slackactions.go.
+		mux.HandleFunc(config.SlackInteractionsPath, h.handleSlackInteraction)
+	}
 	metricsSrv := registerMetrics(cfg, mux, h.metrics)
 	if ragEnabled {
 		mux.Handle("/incidents", webUI(http.HandlerFunc(h.handleIncidentsList)))
@@ -396,6 +406,10 @@ func runServe(args []string) {
 		// Stops with ctx: no new presses are taken once shutdown starts.
 		go h.tgActions.run(ctx)
 		fmt.Printf("   telegram_actions: buttons on, polling getUpdates for presses from %d allowed user(s)\n", len(cfg.TelegramActions.AllowedUserIDs))
+	}
+	if h.slackActions != nil {
+		fmt.Printf("   slack_actions: buttons on %d slack channel(s), presses from %d allowed user(s) at POST %s (signed requests only)\n",
+			len(cfg.SlackChannels()), len(cfg.SlackActions.AllowedUserIDs), config.SlackInteractionsPath)
 	}
 
 	serveErr := make(chan error, 2)
@@ -470,6 +484,12 @@ func buildNotifier(cfg *config.Config, m *metrics.Counters) (*notify.Router, err
 					wh.SetBodyTemplate(tmpl)
 				}
 				channels = append(channels, wh)
+			case "slack":
+				sc := notify.NewSlackChannel(ch.Name, ch.BotToken, ch.Channel)
+				if cfg.SlackActionsEnabled() {
+					sc.EnableActions()
+				}
+				channels = append(channels, sc)
 			default:
 				// config.Validate already rejected anything else.
 				return nil, fmt.Errorf("notifications: unknown channel type %q", ch.Type)
@@ -645,6 +665,8 @@ type handler struct {
 
 	// tgActions is nil unless telegram_actions.enabled — see tgactions.go.
 	tgActions *telegramActions
+	// slackActions is nil unless slack_actions.enabled — see slackactions.go.
+	slackActions *slackActions
 
 	// outbox is nil unless webhook_outbox is on and its table exists —
 	// see outbox.go.
@@ -1222,7 +1244,7 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 	// use (allowed_sources applies to a button press like any other
 	// escalation); no such target, no button. skip_if_recently_confirmed
 	// doesn't remove it: pressing it is a person deciding to escalate.
-	if h.tgActions != nil && res.AnalyzedBy == "local" && len(gate.allowed) > 0 {
+	if (h.tgActions != nil || h.slackActions != nil) && res.AnalyzedBy == "local" && len(gate.allowed) > 0 {
 		res.escInput = &escalationInput{alert: alert, logs: logs, ragContext: ragContext, steps: gate.allowed}
 	}
 	return
@@ -1483,5 +1505,6 @@ func (h *handler) notifyResult(res alertResult, labels map[string]string) {
 		Note:           res.note,
 		Lang:           h.summaryLanguage(),
 		Actions:        h.telegramButtons(res, labels),
+		SlackActions:   h.slackButtons(res, labels),
 	}, labels)
 }

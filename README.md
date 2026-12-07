@@ -371,6 +371,8 @@ set):
 | `webui_auth.password` | `VICTORIA_GATEWAY_WEBUI_AUTH_PASSWORD` |
 | `metrics_auth.password` | `VICTORIA_GATEWAY_METRICS_AUTH_PASSWORD` |
 | `alertmanager.password` | `VICTORIA_GATEWAY_ALERTMANAGER_PASSWORD` |
+| `notifications.channels[].bot_token` of a `type: slack` channel | `VICTORIA_GATEWAY_NOTIFY_<NAME>_BOT_TOKEN` (channel name upper-cased, non-alphanumerics → `_`, e.g. `slack-app` → `…_NOTIFY_SLACK_APP_BOT_TOKEN`; only `type: slack` channels read it) |
+| `slack_actions.signing_secret` | `VICTORIA_GATEWAY_SLACK_ACTIONS_SIGNING_SECRET` |
 
 Each one only overrides a field inside a block `config.yaml` already
 configures — `VICTORIA_GATEWAY_JUDGE_API_KEY` does nothing if there's no
@@ -757,6 +759,7 @@ these; none of them changes behavior or blocks startup:
 | A cloud escalation target and `rag.mask_log_excerpt` off (or RAG disabled, which masking needs) | Log lines reach the cloud model as they are. See **What data this stores, and where it goes**. |
 | `rag.enabled: true` and no `webui_auth` | `/incidents` and `/pending` show stored log excerpts to anyone who can reach the port. |
 | `telegram_actions` on, a cloud escalation target, and `escalation.max_per_hour: 0` | The escalate button has no hourly cap either. |
+| `slack_actions` on, a cloud escalation target, and `escalation.max_per_hour: 0` | Same, for the Slack escalate button. |
 
 *(v1.14.0.)*
 
@@ -961,6 +964,39 @@ product documentation, not a live test, so try it with a throwaway
 channel first. A Teams Adaptive Card message is limited to about 28 KB,
 which is why the example above truncates the text to 20000 bytes; nothing
 truncates it unless the template asks for it.
+
+#### Slack through an app's bot token: `type: slack`
+
+An incoming webhook can only post. To get [action
+buttons](#action-buttons-on-slack-notifications) on Slack, the message has
+to be posted by a Slack app with a bot token, because Slack only sends
+button presses for messages an app posted. `type: slack` does that with
+`chat.postMessage`:
+
+```yaml
+notifications:
+  channels:
+    - name: "slack-app"
+      type: slack
+      bot_token: ""                 # or VICTORIA_GATEWAY_NOTIFY_SLACK_APP_BOT_TOKEN
+      channel: "REPLACE-C0123456789" # the conversation ID, not "#alerts"
+  routes:
+    - default: true
+      channels: ["slack-app"]
+```
+
+The message is the same plain-text notification the other channels send
+(`.Text` above), escaped for Slack and split into Block Kit sections of at
+most 3000 characters (12000 in total, ending with the 「已截斷」 marker if
+cut). Sections are sent with `verbatim: true`, so Slack does not turn text
+in an LLM summary such as `@channel` into a mention; the price is that
+URLs are not auto-linked by the message itself. The app needs the
+`chat:write` scope and has to be in the channel (`/invite @your-app`);
+otherwise Slack answers `not_in_channel`, which is logged and counted as
+a failed push like any other. Transient failures (network, 429, 5xx) are
+retried twice; `ok:false` answers are not. `type: slack` takes no `url`
+or `body_template`. Without `slack_actions`, such a channel posts plain
+messages and nothing listens for presses.
 
 #### Getting alerts from something other than Alertmanager
 
@@ -2624,6 +2660,133 @@ audited (`telegram.ack` / `telegram.escalate` / `telegram.silence`, actor
 that, `telegram_actions` needs the audit log: `rag.enabled: true` with
 `rag.audit_log` left on, or the config is rejected at startup.
 
+### Action buttons on Slack notifications
+
+With `slack_actions` on, every notification sent through a [`type: slack`
+channel](#slack-through-an-apps-bot-token-type-slack) carries the same
+three buttons as Telegram (✅ ack, ☁️ escalate now, 🔕 silence), shown on
+the same conditions and doing exactly the same thing: the actions are one
+implementation shared by both transports. A Slack incoming webhook
+(`type: webhook` to `hooks.slack.com`) can't have buttons: Slack only
+sends presses for messages an app posted. With `slack_actions` on and no
+`type: slack` channel, the config is rejected with that explanation, and
+`doctor` warns about each incoming-webhook channel that won't get
+buttons.
+
+**Setting up the Slack app** (api.slack.com/apps → Create New App → From
+scratch):
+
+1. **OAuth & Permissions → Bot Token Scopes:** add `chat:write`. That is
+   the only scope needed: posting the notification, and the post-press
+   updates go through the press's `response_url`, which needs no token.
+   (`chat:write.public` is not needed if you invite the app to the
+   channel.) Install the app to the workspace and copy the **Bot User
+   OAuth Token** into the channel's `bot_token` (or
+   `VICTORIA_GATEWAY_NOTIFY_<NAME>_BOT_TOKEN`).
+2. **Interactivity & Shortcuts:** turn Interactivity on and set the
+   **Request URL** to `https://<your public host>/slack/interactions`.
+   Slack must be able to reach it over HTTPS (a reverse proxy or tunnel in
+   front of `listen_addr`); `doctor` prints the full URL when
+   `rag.public_base_url` is set. Leave Shortcuts and Select Menus empty.
+3. **Basic Information → App Credentials:** copy the **Signing Secret**
+   (not the deprecated Verification Token) into `slack_actions.signing_secret`
+   or `VICTORIA_GATEWAY_SLACK_ACTIONS_SIGNING_SECRET`.
+4. In Slack, `/invite @your-app` in the channel, and copy the channel ID
+   (channel details, bottom) into `channel`. Copy each allowed person's
+   member ID (profile → ⋮ → Copy member ID) into `allowed_user_ids`.
+
+```yaml
+notifications:
+  channels:
+    - name: "slack-app"
+      type: slack
+      bot_token: ""                       # VICTORIA_GATEWAY_NOTIFY_SLACK_APP_BOT_TOKEN
+      channel: "REPLACE-C0123456789"
+  routes:
+    - default: true
+      channels: ["slack-app"]
+rag:
+  enabled: true                           # required: every press is audited
+slack_actions:
+  enabled: true
+  allowed_user_ids: ["REPLACE-U0123ABCD"] # Slack member IDs; required
+  signing_secret: ""                      # VICTORIA_GATEWAY_SLACK_ACTIONS_SIGNING_SECRET
+  # button_ttl_sec: 3600                  # 60 to 86400
+  # silence_duration_sec: 3600            # 60 to 7200
+alertmanager:                             # optional; without it, no silence button
+  endpoint: "http://alertmanager:9093"
+```
+
+How a request is checked, in this order:
+
+1. **Size.** The body is read raw, capped at the same 4 MiB as the alert
+   webhooks (413 beyond that).
+2. **Slack's signature, before anything is parsed.** `X-Slack-Signature`
+   must equal `v0=` + hex HMAC-SHA256 over `v0:{X-Slack-Request-Timestamp}:{raw body}`
+   with the signing secret, compared in constant time, and the timestamp
+   must be within five minutes of the gateway's clock (either way).
+   Missing, wrong or stale: 401, counted in
+   `victoria_gateway_slack_actions_total{action="denied"}` as
+   `request_signature` / `request_stale` and logged, but not audited
+   (anyone can reach the URL; the audit log records what people did). This
+   endpoint is not behind `webhook_auth` or `webui_auth` (Slack can't send
+   either); the signature is its only authentication, and there is no
+   other way in.
+3. **The channel.** The press must come from one of the `type: slack`
+   channels' conversation IDs.
+4. **The person.** `user.id` must be in `allowed_user_ids`. As with
+   Telegram, the list is required and there is no "anyone in the channel"
+   mode: membership of a Slack channel is usually much wider than the set
+   of people who should be able to silence alerts or spend on a cloud
+   model, so an empty list is a startup error rather than "deny all" or
+   "allow all".
+5. **The button.** The button's value is `v1:<nonce>:<hmac>`, signed with
+   a key derived from the signing secret, so no second secret is needed.
+6. **The nonce.** Single use, with an expiry, held in memory exactly like
+   the Telegram buttons' (its own store; a restart makes old buttons
+   answer "expired"). A double click, or the same signed request replayed
+   within the five minutes, finds it used.
+
+Refusals at steps 3 to 6 are answered with an ephemeral message only the
+presser sees, audited as `slack.action_denied`, and counted. A carried-out
+action is audited as `slack.ack` / `slack.escalate` / `slack.silence` with
+actor `slack:<user id> (<username>)` and target `channel=<id>
+message=<ts>`; an escalation also writes the usual `escalation.trigger`
+entry (reason `slack button by user <id>`), and a silence's `createdBy` is
+`victoria-gateway (slack user <id>)`.
+
+Slack wants an answer within 3 seconds, so the gateway answers every valid
+request with an empty 200 straight away and does the work in the
+background (a shutdown waits for it like an analysis). It then posts to
+the press's `response_url`: the original message comes back with a line
+saying who did what (localized like the Telegram reply) above the
+remaining buttons, and without the button that was used; once none are
+left, the buttons row goes. When the action was refused for a reason that
+can pass (`escalation.max_per_hour` used up, Alertmanager failing), the
+button stays and only the presser is told why. The escalation result
+arrives as a new message, as on Telegram. `response_url` posts only go to
+`https://hooks.slack.com/`.
+
+Telegram and Slack buttons for the same alert are separate: acknowledging
+in one does not mark the other used. Escalation is still bounded by
+`escalation.max_per_hour` across both, and a second silence on the same
+alert is harmless (both expire). Two people pressing different buttons on
+the same message at the same moment can each see the other's button come
+back in their update (each update is built from the message as Slack sent
+it with the press); pressing a used button again only gets "already
+handled".
+
+**What is and is not verified:** everything above is tested against fake
+Slack servers on loopback (`httptest`): correctly signed `block_actions`
+payloads built in the shape Slack's reference documents, with the
+message's blocks echoed back; bad, missing and stale signatures; a
+tampered body; an unauthorized user and channel; a double click; a slow
+Alertmanager (the HTTP answer doesn't wait); the exact JSON sent to
+`chat.postMessage` and to `response_url`. The signature check is also
+tested against the worked example in Slack's request-verification guide.
+**It has not been run against a real Slack workspace**, so try it with a
+test channel first.
+
 ### Grafana dashboard
 
 `deploy/grafana-dashboard.json` is a 3-panel dashboard over the `incidents`
@@ -2810,7 +2973,7 @@ dependency it names and prints one line each (`OK`, `WARN`, `FAIL`,
 | Local models | `GET /v1/models` on the summarizer and each fallback |
 | Postgres | Connects, checks for the `dup_of` migration and embedding-model drift (`WARN` if either is off) |
 | Embedding | Embeds one fixed string, reports the dimension |
-| Notifications | Telegram: `getMe` (no message sent). Webhook channels: `SKIP` (no side-effect-free probe) |
+| Notifications | Telegram: `getMe` (no message sent). Slack (`type: slack`): `auth.test` (no message sent; scopes and channel membership are not checked). Webhook channels: `SKIP` (no side-effect-free probe). With `slack_actions` on, one line with the channels, the Interactivity Request URL to configure and the allowlist size (configuration only: nothing is sent to the endpoint), plus a `WARN` per Slack incoming-webhook channel, which gets no buttons |
 | Tracker | Reads the Gitea/GitHub repository's metadata; never creates or edits an issue |
 | Alertmanager | `GET /api/v2/status` (only with an `alertmanager:` block) |
 | Cloud targets | `SKIP` unless `--probe-cloud`, which sends one tiny billed chat request per chat-style target. `aws-devops-agent` and `gcp-cloud-assist` are never probed: any request starts a billed investigation |
@@ -2866,6 +3029,7 @@ unlabeled `0`.
 | `victoria_gateway_local_llm_breaker_open` (gauge, 1 = open) | `backend` | same; one series per backend with a breaker from startup, none if every breaker is off |
 | `victoria_gateway_mitigation_plan_total` (mitigation plans requested alongside a successful escalation; only `aws-devops-agent` with `mitigation_plan: true` today) | `target`, `result` (`ok`, `none`, `error`) | as for `escalations_total` |
 | `victoria_gateway_telegram_actions_total` (Telegram button presses, v1.14.0) | `action` (`ack`, `escalate`, `silence`, `denied`), `result` (outcome, or the refusal reason for `denied`) | same |
+| `victoria_gateway_slack_actions_total` (Slack button presses and refused requests to `/slack/interactions`) | `action` (`ack`, `escalate`, `silence`, `denied`), `result` (outcome; for `denied` the reason: `wrong_channel`, `user_not_allowed`, `bad_signature`, `expired`, `already_used`, or request-level `request_signature`, `request_stale`, `request_too_large`, `bad_payload`) | same |
 
 Label values are written with the text format's own escaping (only `\`,
 `"` and newline), so a route, target or channel name comes back from a

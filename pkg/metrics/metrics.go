@@ -78,6 +78,9 @@ type Counters struct {
 	// Telegram button presses (telegram_actions), by action and result.
 	telegramActionsTotal pairedCounter // action, result
 
+	// Slack button presses (slack_actions), by action and result.
+	slackActionsTotal pairedCounter // action, result
+
 	// Duration observations (sum + count pairs, enough for Grafana to
 	// graph an average) — deliberately not histograms: hand-rolling
 	// buckets buys little for a home-lab service, and this keeps the
@@ -636,6 +639,33 @@ func (c *Counters) writeTelegramActions(w io.Writer) {
 	}
 }
 
+// IncSlackActionsTotal counts one Slack button press or rejected request
+// to the interactivity endpoint: action is "ack", "escalate", "silence" or
+// "denied"; result is the outcome or, for "denied", the refusal reason
+// (including request-level ones such as "request_signature").
+func (c *Counters) IncSlackActionsTotal(action, result string) {
+	if c != nil {
+		c.slackActionsTotal.inc(action, result)
+	}
+}
+
+// writeSlackActions writes victoria_gateway_slack_actions_total, with an
+// unlabeled 0 until the first press like the Telegram one.
+func (c *Counters) writeSlackActions(w io.Writer) {
+	if c == nil {
+		c = &Counters{}
+	}
+	const name = "victoria_gateway_slack_actions_total"
+	_, _ = fmt.Fprintf(w, "# HELP %s Slack button presses, by action (ack, escalate, silence, or denied) and result (or refusal reason).\n# TYPE %s counter\n", name, name)
+	keys, counts := c.slackActionsTotal.snapshot()
+	if len(keys) == 0 {
+		_, _ = fmt.Fprintf(w, "%s 0\n", name)
+	}
+	for _, k := range keys {
+		_, _ = fmt.Fprintf(w, "%s{action=\"%s\",result=\"%s\"} %d\n", name, escapeLabelValue(k[0]), escapeLabelValue(k[1]), counts[k])
+	}
+}
+
 // Handler serves the counters at GET /metrics in Prometheus text
 // exposition format. Safe to call on a nil *Counters (renders every
 // counter as 0), matching the Inc methods' nil-safety above.
@@ -667,6 +697,7 @@ func (c *Counters) Handler() http.Handler {
 		c.writeLocalLLMHealth(w)
 		c.writeMitigationPlan(w)
 		c.writeTelegramActions(w)
+		c.writeSlackActions(w)
 		if c == nil {
 			return
 		}

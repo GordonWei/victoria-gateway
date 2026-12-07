@@ -3,6 +3,8 @@ package main
 // Telegram action buttons (telegram_actions): what each button does once
 // pkg/tgactions has verified the press. See that package's doc for the
 // checks that come first (chat, user allowlist, HMAC, single-use nonce).
+// issueButtons and execAction are transport-neutral: the Slack buttons
+// (slackactions.go) use them too, so both do exactly the same thing.
 
 import (
 	"github.com/gordonwei/victoria-gateway/pkg/i18n"
@@ -102,7 +104,39 @@ func (ta *telegramActions) run(ctx context.Context) {
 // an alertmanager block.
 func (h *handler) telegramButtons(res alertResult, labels map[string]string) []notify.Action {
 	ta := h.tgActions
-	if ta == nil || res.AnalyzedBy == "suppressed" {
+	if ta == nil {
+		return nil
+	}
+	return h.issueButtons("telegram_actions", ta.store, ta.signer, ta.env(), res, labels)
+}
+
+// buttonStore is the part of the nonce store issuing buttons needs
+// (tgactions.Store; kept behind an interface so the store can move).
+type buttonStore interface {
+	Issue(kinds []tgactions.Kind, payload any) (map[tgactions.Kind]string, error)
+}
+
+// actionEnv is what the actions need from the transport's config: the
+// Alertmanager client (nil: no silence button) and the silence length.
+type actionEnv struct {
+	silencer   silencer
+	silenceFor time.Duration
+}
+
+func (ta *telegramActions) env() actionEnv {
+	if ta == nil {
+		return actionEnv{}
+	}
+	return actionEnv{silencer: ta.silencer, silenceFor: ta.silenceFor}
+}
+
+// issueButtons registers one notification's buttons in store and returns
+// them signed with signer — the same decision for every transport:
+// nothing for a suppressed alert, escalate only for a local result on a
+// route with an escalation target, silence only with an alertmanager
+// block and an alertname.
+func (h *handler) issueButtons(logPrefix string, store buttonStore, signer *tgactions.Signer, env actionEnv, res alertResult, labels map[string]string) []notify.Action {
+	if res.AnalyzedBy == "suppressed" {
 		return nil
 	}
 	p := &actionPayload{alertName: res.AlertName, host: res.Host, labels: labels}
@@ -111,23 +145,23 @@ func (h *handler) telegramButtons(res alertResult, labels map[string]string) []n
 		p.esc = res.escInput
 		kinds = append(kinds, tgactions.KindEscalate)
 	}
-	if ta.silencer != nil && labels["alertname"] != "" {
+	if env.silencer != nil && labels["alertname"] != "" {
 		kinds = append(kinds, tgactions.KindSilence)
 	}
-	nonces, err := ta.store.Issue(kinds, p)
+	nonces, err := store.Issue(kinds, p)
 	if err != nil {
-		log.Printf("telegram_actions: could not issue buttons, sending without them: %v", err)
+		log.Printf("%s: could not issue buttons, sending without them: %v", logPrefix, err)
 		return nil
 	}
 	lang := h.summaryLanguage()
 	label := map[tgactions.Kind]string{
 		tgactions.KindAck:      i18n.T(lang, "✅ 確認"),
 		tgactions.KindEscalate: i18n.T(lang, "☁️ 立即升級"),
-		tgactions.KindSilence:  i18n.T(lang, "🔕 靜默 ") + shortDuration(ta.silenceFor),
+		tgactions.KindSilence:  i18n.T(lang, "🔕 靜默 ") + shortDuration(env.silenceFor),
 	}
 	out := make([]notify.Action, 0, len(kinds))
 	for _, k := range kinds {
-		out = append(out, notify.Action{Label: label[k], Data: ta.signer.Sign(nonces[k])})
+		out = append(out, notify.Action{Label: label[k], Data: signer.Sign(nonces[k])})
 	}
 	return out
 }
@@ -146,8 +180,28 @@ func telegramWho(u tgactions.User) string {
 	return fmt.Sprintf("user %d", u.ID)
 }
 
-// execTelegramAction carries out one verified press.
+// actionActor is who pressed a button, in the forms the actions write
+// down: who (shown in the chat reply), and transport/title/id for the
+// escalation reason and the silence's createdBy and comment.
+type actionActor struct {
+	who       string // "@oncall", "user 42"
+	transport string // "telegram", "slack"
+	title     string // "Telegram", "Slack"
+	id        string // the transport's user id
+}
+
+func telegramActor(u tgactions.User) actionActor {
+	return actionActor{who: telegramWho(u), transport: "telegram", title: "Telegram", id: fmt.Sprint(u.ID)}
+}
+
+// execTelegramAction carries out one verified Telegram press.
 func (h *handler) execTelegramAction(ctx context.Context, kind tgactions.Kind, payload any, user tgactions.User) tgactions.Outcome {
+	return h.execAction(ctx, kind, payload, telegramActor(user), h.tgActions.env())
+}
+
+// execAction carries out one verified press, whichever transport it came
+// from; only the wording of who did it differs.
+func (h *handler) execAction(ctx context.Context, kind tgactions.Kind, payload any, who actionActor, env actionEnv) tgactions.Outcome {
 	lang := h.summaryLanguage()
 	p, ok := payload.(*actionPayload)
 	if !ok {
@@ -158,22 +212,22 @@ func (h *handler) execTelegramAction(ctx context.Context, kind tgactions.Kind, p
 	case tgactions.KindAck:
 		return tgactions.Outcome{
 			Result: "ok", Detail: subject, Toast: i18n.T(lang, "已確認。"),
-			Reply: i18n.Tf(lang, "✅ %s 已確認處理 %s（%s）", telegramWho(user), p.alertName, p.host),
+			Reply: i18n.Tf(lang, "✅ %s 已確認處理 %s（%s）", who.who, p.alertName, p.host),
 		}
 	case tgactions.KindEscalate:
-		return h.telegramEscalate(p, user, subject)
+		return h.actionEscalate(p, who, subject)
 	case tgactions.KindSilence:
-		return h.telegramSilence(ctx, p, user, subject)
+		return h.actionSilence(ctx, p, who, env, subject)
 	}
 	return tgactions.Outcome{Result: "error", Detail: subject, Toast: i18n.T(lang, "不支援的動作。")}
 }
 
-func (h *handler) telegramEscalate(p *actionPayload, user tgactions.User, subject string) tgactions.Outcome {
+func (h *handler) actionEscalate(p *actionPayload, who actionActor, subject string) tgactions.Outcome {
 	lang := h.summaryLanguage()
 	if p.esc == nil || len(p.esc.steps) == 0 {
 		return tgactions.Outcome{Result: "no_target", Detail: subject, Toast: i18n.T(lang, "這則告警沒有可升級的雲端目標。")}
 	}
-	reason := fmt.Sprintf("telegram button by user %d", user.ID)
+	reason := fmt.Sprintf("%s button by user %s", who.transport, who.id)
 	if !h.allowEscalation() {
 		h.metrics.IncEscalationRateLimitedTotal(p.esc.steps[0].display)
 		h.auditEscalationRateLimited(p.esc.alert, reason)
@@ -203,7 +257,7 @@ func (h *handler) telegramEscalate(p *actionPayload, user tgactions.User, subjec
 	}()
 	return tgactions.Outcome{
 		Result: "ok", Detail: subject + " started=true", Toast: i18n.T(lang, "已送出升級，結果會另外推播。"),
-		Reply: i18n.Tf(lang, "☁️ %s 要求立即升級 %s（%s），分析中…", telegramWho(user), p.alertName, p.host),
+		Reply: i18n.Tf(lang, "☁️ %s 要求立即升級 %s（%s），分析中…", who.who, p.alertName, p.host),
 	}
 }
 
@@ -223,27 +277,26 @@ func silenceMatchers(labels map[string]string) []alertmanager.Matcher {
 	return m
 }
 
-func (h *handler) telegramSilence(ctx context.Context, p *actionPayload, user tgactions.User, subject string) tgactions.Outcome {
+func (h *handler) actionSilence(ctx context.Context, p *actionPayload, who actionActor, env actionEnv, subject string) tgactions.Outcome {
 	lang := h.summaryLanguage()
-	ta := h.tgActions
-	if ta == nil || ta.silencer == nil || p.labels["alertname"] == "" {
+	if env.silencer == nil || p.labels["alertname"] == "" {
 		return tgactions.Outcome{Result: "no_target", Detail: subject, Toast: i18n.T(lang, "沒有設定 Alertmanager，無法靜默。")}
 	}
-	dur := ta.silenceFor
+	dur := env.silenceFor
 	if limit := time.Duration(config.TelegramActionsMaxSilenceSec) * time.Second; dur > limit {
 		dur = limit // config validation already enforces this; belt and braces
 	}
 	sctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	id, err := ta.silencer.CreateSilence(sctx, silenceMatchers(p.labels), dur,
-		fmt.Sprintf("victoria-gateway (telegram user %d)", user.ID),
-		fmt.Sprintf("Silenced for %s from a victoria-gateway Telegram button; expires on its own.", dur))
+	id, err := env.silencer.CreateSilence(sctx, silenceMatchers(p.labels), dur,
+		fmt.Sprintf("victoria-gateway (%s user %s)", who.transport, who.id),
+		fmt.Sprintf("Silenced for %s from a victoria-gateway %s button; expires on its own.", dur, who.title))
 	if err != nil {
-		log.Printf("telegram_actions: create silence for %s: %v", subject, err)
+		log.Printf("%s_actions: create silence for %s: %v", who.transport, subject, err)
 		return tgactions.Outcome{Result: "error", Detail: subject, Release: true, Toast: i18n.T(lang, "建立靜默失敗，請稍後再試或到 Alertmanager 手動處理。")}
 	}
 	return tgactions.Outcome{
 		Result: "ok", Detail: fmt.Sprintf("%s silence_id=%s duration=%s", subject, id, dur), Toast: i18n.T(lang, "已靜默。"),
-		Reply: i18n.Tf(lang, "🔕 %s 已靜默 %s（%s）%s，到期自動解除（silence %s）", telegramWho(user), p.alertName, p.host, shortDuration(dur), id),
+		Reply: i18n.Tf(lang, "🔕 %s 已靜默 %s（%s）%s，到期自動解除（silence %s）", who.who, p.alertName, p.host, shortDuration(dur), id),
 	}
 }

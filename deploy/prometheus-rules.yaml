@@ -147,3 +147,11 @@ groups:
         annotations:
           summary: a Telegram button press was refused ({{ $labels.result }})
           description: Someone outside telegram_actions.allowed_user_ids, another chat, or edited callback data pressed a victoria-gateway button. Check the audit log for telegram.action_denied.
+
+      - alert: VictoriaGatewaySlackButtonRefused
+        expr: sum by (job, result) (increase(victoria_gateway_slack_actions_total{job="victoria-gateway", action="denied", result=~"bad_signature|user_not_allowed|wrong_channel"}[15m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: a Slack button press was refused ({{ $labels.result }})
+          description: Someone outside slack_actions.allowed_user_ids, another channel, or an edited button value pressed a victoria-gateway button. Check the audit log for slack.action_denied. (Unsigned requests to the endpoint are counted as request_signature and not alerted on.)

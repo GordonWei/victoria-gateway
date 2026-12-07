@@ -1,0 +1,30 @@
+===== slack/post-text =====
+🚨 DiskFull (192.0.2.6)
+
+磁碟 &lt;90%&gt; &amp; 成長中
+
+✅ 确认这条：
+https://vg.example.com/pending/7
+===== slack/post-blocks =====
+[{"text":{"text":"🚨 DiskFull (192.0.2.6)\n\n磁碟 &lt;90%&gt; &amp; 成長中\n\n✅ 确认这条：\nhttps://vg.example.com/pending/7","type":"mrkdwn","verbatim":true},"type":"section"},{"block_id":"vg_actions","elements":[{"action_id":"vg_action_0","text":{"emoji":true,"text":"✅ 确认","type":"plain_text"},"type":"button","value":"value-0"},{"action_id":"vg_action_1","text":{"emoji":true,"text":"☁️ 立即升级","type":"plain_text"},"type":"button","value":"value-1"},{"action_id":"vg_action_2","text":{"emoji":true,"text":"🔕 静音 1h","type":"plain_text"},"type":"button","value":"value-2"}],"type":"actions"}]
+===== slack/ack =====
+toast=已确认。
+reply=✅ @oncall 已确认处理 DiskFull（192.0.2.6）
+===== slack/escalate-no-target =====
+toast=这条告警没有可升级的云端目标。
+reply=
+===== slack/silence-no-alertname =====
+toast=没有配置 Alertmanager，无法静音。
+reply=
+===== slack/silence =====
+toast=已静音。
+reply=🔕 @oncall 已静音 DiskFull（192.0.2.6）1h，到期自动解除（silence sil-1）
+===== slack/ack-update =====
+[{"text":{"text":"🚨 DiskFull (192.0.2.6)\n\n磁碟 &lt;90%&gt; &amp; 成長中\n\n✅ 确认这条：\nhttps://vg.example.com/pending/7","type":"mrkdwn","verbatim":true},"type":"section"},{"elements":[{"emoji":true,"text":"✅ @oncall 已确认处理 DiskFull（192.0.2.6）","type":"plain_text"}],"type":"context"},{"block_id":"vg_actions","elements":[{"action_id":"vg_action_1","text":{"emoji":true,"text":"☁️ 立即升级","type":"plain_text"},"type":"button","value":"value-1"},{"action_id":"vg_action_2","text":{"emoji":true,"text":"🔕 静音 1h","type":"plain_text"},"type":"button","value":"value-2"}],"type":"actions"}]
+===== slack/responses =====
+{"replace_original":false,"response_type":"ephemeral","text":"这个按钮不属于本服务的通知群组。"}
+{"replace_original":false,"response_type":"ephemeral","text":"你没有权限使用这些按钮。"}
+{"replace_original":false,"response_type":"ephemeral","text":"按钮数据无效。"}
+{"replace_original":false,"response_type":"in_channel","text":"✅ user U0EXAMPLE1 已确认处理 DiskFull（192.0.2.6）"}
+{"replace_original":false,"response_type":"ephemeral","text":"这个按钮已经处理过了。"}
+{"replace_original":false,"response_type":"ephemeral","text":"这个按钮已过期（或服务重启过），请到 /pending 页面处理。"}

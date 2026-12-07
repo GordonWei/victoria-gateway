@@ -435,6 +435,15 @@ webhook_async: true
 #       type: webhook
 #       url: "https://hooks.slack.com/services/REPLACE/REPLACE/REPLACE"
 #       body_template: '{"text": {{json (slack .Text)}}}'
+#     # A Slack app posting with a bot token (chat.postMessage) instead of
+#     # an incoming webhook. Needed for slack_actions buttons below; works
+#     # without them too. channel is the conversation ID, not its name.
+#     # Token: prefer VICTORIA_GATEWAY_NOTIFY_SLACK_APP_BOT_TOKEN (the
+#     # channel name upper-cased, non-alphanumerics → _).
+#     - name: "slack-app"
+#       type: slack
+#       bot_token: ""
+#       channel: "REPLACE-C0123456789"
 #     - name: "teams-ops"
 #       type: webhook
 #       url: "REPLACE-teams-workflows-webhook-url"
@@ -459,6 +468,20 @@ webhook_async: true
 #   enabled: true
 #   allowed_user_ids: [0]          # REPLACE with Telegram user ids
 #   hmac_secret: ""                # 32+ chars; prefer VICTORIA_GATEWAY_TELEGRAM_ACTIONS_HMAC_SECRET
+#   # button_ttl_sec: 3600
+#   # silence_duration_sec: 3600   # at most 7200
+
+# Slack action buttons: the same acknowledge / escalate now / silence
+# buttons on every notifications channel of type slack (bot token, not an
+# incoming webhook — those can't carry buttons). Slack POSTs presses to
+# <public URL>/slack/interactions (set it as the app's Interactivity
+# Request URL); every request must carry a valid Slack signature. Off by
+# default; needs rag.enabled with the audit log on. Tested against a fake
+# Slack API only. See README "Action buttons on Slack notifications".
+# slack_actions:
+#   enabled: true
+#   allowed_user_ids: ["REPLACE-U0123ABCD"]   # Slack member IDs, required
+#   signing_secret: ""             # prefer VICTORIA_GATEWAY_SLACK_ACTIONS_SIGNING_SECRET
 #   # button_ttl_sec: 3600
 #   # silence_duration_sec: 3600   # at most 7200
 

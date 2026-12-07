@@ -285,8 +285,8 @@ func startupNotes(cfg *config.Config) []string {
 //     reach the cloud model as they are;
 //   - RAG on with no webui_auth: /incidents and /pending show log
 //     excerpts to anyone who can reach the port;
-//   - telegram_actions on with a cloud target and max_per_hour 0: the
-//     escalate button spends money with no cap.
+//   - telegram_actions or slack_actions on with a cloud target and
+//     max_per_hour 0: the escalate button spends money with no cap.
 func securityWarnings(cfg *config.Config) []string {
 	var w []string
 	ragOn := cfg.RAG != nil && cfg.RAG.Enabled
@@ -306,6 +306,9 @@ func securityWarnings(cfg *config.Config) []string {
 	}
 	if cfg.TelegramActionsEnabled() && (cfg.Cloud != nil || len(cfg.EscalationTargets) > 0) && cfg.Escalation.MaxPerHour == 0 {
 		w = append(w, "⚠️  telegram_actions is on with escalation.max_per_hour 0 (unlimited) — the escalate button is not rate limited")
+	}
+	if cfg.SlackActionsEnabled() && (cfg.Cloud != nil || len(cfg.EscalationTargets) > 0) && cfg.Escalation.MaxPerHour == 0 {
+		w = append(w, "⚠️  slack_actions is on with escalation.max_per_hour 0 (unlimited) — the escalate button is not rate limited")
 	}
 	return w
 }

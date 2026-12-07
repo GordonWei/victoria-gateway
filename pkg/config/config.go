@@ -160,6 +160,9 @@ type Config struct {
 	// TelegramActions, if enabled, adds action buttons to Telegram
 	// notifications. See TelegramActionsConfig.
 	TelegramActions *TelegramActionsConfig `yaml:"telegram_actions"`
+	// SlackActions, if enabled, adds the same buttons to type slack
+	// notification channels. See SlackActionsConfig.
+	SlackActions *SlackActionsConfig `yaml:"slack_actions"`
 }
 
 // NotificationsConfig declares named delivery channels and the routes
@@ -174,14 +177,18 @@ type NotificationsConfig struct {
 
 // NotifyChannelConfig is one named destination. Type selects which of
 // the remaining fields matter: "telegram" uses BotToken/ChatID,
-// "webhook" uses URL/Method/Headers.
+// "webhook" uses URL/Method/Headers, "slack" uses BotToken/Channel.
 type NotifyChannelConfig struct {
 	Name string `yaml:"name"`
-	Type string `yaml:"type"` // "telegram" or "webhook"
+	Type string `yaml:"type"` // "telegram", "webhook" or "slack"
 
-	// telegram
+	// telegram and slack (for slack, a Slack app's bot token; it can come
+	// from VICTORIA_GATEWAY_NOTIFY_<NAME>_BOT_TOKEN)
 	BotToken string `yaml:"bot_token"`
 	ChatID   int64  `yaml:"chat_id"`
+
+	// slack: the conversation ID to post to (C0123456789), not its name.
+	Channel string `yaml:"channel"`
 
 	// webhook
 	URL     string            `yaml:"url"`
@@ -1159,6 +1166,9 @@ func (c *Config) Validate() error {
 	if err := c.validateTelegramActions(); err != nil {
 		return err
 	}
+	if err := c.validateSlackActions(); err != nil {
+		return err
+	}
 	if err := ValidateMaintenanceWindows(c.MaintenanceWindows); err != nil {
 		return err
 	}
@@ -1599,6 +1609,10 @@ func (c *Config) validateNotifications() error {
 			if ch.BodyTemplate != "" {
 				return fmt.Errorf("%s: body_template only applies to type webhook", label)
 			}
+		case "slack":
+			if err := validateSlackChannel(label, ch); err != nil {
+				return err
+			}
 		case "webhook":
 			if ch.URL == "" {
 				return fmt.Errorf("%s: type webhook requires url", label)
@@ -1616,7 +1630,7 @@ func (c *Config) validateNotifications() error {
 				}
 			}
 		default:
-			return fmt.Errorf("%s: type must be \"telegram\" or \"webhook\", got %q", label, ch.Type)
+			return fmt.Errorf("%s: type must be \"telegram\", \"webhook\" or \"slack\", got %q", label, ch.Type)
 		}
 	}
 	sawDefault := false

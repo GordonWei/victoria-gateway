@@ -18,6 +18,7 @@ import (
 	"github.com/gordonwei/victoria-gateway/pkg/i18n"
 
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -75,6 +76,7 @@ type doctorStore interface {
 type doctorEnv struct {
 	http           *http.Client
 	telegramAPI    string
+	slackAPI       string
 	openStore      func(dsn string) (doctorStore, error)
 	buildCloud     func(label string, c *config.CloudConfig) (model.LLM, error)
 	buildLogSource func(label string, ls *config.LogSourceConfig, defaultLoki string) (aiops.LogSource, error)
@@ -86,6 +88,7 @@ func defaultDoctorEnv() doctorEnv {
 	return doctorEnv{
 		http:        &http.Client{},
 		telegramAPI: "https://api.telegram.org",
+		slackAPI:    notify.DefaultSlackAPIBase,
 		openStore: func(dsn string) (doctorStore, error) {
 			s, err := rag.OpenPostgres(dsn)
 			if err != nil {
@@ -115,6 +118,8 @@ func newNotifyChannel(ch config.NotifyChannelConfig) (notify.Channel, error) {
 			wh.SetBodyTemplate(tmpl)
 		}
 		return wh, nil
+	case "slack":
+		return notify.NewSlackChannel(ch.Name, ch.BotToken, ch.Channel), nil
 	}
 	return nil, fmt.Errorf("unknown channel type %q", ch.Type)
 }
@@ -266,6 +271,7 @@ func runDoctorChecks(cfg *config.Config, opts doctorOptions, env doctorEnv) []ch
 
 	// 5. Notification channels.
 	out = append(out, notificationChecks(cfg, opts, env)...)
+	out = append(out, slackActionsChecks(cfg)...)
 
 	// 6. Tracker.
 	if cfg.RAG != nil && cfg.RAG.Enabled && (cfg.RAG.Gitea != nil || cfg.RAG.GitHub != nil) {
@@ -511,6 +517,12 @@ func notificationChecks(cfg *config.Config, opts doctorOptions, env doctorEnv) [
 			}))
 			continue
 		}
+		if ch.Type == "slack" {
+			out = append(out, runCheck("notify", ch.Name+" (slack)", opts.timeout, func(ctx context.Context) (doctorStatus, string) {
+				return probeSlackToken(ctx, env, ch.BotToken)
+			}))
+			continue
+		}
 		if ch.Type != "telegram" {
 			out = append(out, checkResult{Category: "notify", Name: ch.Name + " (" + ch.Type + ")", Status: statusSkip, Detail: "no side-effect-free probe; pass --send-test to push a [TEST] message"})
 			continue
@@ -522,6 +534,69 @@ func notificationChecks(cfg *config.Config, opts doctorOptions, env doctorEnv) [
 			}
 			return httpCheck(env.http, req, "getMe")
 		}))
+	}
+	return out
+}
+
+// probeSlackToken calls auth.test, which only reports who the token is
+// (no message is posted). The token goes in the Authorization header.
+func probeSlackToken(ctx context.Context, env doctorEnv, token string) (doctorStatus, string) {
+	base := env.slackAPI
+	if base == "" {
+		base = notify.DefaultSlackAPIBase
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(base, "/")+"/auth.test", nil)
+	if err != nil {
+		return statusFail, err.Error()
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := env.http.Do(req)
+	if err != nil {
+		return statusFail, "auth.test: request failed"
+	}
+	defer func() { _ = resp.Body.Close() }()
+	var r struct {
+		OK    bool   `json:"ok"`
+		Error string `json:"error"`
+		Team  string `json:"team"`
+		User  string `json:"user"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&r); err != nil {
+		return statusFail, fmt.Sprintf("auth.test: status %d, undecodable answer", resp.StatusCode)
+	}
+	if !r.OK {
+		return statusFail, fmt.Sprintf("auth.test: %s (status %d)", r.Error, resp.StatusCode)
+	}
+	return statusOK, fmt.Sprintf("auth.test: bot %q in workspace %q (no message sent; chat:write and channel membership are not checked)", r.User, r.Team)
+}
+
+// slackActionsChecks reports slack_actions without touching Slack: it is
+// configuration only (the Request URL can't be probed from here, and
+// nothing Slack offers checks it without a real press). Absent when the
+// block is absent, so other configs print the same report as before.
+func slackActionsChecks(cfg *config.Config) []checkResult {
+	if !cfg.SlackActionsEnabled() {
+		return nil
+	}
+	sc := cfg.SlackActions
+	var names []string
+	for _, ch := range cfg.SlackChannels() {
+		names = append(names, ch.Name+" → "+ch.Channel)
+	}
+	reqURL := config.SlackInteractionsPath
+	where := "Interactivity Request URL path"
+	if cfg.RAG != nil && cfg.RAG.PublicBaseURL != "" {
+		reqURL = strings.TrimRight(cfg.RAG.PublicBaseURL, "/") + config.SlackInteractionsPath
+		where = "Interactivity Request URL (from rag.public_base_url)"
+	}
+	out := []checkResult{{Category: "notify", Name: "slack_actions", Status: statusOK, Detail: fmt.Sprintf(
+		"buttons on %s; %s %s; %d allowed user(s); signing secret set; not probed — press a button once to confirm",
+		strings.Join(names, ", "), where, reqURL, len(sc.AllowedUserIDs))}}
+	for _, ch := range cfg.Notifications.Channels {
+		if config.IsSlackIncomingWebhook(ch) {
+			out = append(out, checkResult{Category: "notify", Name: "slack_actions " + ch.Name, Status: statusWarn,
+				Detail: "channel " + ch.Name + " is a Slack incoming webhook: its messages get no buttons (only messages a Slack app posts with a bot token — type: slack — can be interactive)"})
+		}
 	}
 	return out
 }
@@ -694,6 +769,9 @@ func newRedactor(cfg *config.Config) *redactor {
 	}
 	if cfg.TelegramActions != nil {
 		add(cfg.TelegramActions.HMACSecret)
+	}
+	if cfg.SlackActions != nil {
+		add(cfg.SlackActions.SigningSecret)
 	}
 	// Longest first, so a DSN is replaced whole before its password is.
 	sort.Slice(s, func(i, j int) bool { return len(s[i]) > len(s[j]) })

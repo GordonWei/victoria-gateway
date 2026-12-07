@@ -1,0 +1,30 @@
+===== slack/post-text =====
+🚨 DiskFull (192.0.2.6)
+
+磁碟 &lt;90%&gt; &amp; 成長中
+
+✅ Confirm this one:
+https://vg.example.com/pending/7
+===== slack/post-blocks =====
+[{"text":{"text":"🚨 DiskFull (192.0.2.6)\n\n磁碟 &lt;90%&gt; &amp; 成長中\n\n✅ Confirm this one:\nhttps://vg.example.com/pending/7","type":"mrkdwn","verbatim":true},"type":"section"},{"block_id":"vg_actions","elements":[{"action_id":"vg_action_0","text":{"emoji":true,"text":"✅ Ack","type":"plain_text"},"type":"button","value":"value-0"},{"action_id":"vg_action_1","text":{"emoji":true,"text":"☁️ Escalate now","type":"plain_text"},"type":"button","value":"value-1"},{"action_id":"vg_action_2","text":{"emoji":true,"text":"🔕 Silence 1h","type":"plain_text"},"type":"button","value":"value-2"}],"type":"actions"}]
+===== slack/ack =====
+toast=Acknowledged.
+reply=✅ @oncall acknowledged DiskFull (192.0.2.6)
+===== slack/escalate-no-target =====
+toast=This alert has no cloud target to escalate to.
+reply=
+===== slack/silence-no-alertname =====
+toast=No Alertmanager is configured, so it can't be silenced.
+reply=
+===== slack/silence =====
+toast=Silenced.
+reply=🔕 @oncall silenced DiskFull (192.0.2.6) for 1h; it expires on its own (silence sil-1)
+===== slack/ack-update =====
+[{"text":{"text":"🚨 DiskFull (192.0.2.6)\n\n磁碟 &lt;90%&gt; &amp; 成長中\n\n✅ Confirm this one:\nhttps://vg.example.com/pending/7","type":"mrkdwn","verbatim":true},"type":"section"},{"elements":[{"emoji":true,"text":"✅ @oncall acknowledged DiskFull (192.0.2.6)","type":"plain_text"}],"type":"context"},{"block_id":"vg_actions","elements":[{"action_id":"vg_action_1","text":{"emoji":true,"text":"☁️ Escalate now","type":"plain_text"},"type":"button","value":"value-1"},{"action_id":"vg_action_2","text":{"emoji":true,"text":"🔕 Silence 1h","type":"plain_text"},"type":"button","value":"value-2"}],"type":"actions"}]
+===== slack/responses =====
+{"replace_original":false,"response_type":"ephemeral","text":"This button doesn't belong to this service's notification chat."}
+{"replace_original":false,"response_type":"ephemeral","text":"You're not allowed to use these buttons."}
+{"replace_original":false,"response_type":"ephemeral","text":"Invalid button data."}
+{"replace_original":false,"response_type":"in_channel","text":"✅ user U0EXAMPLE1 acknowledged DiskFull (192.0.2.6)"}
+{"replace_original":false,"response_type":"ephemeral","text":"This button was already handled."}
+{"replace_original":false,"response_type":"ephemeral","text":"This button has expired (or the service restarted); use the /pending page instead."}

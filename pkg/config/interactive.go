@@ -206,6 +206,7 @@ func (c *Config) validateTelegramActions() error {
 // blocks. Like the rest, a variable only fills in a block that config.yaml
 // already has.
 func applyInteractiveEnvOverrides(cfg *Config) {
+	applySlackEnvOverrides(cfg)
 	if cfg.MCP != nil && cfg.MCP.HTTP != nil {
 		if v := os.Getenv("VICTORIA_GATEWAY_MCP_BEARER_TOKEN"); v != "" {
 			cfg.MCP.HTTP.BearerToken = v
