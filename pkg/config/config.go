@@ -191,7 +191,7 @@ type NotifyChannelConfig struct {
 	// rendering of this Go text/template — for endpoints that want their
 	// own schema (a Slack or Teams incoming webhook). Fields: .AlertName
 	// .Host .Summary .AnalyzedBy .EscalatedTo .Error .PendingURL
-	// .MitigationNote .Similar and .Text (the whole notification as plain
+	// .MitigationNote .Note .Similar and .Text (the whole notification as plain
 	// text); use {{json .Field}} for anything free-form so it is quoted
 	// and escaped. The result must be valid JSON. See the README's
 	// "Slack, Teams and other chat webhooks".
@@ -737,6 +737,14 @@ type CloudConfig struct {
 	// and why that only makes sense when the alert being escalated is
 	// itself about AWS infrastructure.
 	DevOpsAgent *DevOpsAgentConfig `yaml:"aws_devops_agent"`
+
+	// AllowedSources limits which alert sources may escalate to this
+	// target: "alertmanager", "grafana", or "generic:<name>" (see
+	// AlertSourceIDs). A source not on the list skips this target and
+	// tries the next one in the route's chain. Unset (the default) means
+	// every source may, exactly as before the field existed. See
+	// validateEscalationGuards.
+	AllowedSources []string `yaml:"allowed_sources"`
 }
 
 // DevOpsAgentConfig points at a local `aws-devops-agent mcp` installation
@@ -777,6 +785,37 @@ type EscalationConfig struct {
 	// more alerts than intended — an alert that would have escalated but
 	// hits the cap stays on the local result instead of failing.
 	MaxPerHour int `yaml:"max_per_hour"`
+	// SkipIfRecentlyConfirmed keeps an alert on the local model when a
+	// person confirmed an incident with the same (alertname, host) within
+	// the last WithinHours hours. Nil (the default) changes nothing.
+	SkipIfRecentlyConfirmed *SkipIfRecentlyConfirmedConfig `yaml:"skip_if_recently_confirmed"`
+}
+
+// SkipIfRecentlyConfirmedConfig is escalation.skip_if_recently_confirmed.
+//
+// "Confirmed" is all the RAG store records: a person attached a
+// resolution to the incident (the /pending confirm form, `note`, `sync`
+// or a tracker webhook). The store has no field saying whether that
+// resolution was "known noise" or "real problem, fixed", so this rule
+// can't tell them apart either: any recent confirmation of the same
+// (alertname, host) counts. Bypass exists for the alerts where that is
+// the wrong call.
+type SkipIfRecentlyConfirmedConfig struct {
+	// WithinHours is how far back a confirmation counts. 0 turns the
+	// rule off.
+	WithinHours int `yaml:"within_hours"`
+	// Bypass lists label matcher sets (same glob syntax as
+	// hybrid_routes); an alert matching any one of them escalates as
+	// usual even when recently confirmed, e.g. [{severity: critical}].
+	Bypass []map[string]string `yaml:"bypass"`
+}
+
+// Window is WithinHours as a duration (0 when off or unset).
+func (s *SkipIfRecentlyConfirmedConfig) Window() time.Duration {
+	if s == nil || s.WithinHours <= 0 {
+		return 0
+	}
+	return time.Duration(s.WithinHours) * time.Hour
 }
 
 // JudgeConfig enables an independent second opinion from TypeSafe AI's
@@ -1124,6 +1163,9 @@ func (c *Config) Validate() error {
 		return err
 	}
 	if err := c.AlertSources.validate(); err != nil {
+		return err
+	}
+	if err := c.validateEscalationGuards(); err != nil {
 		return err
 	}
 	return nil
