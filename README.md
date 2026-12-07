@@ -572,6 +572,8 @@ networks:
     internal: true
 ```
 
+[`deploy/quickstart/local`](deploy/quickstart/local) runs exactly this.
+
 A remote Engine over TLS takes `endpoint: "https://host:2376"` with
 `ca_file`, and `cert_file` + `key_file` for a client certificate.
 
