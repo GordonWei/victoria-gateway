@@ -311,6 +311,7 @@ func runDoctorChecks(cfg *config.Config, opts doctorOptions, env doctorEnv) []ch
 
 	// 8. Cloud escalation targets.
 	out = append(out, cloudChecks(cfg, opts, env)...)
+	out = append(out, escalationGuardChecks(cfg)...)
 	return out
 }
 

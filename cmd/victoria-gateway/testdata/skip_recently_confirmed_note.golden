@@ -1,0 +1,36 @@
+===== zh-TW telegram =====
+🚨 <b>LogSourceSilent</b> (192.0.2.6)
+
+s
+
+ℹ️ 同一告警與主機在 6 小時內已由人工確認過（incident 17），這次只用本地模型分析，未升級。
+===== zh-TW plain =====
+🚨 LogSourceSilent (192.0.2.6)
+
+s
+
+ℹ️ 同一告警與主機在 6 小時內已由人工確認過（incident 17），這次只用本地模型分析，未升級。
+===== zh-CN telegram =====
+🚨 <b>LogSourceSilent</b> (192.0.2.6)
+
+s
+
+ℹ️ 同一告警与主机在 6 小时内已由人工确认过（incident 17），这次只用本地模型分析，未升级。
+===== zh-CN plain =====
+🚨 LogSourceSilent (192.0.2.6)
+
+s
+
+ℹ️ 同一告警与主机在 6 小时内已由人工确认过（incident 17），这次只用本地模型分析，未升级。
+===== en telegram =====
+🚨 <b>LogSourceSilent</b> (192.0.2.6)
+
+s
+
+ℹ️ The same alert on this host was confirmed by a person within the last 6h (incident 17), so this one was analyzed by the local model only and not escalated.
+===== en plain =====
+🚨 LogSourceSilent (192.0.2.6)
+
+s
+
+ℹ️ The same alert on this host was confirmed by a person within the last 6h (incident 17), so this one was analyzed by the local model only and not escalated.

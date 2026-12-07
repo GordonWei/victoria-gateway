@@ -36,6 +36,9 @@ type escalationStep struct {
 	// to": the target name in hybrid mode, the provider in legacy mode.
 	display string
 	llm     model.LLM
+	// allowedSources is the target's allowed_sources: nil means every
+	// alert source may escalate here. See escalationStep.allows.
+	allowedSources []string
 }
 
 // metricLabel is the route label on per-route metrics: the route's name
@@ -125,7 +128,7 @@ func buildHybridRouter(cfg *config.Config) (*hybridRouter, error) {
 			if !ok {
 				return nil, fmt.Errorf("%s: escalation %q is not defined under escalation_targets", name, esc)
 			}
-			target.escalations = append(target.escalations, escalationStep{name: esc, display: esc, llm: c})
+			target.escalations = append(target.escalations, escalationStep{name: esc, display: esc, llm: c, allowedSources: cfg.EscalationTargets[esc].AllowedSources})
 		}
 		r.routes = append(r.routes, hybridRoute{matchers: hr.Matchers, isDefault: hr.Default, target: target})
 	}

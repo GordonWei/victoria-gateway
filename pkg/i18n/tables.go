@@ -135,7 +135,8 @@ var zhCN = map[string]string{
 	"🔍 稽核紀錄（最近":                                               "🔍 审计记录（最近",
 	"🔕 %s 已靜默 %s（%s）%s，到期自動解除（silence %s）":                    "🔕 %s 已静音 %s（%s）%s，到期自动解除（silence %s）",
 	"🔕 靜默 ": "🔕 静音 ",
-	"。":     "。",
+	"同一告警與主機在 %d 小時內已由人工確認過（incident %d），這次只用本地模型分析，未升級。": "同一告警与主机在 %d 小时内已由人工确认过（incident %d），这次只用本地模型分析，未升级。",
+	"。": "。",
 }
 
 // en is English. Sentence-ending entries carry a trailing space where
@@ -271,5 +272,6 @@ var en = map[string]string{
 	"🔍 稽核紀錄（最近":                                               "🔍 Audit log (latest",
 	"🔕 %s 已靜默 %s（%s）%s，到期自動解除（silence %s）":                    "🔕 %s silenced %s (%s) for %s; it expires on its own (silence %s)",
 	"🔕 靜默 ": "🔕 Silence ",
-	"。":     ".",
+	"同一告警與主機在 %d 小時內已由人工確認過（incident %d），這次只用本地模型分析，未升級。": "The same alert on this host was confirmed by a person within the last %dh (incident %d), so this one was analyzed by the local model only and not escalated.",
+	"。": ".",
 }

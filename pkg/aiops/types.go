@@ -38,6 +38,14 @@ type Alert struct {
 	EndsAt       string            `json:"endsAt"`   // RFC3339; "0001-01-01T00:00:00Z" while firing
 	GeneratorURL string            `json:"generatorURL"`
 	Fingerprint  string            `json:"fingerprint"`
+
+	// Source is the webhook the alert arrived on ("alertmanager",
+	// "grafana", "generic:<name>"), the identifier escalation targets'
+	// allowed_sources lists. Not part of any sender's payload: the
+	// webhook handler overwrites whatever a body put here, so a sender
+	// can't claim to be another source. Serialized only so the webhook
+	// outbox keeps it across a restart.
+	Source string `json:"victoria_gateway_source,omitempty"`
 }
 
 // Host returns the label this alert uses to identify the affected machine.

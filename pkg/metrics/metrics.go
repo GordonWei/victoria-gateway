@@ -36,7 +36,13 @@ type Counters struct {
 	escalationFailuresTotal    labeledCounter // target
 	escalationRateLimitedTotal labeledCounter // target
 	escalationNoTargetTotal    labeledCounter // route (there is no target to name)
-	logQueryRefusedTotal       labeledCounter // log_source
+	// escalationSourceDeniedTotal counts targets an alert skipped because
+	// its source isn't in the target's allowed_sources.
+	escalationSourceDeniedTotal labeledCounter // target
+	// escalationSkippedConfirmedTotal counts escalations skipped by
+	// escalation.skip_if_recently_confirmed.
+	escalationSkippedConfirmedTotal labeledCounter // route
+	logQueryRefusedTotal            labeledCounter // log_source
 
 	dedupSkippedTotal               atomic.Int64
 	localLLMQueued                  atomic.Int64
@@ -310,6 +316,23 @@ func (c *Counters) IncEscalationNoTargetTotal(route string) {
 	}
 }
 
+// IncEscalationSourceDeniedTotal counts an escalation target skipped
+// because the alert's source isn't in its allowed_sources.
+func (c *Counters) IncEscalationSourceDeniedTotal(target string) {
+	if c != nil {
+		c.escalationSourceDeniedTotal.inc(target)
+	}
+}
+
+// IncEscalationSkippedRecentlyConfirmedTotal counts an escalation skipped
+// because the same (alertname, host) was confirmed by a person recently
+// (escalation.skip_if_recently_confirmed).
+func (c *Counters) IncEscalationSkippedRecentlyConfirmedTotal(route string) {
+	if c != nil {
+		c.escalationSkippedConfirmedTotal.inc(route)
+	}
+}
+
 func (c *Counters) IncEscalationRateLimitedTotal(target string) {
 	if c != nil {
 		c.escalationRateLimitedTotal.inc(target)
@@ -515,6 +538,8 @@ func (c *Counters) snapshot() []counterDef {
 		{name: "victoria_gateway_escalation_failures_total", help: "Escalation attempts where the cloud call itself failed (fell back to the next target, or the local result).", label: "target", lc: &c.escalationFailuresTotal},
 		{name: "victoria_gateway_escalation_rate_limited_total", help: "Escalations skipped because escalation.max_per_hour was already reached (stayed on the local result).", label: "target", lc: &c.escalationRateLimitedTotal},
 		{name: "victoria_gateway_escalation_no_target_total", help: "Alerts that would have escalated but whose route has no escalation target (stayed on the local result).", label: "route", lc: &c.escalationNoTargetTotal},
+		{name: "victoria_gateway_escalation_source_denied_total", help: "Escalation targets skipped because the alert's source is not in the target's allowed_sources.", label: "target", lc: &c.escalationSourceDeniedTotal},
+		{name: "victoria_gateway_escalation_skipped_recently_confirmed_total", help: "Escalations skipped because the same alertname and host were confirmed by a person recently (escalation.skip_if_recently_confirmed; stayed on the local result).", label: "route", lc: &c.escalationSkippedConfirmedTotal},
 		{name: "victoria_gateway_rag_capture_total", help: "Incidents successfully captured as a Pending RAG record.", val: c.ragCaptureTotal.Load()},
 		{name: "victoria_gateway_rag_capture_failures_total", help: "RAG capture attempts that failed (embedding or Postgres insert error).", val: c.ragCaptureFailuresTotal.Load()},
 		{name: "victoria_gateway_rag_search_failures_total", help: "RAG past-incident lookups that failed (embedding or Postgres search error).", val: c.ragSearchFailuresTotal.Load()},

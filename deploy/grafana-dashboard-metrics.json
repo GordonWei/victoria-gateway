@@ -340,6 +340,24 @@
           },
           "expr": "sum by (route) (rate(victoria_gateway_escalation_no_target_total{job=\"$job\"}[$__rate_interval]))",
           "legendFormat": "no target {{route}}"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoria-gateway-prometheus"
+          },
+          "expr": "sum by (target) (rate(victoria_gateway_escalation_source_denied_total{job=\"$job\"}[$__rate_interval]))",
+          "legendFormat": "source denied {{target}}"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoria-gateway-prometheus"
+          },
+          "expr": "sum by (route) (rate(victoria_gateway_escalation_skipped_recently_confirmed_total{job=\"$job\"}[$__rate_interval]))",
+          "legendFormat": "skipped, recently confirmed {{route}}"
         }
       ],
       "fieldConfig": {

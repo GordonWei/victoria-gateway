@@ -798,6 +798,9 @@ type alertResult struct {
 	// mitigationNote is the one-line pointer to an escalation's
 	// mitigation plan for notifications (see mitigationNote()).
 	mitigationNote string
+	// note is a one-line explanation for the notification when an
+	// escalation guard kept this alert local (see escalation_guard.go).
+	note string
 	// escInput is set only when telegram_actions is on and this alert
 	// stayed on a local result with somewhere to escalate to: what the
 	// escalate button reruns.
@@ -889,6 +892,9 @@ func (h *handler) handleAlertWebhook(w http.ResponseWriter, r *http.Request, sou
 			continue
 		}
 
+		// Always overwritten: a body that set this field itself must not
+		// get to claim another source's allowed_sources.
+		alert.Source = alertSourceID(source)
 		toProcess = append(toProcess, alert)
 	}
 
@@ -1068,11 +1074,24 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 	// be made (max_per_hour used up) or fails. Jev is skipped on this
 	// path, as on the local-unavailable one below: it judges a local
 	// summary, and the escalation decision is already made.
+	//
+	// gate applies allowed_sources and escalation.skip_if_recently_confirmed
+	// at each point below where an escalation would happen; with neither
+	// configured it hands back route.escalations unchanged.
+	gate := h.newEscalationGate(alert, route)
 	cloudTried := false
 	if first, reason := h.cloudFirst(res.AlertName, route); first {
 		cloudTried = true
-		if !h.allowEscalation() {
-			h.metrics.IncEscalationRateLimitedTotal(route.escalations[0].display)
+		steps, allowed, why := gate.check(reason)
+		if !allowed {
+			res.note = gate.note
+			if h.summarizer == nil {
+				log.Printf("aiops: alert %q not analyzed: %s, and there is no local summarizer to fall back to (cloud-only)", res.AlertName, why)
+				res.Error = fmt.Sprintf("cloud analysis skipped: %s, and no local summarizer is configured to fall back to", why)
+				return
+			}
+		} else if !h.allowEscalation() {
+			h.metrics.IncEscalationRateLimitedTotal(steps[0].display)
 			h.auditEscalationRateLimited(alert, reason)
 			if h.summarizer == nil {
 				log.Printf("aiops: alert %q not analyzed: escalation.max_per_hour is already reached this hour, and there is no local summarizer to fall back to (cloud-only)", res.AlertName)
@@ -1081,7 +1100,7 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 			}
 			log.Printf("aiops: alert %q would go to the cloud (%s) but escalation.max_per_hour is already reached this hour; analyzing with the local model instead", res.AlertName, reason)
 		} else {
-			cloudResult, step, cloudErr := h.runEscalation(route.escalations, alert, logs, ragContext, reason)
+			cloudResult, step, cloudErr := h.runEscalation(steps, alert, logs, ragContext, reason)
 			cloudResult = h.maskResult(cloudResult)
 			if cloudErr == nil {
 				res.AnalyzedBy = "cloud"
@@ -1117,14 +1136,20 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 		// escalate to: hand the alert over instead of failing it. Jev is
 		// skipped — it judges the local summary, and there isn't one.
 		log.Printf("aiops: local summarizer unavailable for alert %q, escalating instead: %v", res.AlertName, err)
+		steps, allowed, why := gate.check(reasonLocalUnavailable)
+		if !allowed {
+			res.note = gate.note
+			res.Error = fmt.Sprintf("summarize: %v; cloud escalation skipped: %s", err, why)
+			return
+		}
 		if !h.allowEscalation() {
 			log.Printf("aiops: alert %q would escalate (%s) but escalation.max_per_hour is already reached this hour", res.AlertName, reasonLocalUnavailable)
-			h.metrics.IncEscalationRateLimitedTotal(route.escalations[0].display)
+			h.metrics.IncEscalationRateLimitedTotal(steps[0].display)
 			h.auditEscalationRateLimited(alert, reasonLocalUnavailable)
 			res.Error = fmt.Sprintf("summarize: %v; cloud escalation skipped: escalation.max_per_hour reached", err)
 			return
 		}
-		cloudResult, step, cloudErr := h.runEscalation(route.escalations, alert, logs, ragContext, reasonLocalUnavailable)
+		cloudResult, step, cloudErr := h.runEscalation(steps, alert, logs, ragContext, reasonLocalUnavailable)
 		cloudResult = h.maskResult(cloudResult)
 		if cloudErr != nil {
 			res.Error = fmt.Sprintf("summarize: %v; cloud escalation (%s) also failed: %v", err, reasonLocalUnavailable, cloudErr)
@@ -1163,9 +1188,17 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 		h.metrics.IncEscalationNoTargetTotal(route.metricLabel())
 		escalate = false
 	}
+	var steps []escalationStep
+	if escalate {
+		var allowed bool
+		if steps, allowed, _ = gate.check(reason); !allowed {
+			res.note = gate.note
+			escalate = false
+		}
+	}
 	if escalate && !h.allowEscalation() {
 		log.Printf("aiops: alert %q would escalate (%s) but escalation.max_per_hour is already reached this hour; staying on the local result", res.AlertName, reason)
-		h.metrics.IncEscalationRateLimitedTotal(route.escalations[0].display)
+		h.metrics.IncEscalationRateLimitedTotal(steps[0].display)
 		h.auditEscalationRateLimited(alert, reason)
 		escalate = false
 	}
@@ -1174,7 +1207,7 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 		// summary is still a real (if less confident) answer, and an
 		// operator seeing it plus runEscalation's log lines knows to
 		// double-check it themselves rather than getting nothing.
-		if cloudResult, step, cloudErr := h.runEscalation(route.escalations, alert, logs, ragContext, reason); cloudErr == nil {
+		if cloudResult, step, cloudErr := h.runEscalation(steps, alert, logs, ragContext, reason); cloudErr == nil {
 			result = h.maskResult(cloudResult)
 			res.AnalyzedBy = "cloud"
 			res.EscalatedTo = step.display
@@ -1185,8 +1218,12 @@ func (h *handler) summarizeOne(alert aiops.Alert) (res alertResult) {
 	var issue int64
 	res.pendingID, issue = h.captureIncident(alert, logs, result, res.AnalyzedBy, res.EscalatedTo)
 	res.mitigationNote = h.mitigationNote(res.AlertName, result.Mitigation, issue)
-	if h.tgActions != nil && res.AnalyzedBy == "local" && len(route.escalations) > 0 {
-		res.escInput = &escalationInput{alert: alert, logs: logs, ragContext: ragContext, steps: route.escalations}
+	// The escalate button reruns on the targets this alert's source may
+	// use (allowed_sources applies to a button press like any other
+	// escalation); no such target, no button. skip_if_recently_confirmed
+	// doesn't remove it: pressing it is a person deciding to escalate.
+	if h.tgActions != nil && res.AnalyzedBy == "local" && len(gate.allowed) > 0 {
+		res.escInput = &escalationInput{alert: alert, logs: logs, ragContext: ragContext, steps: gate.allowed}
 	}
 	return
 }
@@ -1443,6 +1480,7 @@ func (h *handler) notifyResult(res alertResult, labels map[string]string) {
 		PendingURL:  pendingURL,
 
 		MitigationNote: res.mitigationNote,
+		Note:           res.note,
 		Lang:           h.summaryLanguage(),
 		Actions:        h.telegramButtons(res, labels),
 	}, labels)

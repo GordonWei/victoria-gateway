@@ -158,14 +158,14 @@ func buildLegacyEscalations(cfg *config.Config, cloud model.LLM) ([]escalationSt
 	if cloud == nil {
 		return nil, nil
 	}
-	steps := []escalationStep{{display: providerName(cfg.Cloud), llm: cloud}}
+	steps := []escalationStep{{display: providerName(cfg.Cloud), llm: cloud, allowedSources: cfg.Cloud.AllowedSources}}
 	for i, fb := range cfg.CloudFallbacks {
 		label := fmt.Sprintf("cloud_fallbacks[%d]", i)
 		c, err := buildCloud(label, fb)
 		if err != nil {
 			return nil, err
 		}
-		steps = append(steps, escalationStep{name: label, display: providerName(fb) + " (" + label + ")", llm: c})
+		steps = append(steps, escalationStep{name: label, display: providerName(fb) + " (" + label + ")", llm: c, allowedSources: fb.AllowedSources})
 	}
 	return steps, nil
 }
@@ -263,6 +263,7 @@ func startupNotes(cfg *config.Config) []string {
 				strings.Join(missing, ", ")))
 		}
 	}
+	notes = append(notes, escalationGuardNotes(cfg)...)
 	if cfg.CloudOnly() {
 		notes = append(notes, "⚠️  no summarizer configured: every alert goes to the cloud, and if that call fails (or escalation.max_per_hour is used up) the alert gets an error instead of a local answer")
 	}
