@@ -641,6 +641,27 @@ for later use shouldn't be able to silently turn a whole feature on by
 itself. (`VICTORIA_GATEWAY_CONFIG`, which picks *which* config.yaml to
 load, is unrelated to this table and already existed.)
 
+### Log window and error lines first
+
+The log query covers `startsAt − lookback_sec` to now. A rule that counts
+errors over a range *and* waits a `for:` period fires well after the first
+bad line (a `[10m]` count with `for: 5m` can fire 15 minutes in), so a short
+global lookback can miss the incident entirely. Give such a rule its own
+window with an annotation instead of raising it for every alert:
+
+```yaml
+annotations:
+  vg_lookback: "15m"   # Go duration, clamped to 1m–24h; unset/invalid = lookback_sec
+```
+
+Within the window VG fetches up to 5 × `limit` lines (at most 5000) and keeps
+`limit` of them: every error-looking line first (`error`, `fatal`, `panic`,
+`[E]`, `level=error`, `500 Internal Server Error`, tracebacks…), newest
+first if there are more than `limit`, then the newest other lines, in the
+order the backend returned them. On a busy pod the errors that fired the
+alert are no longer pushed out by newer info lines. The `logs.query` span
+carries `logs.error_lines`.
+
 ### Log source: Loki, CloudWatch, GCP Cloud Logging, Docker, Elasticsearch/OpenSearch, or none
 
 Loki is the default and requires no extra config beyond `loki.endpoint`
@@ -3446,6 +3467,22 @@ Prompts, log lines and summaries are never put on spans. A collector
 that's down doesn't stop or slow the gateway: spans are batched and
 dropped if they can't be sent. `doctor` sends an empty OTLP export (no
 spans) to the traces URL and reports whether the collector accepted it.
+
+## v1.24.0
+
+Released 2026-12-08.
+
+- `vg_lookback` alert annotation: one rule can widen (or narrow) the log
+  window before `startsAt` without changing `loki.lookback_sec` for
+  everything. Meant for rules that count over a range and wait a `for:`
+  period, which fire long after the first bad line.
+- Error lines first: VG fetches up to 5 × `limit` lines in the window and
+  keeps the error-looking ones ahead of newer info lines, so a busy pod's
+  errors reach the model. Applies to every log backend; the `logs.query`
+  span has a new `logs.error_lines` attribute.
+- Behaviour change: when a window holds more than `limit` lines, the
+  model now sees error lines plus the newest others instead of just the
+  newest `limit`. See **Log window and error lines first**.
 
 ## v1.23.0
 

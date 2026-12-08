@@ -1115,10 +1115,18 @@ func (h *handler) summarizeOneCtx(ctx context.Context, alert aiops.Alert) (res a
 	if queryIdentity.Host != identity.Host {
 		log.Printf("aiops: alert %q log search host %q is a URL, searching for its hostname %q instead", res.AlertName, identity.Host, queryIdentity.Host)
 	}
+	// The window starts lookback before startsAt (the alert's vg_lookback
+	// annotation, else loki.lookback_sec), and error lines are kept ahead
+	// of newer info lines when the window holds more than limit — see
+	// logwindow.go.
+	lookback := alertLookback(alert, h.lookback)
+	if lookback != h.lookback {
+		log.Printf("aiops: alert %q uses its %s annotation: logs from %s before startsAt", res.AlertName, lookbackAnnotation, lookback)
+	}
 	logQueryStart := time.Now()
 	qctx, qspan := h.tr().Start(ctx, "logs.query", trace.WithAttributes(attribute.String("vg.route", route.name)))
-	logs, err := route.logs.QueryRange(qctx, queryIdentity, start.Add(-h.lookback), time.Now(), h.limit)
-	observe.End(qspan, observe.ErrText(err), attribute.Int("logs.count", len(logs)))
+	logs, errLines, err := queryLogsErrorsFirst(qctx, route.logs, queryIdentity, start.Add(-lookback), time.Now(), h.limit)
+	observe.End(qspan, observe.ErrText(err), attribute.Int("logs.count", len(logs)), attribute.Int("logs.error_lines", errLines))
 	h.metrics.ObserveLokiQueryDuration(route.logSourceName, time.Since(logQueryStart))
 	if errors.Is(err, aiops.ErrUnsafeSearchTerm) {
 		// The query was never sent: the alert's identity can't be
@@ -1138,8 +1146,8 @@ func (h *handler) summarizeOneCtx(ctx context.Context, alert aiops.Alert) (res a
 		hostOnly := queryIdentity
 		hostOnly.Container = ""
 		qctx, qspan := h.tr().Start(ctx, "logs.query", trace.WithAttributes(attribute.Bool("logs.host_fallback", true)))
-		logs, err = route.logs.QueryRange(qctx, hostOnly, start.Add(-h.lookback), time.Now(), h.limit)
-		observe.End(qspan, observe.ErrText(err), attribute.Int("logs.count", len(logs)))
+		logs, errLines, err = queryLogsErrorsFirst(qctx, route.logs, hostOnly, start.Add(-lookback), time.Now(), h.limit)
+		observe.End(qspan, observe.ErrText(err), attribute.Int("logs.count", len(logs)), attribute.Int("logs.error_lines", errLines))
 	}
 	if err != nil {
 		res.Error = fmt.Sprintf("log query: %v", err)
