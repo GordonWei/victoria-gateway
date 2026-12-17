@@ -2307,7 +2307,7 @@ network:
 
 ```yaml
 judge:
-  endpoint: "http://192.0.2.69:8092/v1/systemone"   # empty = TypeSafe's hosted Jev
+  endpoint: "http://<your-host>:8092/v1/systemone"   # empty = TypeSafe's hosted Jev
   model: ""                    # empty = jev-latest for TypeSafe, none sent elsewhere
   timeout_sec: 30              # 0 = 10s; a local model on Apple Silicon is slower than TypeSafe's API
   escalate_threshold: 0.20     # re-calibrate per model, see below
@@ -3492,6 +3492,26 @@ Prompts, log lines and summaries are never put on spans. A collector
 that's down doesn't stop or slow the gateway: spans are batched and
 dropped if they can't be sent. `doctor` sends an empty OTLP export (no
 spans) to the traces URL and reports whether the collector accepted it.
+
+## v1.25.0
+
+Released 2026-12-17.
+
+- The judge no longer has to be TypeSafe's hosted Jev. `judge.endpoint`
+  points it at any server that speaks System One (`POST /v1/systemone`),
+  such as NVIDIA Nemotron 3.5 Decision under llama.cpp, vLLM or SGLang.
+  New `judge.model` and `judge.timeout_sec` go with it.
+- With `judge.api_key` empty, no `Authorization` header is sent, so a
+  self-hosted judge needs no key and the summary stays on your network.
+- `cmd/judge-eval` takes `--endpoint`, `--model` and `--timeout`, so you
+  can run both judges over the same past incidents.
+- A different model means a different probability scale. Nemotron gave
+  us lower numbers than Jev; we re-calibrated to 0.20. Don't reuse Jev's
+  threshold, run `judge-eval` first. See **Jev / TypeSafe AI escalation
+  judge**.
+
+Rollback: retag the previous image (`v1.24.0`) as latest. Without
+`judge.endpoint` set, v1.25.0 behaves exactly like v1.24.0.
 
 ## v1.24.0
 
