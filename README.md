@@ -2274,7 +2274,7 @@ instead of also calling `cloud`.
 
 ### Jev / TypeSafe AI escalation judge (optional)
 
-**With no `judge.api_key` set, this feature is entirely disabled and
+**With neither `judge.api_key` nor `judge.endpoint` set, this feature is entirely disabled and
 everything above behaves exactly as if it didn't exist** — this is an
 opt-in extra, not a dependency. It calls out to
 [TypeSafe AI](https://typesafe.ai)'s Jev model, a separate paid service
@@ -2297,6 +2297,31 @@ judge:
   escalate_threshold: 0.70     # optional, defaults to 0.70 if unset — the order of magnitude
                                 # TypeSafe's own llm_guardrails cookbook uses for an "action" threshold
 ```
+
+**Self-hosted instead of TypeSafe.** The judge speaks TypeSafe's System
+One protocol (`POST /v1/systemone`), and so do open decision models such
+as NVIDIA Nemotron 3.5 Decision 8B (OpenMDW 1.1) under llama.cpp
+(build 13263 or later), vLLM or SGLang. Point `judge.endpoint` at one and
+no key or outside service is needed; the summary never leaves your
+network:
+
+```yaml
+judge:
+  endpoint: "http://192.0.2.69:8092/v1/systemone"   # empty = TypeSafe's hosted Jev
+  model: ""                    # empty = jev-latest for TypeSafe, none sent elsewhere
+  timeout_sec: 30              # 0 = 10s; a local model on Apple Silicon is slower than TypeSafe's API
+  escalate_threshold: 0.20     # re-calibrate per model, see below
+```
+
+A different model means a different probability scale, so re-run
+`cmd/judge-eval` against both and pick the threshold that reproduces the
+decisions you trust (`--endpoint`, `--model`, `--timeout` select the
+server). On this deployment's 135 past incidents, Nemotron 3.5 Decision
+Q8_0 (community GGUF) gave lower escalate probabilities than Jev (median
+0.53 vs 0.81, correlation 0.82); at 0.20 it made the same escalate call
+as Jev-at-0.70 on 127 of 135 (94%), the 8 differences all near Jev's own
+threshold or benign certificate-expiry alerts. On a Mac Studio it takes
+about 3s per typical summary, against Jev's ~0.2s.
 
 `cmd/judge-eval` is a separate, standalone tool (not part of the running
 service) for checking Jev's calibration against this deployment's own

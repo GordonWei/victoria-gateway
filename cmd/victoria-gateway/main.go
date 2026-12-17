@@ -207,13 +207,14 @@ func runServe(args []string) {
 		log.Printf("tracing: OpenTelemetry spans exported over OTLP/HTTP (%s)", tracingEndpointDesc(cfg.Tracing))
 	}
 
-	if cfg.Judge != nil && cfg.Judge.APIKey != "" {
-		h.judgeClient = judge.NewClient(cfg.Judge.APIKey)
+	if cfg.Judge.Enabled() {
+		h.judgeClient = judge.NewClientFor(cfg.Judge.APIKey, cfg.Judge.Endpoint, cfg.Judge.Model)
+		h.judgeClient.SetTimeout(time.Duration(cfg.Judge.TimeoutSec) * time.Second)
 		h.judgeEscalateThreshold = cfg.Judge.EscalateThreshold
 		if h.judgeEscalateThreshold == 0 {
 			h.judgeEscalateThreshold = 0.70
 		}
-		log.Printf("judge: enabled, escalate_threshold=%.2f (additive only — see pkg/judge's package doc)", h.judgeEscalateThreshold)
+		log.Printf("judge: enabled, endpoint=%s model=%q escalate_threshold=%.2f (additive only — see pkg/judge's package doc)", h.judgeClient.Endpoint(), h.judgeClient.Model(), h.judgeEscalateThreshold)
 	}
 
 	notifier, err := buildNotifier(cfg, h.metrics)

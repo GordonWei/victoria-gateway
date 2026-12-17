@@ -10,6 +10,12 @@
 //	TYPESAFE_API_KEY=... go run ./cmd/judge-eval \
 //	  --postgres-dsn "postgres://user:pass@host:5432/dbname" \
 //	  --limit 10 --include-pending
+//
+// Against a self-hosted System One server (e.g. Nemotron 3.5 Decision on
+// llama.cpp) no key is needed:
+//
+//	go run ./cmd/judge-eval --endpoint http://192.0.2.69:8092/v1/systemone \
+//	  --postgres-dsn ... --limit 50
 package main
 
 import (
@@ -30,11 +36,14 @@ func main() {
 	includePending := flag.Bool("include-pending", true, "also sample Pending (unconfirmed) records — more volume, but these are the local model's own unverified guesses, not ground truth")
 	repeatID := flag.Int64("repeat-id", 0, "instead of the batch scan, fetch this one Pending record's exact text and call JudgeEscalation --repeat-n times with the unchanged input — isolates model-inherent variance from record-to-record text differences")
 	repeatN := flag.Int("repeat-n", 8, "how many times to repeat --repeat-id's call")
+	endpoint := flag.String("endpoint", "", "System One URL; empty = TypeSafe's hosted Jev (needs TYPESAFE_API_KEY)")
+	model := flag.String("model", "", "model field to send; empty = jev-latest for TypeSafe, none for other endpoints")
+	timeout := flag.Duration("timeout", 120*time.Second, "overall time budget for the whole run (a local model on CPU/Metal is slower than TypeSafe's API)")
 	flag.Parse()
 
 	apiKey := os.Getenv("TYPESAFE_API_KEY")
-	if apiKey == "" {
-		fmt.Fprintln(os.Stderr, "❌ TYPESAFE_API_KEY is not set")
+	if apiKey == "" && *endpoint == "" {
+		fmt.Fprintln(os.Stderr, "❌ TYPESAFE_API_KEY is not set (or pass --endpoint for a self-hosted server)")
 		os.Exit(1)
 	}
 	if *dsn == "" {
@@ -49,10 +58,11 @@ func main() {
 	}
 	defer func() { _ = store.Close() }()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
 	defer cancel()
 
-	client := judge.NewClient(apiKey)
+	client := judge.NewClientFor(apiKey, *endpoint, *model)
+	client.SetTimeout(*timeout)
 
 	if *repeatID != 0 {
 		runRepeat(ctx, store, client, *repeatID, *repeatN)

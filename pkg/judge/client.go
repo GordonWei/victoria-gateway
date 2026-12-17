@@ -112,17 +112,53 @@ func NewClient(apiKey string) *Client {
 }
 
 // NewClientWithEndpoint is NewClient with an overridable endpoint, for
-// pointing at an httptest.Server in tests. Production callers want
-// NewClient.
+// pointing at an httptest.Server in tests.
 func NewClientWithEndpoint(apiKey, endpoint string) *Client {
 	c := NewClient(apiKey)
 	c.endpoint = endpoint
 	return c
 }
 
+// NewClientFor builds a Client for any server that speaks the System One
+// protocol: TypeSafe's hosted Jev, or a self-hosted decision model such as
+// NVIDIA Nemotron 3.5 Decision behind llama.cpp / vLLM / SGLang, which all
+// serve the same POST /v1/systemone shape.
+//
+// endpoint "" means TypeSafe's DefaultEndpoint. model "" means DefaultModel
+// when talking to TypeSafe, and "send no model field" for any other
+// endpoint (a single-model llama.cpp server doesn't need one). apiKey ""
+// sends no Authorization header, which is what a local server on a
+// private network usually wants; TypeSafe itself still requires a key.
+func NewClientFor(apiKey, endpoint, model string) *Client {
+	c := NewClient(apiKey)
+	if endpoint != "" {
+		c.endpoint = endpoint
+		c.model = ""
+	}
+	if model != "" {
+		c.model = model
+	}
+	return c
+}
+
+// SetTimeout overrides the per-call HTTP timeout (default 10s). d <= 0
+// keeps the default.
+func (c *Client) SetTimeout(d time.Duration) {
+	if d > 0 {
+		c.httpClient.Timeout = d
+	}
+}
+
+// Endpoint reports which System One server this client talks to, for
+// startup logging.
+func (c *Client) Endpoint() string { return c.endpoint }
+
+// Model reports the model name sent with each request ("" = none sent).
+func (c *Client) Model() string { return c.model }
+
 type systemOneRequest struct {
 	State     string              `json:"state"`
-	Model     string              `json:"model"`
+	Model     string              `json:"model,omitempty"`
 	Questions map[string]Question `json:"questions"`
 }
 
@@ -158,7 +194,9 @@ func (c *Client) Ask(ctx context.Context, state string, questions map[string]Que
 		return nil, fmt.Errorf("judge: build request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	if c.apiKey != "" {
+		req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	}
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {

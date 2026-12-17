@@ -844,7 +844,21 @@ func (s *SkipIfRecentlyConfirmedConfig) Window() time.Duration {
 // failed/unreachable Jev call falls back to the existing result rather
 // than blocking anything — see cmd/victoria-gateway's combineEscalation.
 type JudgeConfig struct {
-	APIKey string `yaml:"api_key"` // TypeSafe AI System One API key; unset disables Jev entirely
+	APIKey string `yaml:"api_key"` // System One API key; required for TypeSafe's hosted Jev, usually empty for a self-hosted server
+	// Endpoint is the System One URL. Empty means TypeSafe's hosted Jev
+	// (https://api.typesafe.ai/v1/systemone). Set it to a self-hosted
+	// decision model that speaks the same protocol, e.g. NVIDIA Nemotron
+	// 3.5 Decision under llama.cpp: "http://192.0.2.69:8092/v1/systemone".
+	// The judge is enabled when either APIKey or Endpoint is set.
+	Endpoint string `yaml:"endpoint"`
+	// Model is sent as the request's "model" field. Empty means
+	// "jev-latest" for TypeSafe and no model field for anything else.
+	Model string `yaml:"model"`
+	// TimeoutSec caps one judge call. 0 means 10s, enough for TypeSafe's
+	// API; a self-hosted model on Apple Silicon needs more (Nemotron 3.5
+	// Decision Q8_0 on a Mac Studio takes ~3s for a typical summary and
+	// ~9s for a 1,500-character one), so set 30 there.
+	TimeoutSec int `yaml:"timeout_sec"`
 	// EscalateThreshold is the minimum Noul probability (0..1) from
 	// JudgeEscalation that triggers escalation on its own. 0 (the
 	// default sentinel) means "use 0.70" — the action-threshold order of
@@ -853,6 +867,12 @@ type JudgeConfig struct {
 	// mix, so revisit it once enough real Confirmed incidents exist to
 	// check Jev's calibration against actual outcomes.
 	EscalateThreshold float64 `yaml:"escalate_threshold"`
+}
+
+// Enabled reports whether the judge should run at all: a TypeSafe key, or
+// a self-hosted endpoint that may not need one.
+func (j *JudgeConfig) Enabled() bool {
+	return j != nil && (j.APIKey != "" || j.Endpoint != "")
 }
 
 // AlertmanagerConfig points at an Alertmanager instance's HTTP API.
@@ -1161,6 +1181,14 @@ func (c *Config) Validate() error {
 	}
 	if c.Judge != nil && (c.Judge.EscalateThreshold < 0 || c.Judge.EscalateThreshold > 1) {
 		return fmt.Errorf("judge.escalate_threshold must be between 0 and 1 (0 means the 0.70 default)")
+	}
+	if c.Judge != nil && c.Judge.TimeoutSec < 0 {
+		return fmt.Errorf("judge.timeout_sec must not be negative (0 means the 10s default)")
+	}
+	if c.Judge != nil && c.Judge.Endpoint != "" {
+		if u, err := url.Parse(c.Judge.Endpoint); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return fmt.Errorf("judge.endpoint must be an http(s) URL, got %q", c.Judge.Endpoint)
+		}
 	}
 	if c.Alertmanager != nil && c.Alertmanager.Endpoint == "" {
 		return fmt.Errorf("alertmanager is set but alertmanager.endpoint is empty")

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestJudgeEscalation(t *testing.T) {
@@ -96,5 +97,64 @@ func TestAskNoQuestions(t *testing.T) {
 	_, err := c.Ask(context.Background(), "state", nil)
 	if err == nil {
 		t.Fatal("expected error for empty questions map")
+	}
+}
+
+func TestNewClientFor_SelfHostedNoKeyNoModel(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if h := r.Header.Get("Authorization"); h != "" {
+			t.Errorf("Authorization header sent without a key: %q", h)
+		}
+		var raw map[string]json.RawMessage
+		if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		if _, ok := raw["model"]; ok {
+			t.Errorf("model field sent to a self-hosted endpoint with no model configured")
+		}
+		_ = json.NewEncoder(w).Encode(systemOneResponse{Answers: map[string]Answer{
+			severityQuestionID:   {Score: 1.1},
+			escalationQuestionID: {Noul: 0.2},
+		}})
+	}))
+	defer srv.Close()
+
+	c := NewClientFor("", srv.URL, "")
+	if c.Endpoint() != srv.URL || c.Model() != "" {
+		t.Fatalf("endpoint/model = %q/%q", c.Endpoint(), c.Model())
+	}
+	got, err := c.JudgeEscalation(context.Background(), "InstanceDown", "摘要")
+	if err != nil {
+		t.Fatalf("JudgeEscalation: %v", err)
+	}
+	if got.Severity != 1.1 || got.EscalateProbability != 0.2 {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestNewClientFor_Defaults(t *testing.T) {
+	c := NewClientFor("k", "", "")
+	if c.Endpoint() != DefaultEndpoint || c.Model() != DefaultModel {
+		t.Errorf("TypeSafe defaults: got %q/%q", c.Endpoint(), c.Model())
+	}
+	c = NewClientFor("", "http://x:1/v1/systemone", "nemotron")
+	if c.Model() != "nemotron" {
+		t.Errorf("explicit model on custom endpoint: got %q", c.Model())
+	}
+	c = NewClientFor("k", "", "jev-preview")
+	if c.Endpoint() != DefaultEndpoint || c.Model() != "jev-preview" {
+		t.Errorf("explicit model on TypeSafe: got %q/%q", c.Endpoint(), c.Model())
+	}
+}
+
+func TestSetTimeout(t *testing.T) {
+	c := NewClient("k")
+	c.SetTimeout(0)
+	if c.httpClient.Timeout != 10*time.Second {
+		t.Errorf("SetTimeout(0) changed default: %v", c.httpClient.Timeout)
+	}
+	c.SetTimeout(30 * time.Second)
+	if c.httpClient.Timeout != 30*time.Second {
+		t.Errorf("SetTimeout(30s) = %v", c.httpClient.Timeout)
 	}
 }

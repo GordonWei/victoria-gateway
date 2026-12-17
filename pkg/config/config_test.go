@@ -684,3 +684,64 @@ log_sources:
 		t.Errorf("log_sources.site-b api_key = %q", cfg.LogSources["site-b"].Elasticsearch.APIKey)
 	}
 }
+
+func TestJudgeEnabled(t *testing.T) {
+	var nilJ *JudgeConfig
+	cases := []struct {
+		j    *JudgeConfig
+		want bool
+	}{
+		{nilJ, false},
+		{&JudgeConfig{}, false},
+		{&JudgeConfig{APIKey: "k"}, true},
+		{&JudgeConfig{Endpoint: "http://h:8092/v1/systemone"}, true},
+	}
+	for _, c := range cases {
+		if got := c.j.Enabled(); got != c.want {
+			t.Errorf("Enabled(%+v) = %v, want %v", c.j, got, c.want)
+		}
+	}
+}
+
+func TestValidate_JudgeEndpoint(t *testing.T) {
+	for ep, ok := range map[string]bool{
+		"http://192.0.2.69:8092/v1/systemone":  true,
+		"https://api.typesafe.ai/v1/systemone": true,
+		"192.0.2.69:8092":                      false,
+		"ftp://h/x":                            false,
+	} {
+		c := validConfig()
+		c.Judge = &JudgeConfig{Endpoint: ep}
+		err := c.Validate()
+		if ok && err != nil {
+			t.Errorf("endpoint %q should be valid, got %v", ep, err)
+		}
+		if !ok && err == nil {
+			t.Errorf("endpoint %q should be rejected", ep)
+		}
+	}
+}
+
+func TestLoad_ParsesJudgeEndpointModel(t *testing.T) {
+	dir := t.TempDir()
+	path := dir + "/config.yaml"
+	yaml := "loki:\n  endpoint: \"http://loki:3100\"\nsummarizer:\n  endpoint: \"http://llm:1234\"\n  model: \"m\"\njudge:\n  endpoint: \"http://192.0.2.69:8092/v1/systemone\"\n  model: \"nemotron-3.5-decision\"\n"
+	if err := os.WriteFile(path, []byte(yaml), 0o600); err != nil {
+		t.Fatalf("write temp config: %v", err)
+	}
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if !cfg.Judge.Enabled() || cfg.Judge.Endpoint != "http://192.0.2.69:8092/v1/systemone" || cfg.Judge.Model != "nemotron-3.5-decision" || cfg.Judge.APIKey != "" {
+		t.Errorf("Judge = %+v", cfg.Judge)
+	}
+}
+
+func TestValidate_JudgeTimeoutNegative(t *testing.T) {
+	c := validConfig()
+	c.Judge = &JudgeConfig{Endpoint: "http://h:8092/v1/systemone", TimeoutSec: -1}
+	if err := c.Validate(); err == nil {
+		t.Error("expected an error for negative judge.timeout_sec")
+	}
+}
