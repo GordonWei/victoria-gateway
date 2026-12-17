@@ -191,6 +191,38 @@ docker compose rm -sfv alertmanager && docker compose up -d alertmanager
 - `config.template.yaml` is filled in with `sed` when victoria-gateway
   starts; a value containing `|` or `&` would need escaping there.
 
+## Optional: let an agent ask victoria-gateway too
+
+The same image also serves an A2A agent (experimental, see
+[docs/a2a.md](../../../docs/a2a.md)): another agent sends a question and
+gets the triage back as a task result, no alert needed. To try it here,
+append to `config.template.yaml`:
+
+```yaml
+a2a:
+  enabled: true
+  listen_addr: ":8096"
+  bearer_token: "change-me-to-32-or-more-random-characters"
+  allowed_hosts: ["demo-shop"]
+  include_log_excerpt: true
+  audit_stdout: true
+```
+
+and run a second container from the same image next to the first one:
+
+```bash
+docker compose run -d --name vg-a2a -p 8096:8096 --entrypoint sh victoria-gateway -c \
+  'sed -e "s|\${VG_LOCAL_MODEL}|$VG_LOCAL_MODEL|g" -e "s|\${VG_ESCALATION_PROVIDER}|$VG_ESCALATION_PROVIDER|g" \
+       -e "s|\${VG_ESCALATION_ENDPOINT}|$VG_ESCALATION_ENDPOINT|g" -e "s|\${VG_ESCALATION_MODEL}|$VG_ESCALATION_MODEL|g" \
+       -e "s|\${VG_SUMMARY_LANGUAGE}|$VG_SUMMARY_LANGUAGE|g" /etc/victoria-gateway/config.template.yaml > /tmp/config.yaml \
+   && exec victoria-gateway a2a'
+
+curl -s localhost:8096/ -H "Authorization: Bearer change-me-to-32-or-more-random-characters" \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"m1","role":"ROLE_USER","parts":[{"text":"host=demo-shop, last 15 minutes"}]}}}' \
+  | jq -r '.result.task.artifacts[0].parts[0].text'
+```
+
 ## Clean up
 
 ```bash

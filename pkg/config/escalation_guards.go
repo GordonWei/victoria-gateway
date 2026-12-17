@@ -22,6 +22,9 @@ const (
 	SourceAzureMonitor  = "azure-monitor"
 	SourcePagerDuty     = "pagerduty"
 	SourcePagerDutyV3   = "pagerduty-v3"
+	// SourceA2A is what an A2A triage request is stamped with, so an
+	// escalation target's allowed_sources can take or refuse A2A.
+	SourceA2A = "a2a"
 )
 
 // AlertSourceIDs lists every alert source this config receives alerts
@@ -33,6 +36,9 @@ const (
 // source adds its identifier here.
 func (c *Config) AlertSourceIDs() []string {
 	ids := []string{SourceAlertmanager}
+	if c.A2AEnabled() {
+		ids = append(ids, SourceA2A)
+	}
 	if a := c.AlertSources; a != nil {
 		if a.Grafana != nil && a.Grafana.Enabled {
 			ids = append(ids, SourceGrafana)

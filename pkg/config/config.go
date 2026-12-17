@@ -162,6 +162,10 @@ type Config struct {
 	// MCP, if enabled, lets `victoria-gateway mcp` serve read-only tools
 	// over the RAG store to an MCP client. See MCPConfig.
 	MCP *MCPConfig `yaml:"mcp"`
+	// A2A, if enabled, lets `victoria-gateway a2a` serve an Agent2Agent
+	// (A2A) agent: other agents send a question and get a log triage
+	// back. Experimental. See A2AConfig.
+	A2A *A2AConfig `yaml:"a2a"`
 	// TelegramActions, if enabled, adds action buttons to Telegram
 	// notifications. See TelegramActionsConfig.
 	TelegramActions *TelegramActionsConfig `yaml:"telegram_actions"`
@@ -1227,6 +1231,9 @@ func (c *Config) Validate() error {
 	if err := c.validateMCP(); err != nil {
 		return err
 	}
+	if err := c.validateA2A(); err != nil {
+		return err
+	}
 	if err := c.validateTelegramActions(); err != nil {
 		return err
 	}
@@ -1770,6 +1777,7 @@ func Load(path string) (*Config, error) {
 // is a bigger behavior change than "override a value" should cause.
 func applyEnvOverrides(cfg *Config) {
 	applyInteractiveEnvOverrides(cfg)
+	applyA2AEnvOverrides(cfg)
 	if v := os.Getenv("VICTORIA_GATEWAY_SUMMARIZER_API_KEY"); v != "" {
 		cfg.Summarizer.APIKey = v
 	}

@@ -74,6 +74,9 @@ func main() {
 		case "mcp":
 			runMCPCmd(os.Args[2:])
 			return
+		case "a2a":
+			runA2ACmd(os.Args[2:])
+			return
 		case "version":
 			fmt.Printf("victoria-gateway %s (commit %s)\n", version, commit)
 			return
@@ -1131,32 +1134,7 @@ func (h *handler) summarizeOneCtx(ctx context.Context, alert aiops.Alert) (res a
 	if lookback != h.lookback {
 		log.Printf("aiops: alert %q uses its %s annotation: logs from %s before startsAt", res.AlertName, lookbackAnnotation, lookback)
 	}
-	logQueryStart := time.Now()
-	qctx, qspan := h.tr().Start(ctx, "logs.query", trace.WithAttributes(attribute.String("vg.route", route.name)))
-	logs, errLines, err := queryLogsErrorsFirst(qctx, route.logs, queryIdentity, start.Add(-lookback), time.Now(), h.limit)
-	observe.End(qspan, observe.ErrText(err), attribute.Int("logs.count", len(logs)), attribute.Int("logs.error_lines", errLines))
-	h.metrics.ObserveLokiQueryDuration(route.logSourceName, time.Since(logQueryStart))
-	if errors.Is(err, aiops.ErrUnsafeSearchTerm) {
-		// The query was never sent: the alert's identity can't be
-		// searched for safely, even after ForLogQuery reduced a URL to
-		// its hostname. Carry on without logs, the same as a query that
-		// found nothing.
-		log.Printf("aiops: alert %q log query skipped on log source %q, summarizing without logs: %v", res.AlertName, route.logSourceName, err)
-		h.metrics.IncLogQueryRefusedTotal(route.logSourceName)
-		logs, err = nil, nil
-	}
-	if err == nil && len(logs) == 0 && queryIdentity.Container != "" {
-		// The container label may not match how the log stream is
-		// labeled (cAdvisor and Loki can name the same container
-		// differently). A host-wide search is what v1.19 did, so fall
-		// back to it rather than summarizing with no logs at all.
-		log.Printf("aiops: alert %q found no logs for container %q on host %q, searching the whole host instead", res.AlertName, queryIdentity.Container, queryIdentity.Host)
-		hostOnly := queryIdentity
-		hostOnly.Container = ""
-		qctx, qspan := h.tr().Start(ctx, "logs.query", trace.WithAttributes(attribute.Bool("logs.host_fallback", true)))
-		logs, errLines, err = queryLogsErrorsFirst(qctx, route.logs, hostOnly, start.Add(-lookback), time.Now(), h.limit)
-		observe.End(qspan, observe.ErrText(err), attribute.Int("logs.count", len(logs)), attribute.Int("logs.error_lines", errLines))
-	}
+	logs, _, err := h.queryAlertLogs(ctx, res.AlertName, route, queryIdentity, start.Add(-lookback), time.Now())
 	if err != nil {
 		res.Error = fmt.Sprintf("log query: %v", err)
 		return
@@ -1341,6 +1319,41 @@ func (h *handler) summarizeOneCtx(ctx context.Context, alert aiops.Alert) (res a
 		res.escInput = &escalationInput{alert: alert, logs: logs, ragContext: ragContext, steps: gate.allowed}
 	}
 	return
+}
+
+// queryAlertLogs runs one alert's log query on route's log source: error
+// lines first (see logwindow.go), an unsafe search term treated as "no
+// logs" rather than a failure, and a host-wide retry when a container
+// filter found nothing. It has no side effects beyond metrics, spans and
+// log lines, so the webhook pipeline and the A2A triage path share it.
+func (h *handler) queryAlertLogs(ctx context.Context, alertName string, route alertRoute, queryIdentity aiops.LogIdentity, start, end time.Time) ([]aiops.LogEntry, int, error) {
+	logQueryStart := time.Now()
+	qctx, qspan := h.tr().Start(ctx, "logs.query", trace.WithAttributes(attribute.String("vg.route", route.name)))
+	logs, errLines, err := queryLogsErrorsFirst(qctx, route.logs, queryIdentity, start, end, h.limit)
+	observe.End(qspan, observe.ErrText(err), attribute.Int("logs.count", len(logs)), attribute.Int("logs.error_lines", errLines))
+	h.metrics.ObserveLokiQueryDuration(route.logSourceName, time.Since(logQueryStart))
+	if errors.Is(err, aiops.ErrUnsafeSearchTerm) {
+		// The query was never sent: the alert's identity can't be
+		// searched for safely, even after ForLogQuery reduced a URL to
+		// its hostname. Carry on without logs, the same as a query that
+		// found nothing.
+		log.Printf("aiops: alert %q log query skipped on log source %q, summarizing without logs: %v", alertName, route.logSourceName, err)
+		h.metrics.IncLogQueryRefusedTotal(route.logSourceName)
+		logs, err = nil, nil
+	}
+	if err == nil && len(logs) == 0 && queryIdentity.Container != "" {
+		// The container label may not match how the log stream is
+		// labeled (cAdvisor and Loki can name the same container
+		// differently). A host-wide search is what v1.19 did, so fall
+		// back to it rather than summarizing with no logs at all.
+		log.Printf("aiops: alert %q found no logs for container %q on host %q, searching the whole host instead", alertName, queryIdentity.Container, queryIdentity.Host)
+		hostOnly := queryIdentity
+		hostOnly.Container = ""
+		qctx, qspan := h.tr().Start(ctx, "logs.query", trace.WithAttributes(attribute.Bool("logs.host_fallback", true)))
+		logs, errLines, err = queryLogsErrorsFirst(qctx, route.logs, hostOnly, start, end, h.limit)
+		observe.End(qspan, observe.ErrText(err), attribute.Int("logs.count", len(logs)), attribute.Int("logs.error_lines", errLines))
+	}
+	return logs, errLines, err
 }
 
 // route resolves which log source and escalation target an alert uses:

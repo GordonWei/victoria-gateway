@@ -3341,6 +3341,35 @@ requests and bodies over 1 MiB. There is no TLS of its own: bind it to
 loopback or a private interface, or put it behind a TLS-terminating
 proxy, since the token travels in a header.
 
+## A2A agent: other agents can ask for a triage (experimental)
+
+*(Unreleased, experimental.)* `victoria-gateway a2a` serves an
+[Agent2Agent (A2A)](https://a2a-protocol.org) agent, so another agent —
+or an agent gateway such as LiteLLM's, or kagent — can hand Victoria
+Gateway one question ("anything wrong with `payments/api-0` around
+01:05 UTC?") and get back the same kind of triage the webhook pushes to
+chat, with none of the webhook's side effects (no dedup, no pending
+incident, no issue, no push).
+
+```yaml
+a2a:
+  enabled: true
+  listen_addr: ":8096"
+  public_url: "https://agents.example.com/victoria-gateway"
+  bearer_token: ""                 # or VICTORIA_GATEWAY_A2A_BEARER_TOKEN
+  allowed_namespaces: ["payments"] # empty = every request refused
+  audit_stdout: true               # or rag.audit_log
+```
+
+Off by default; every call needs a bearer token; only allowlisted
+namespaces and hosts can be looked at; the caller's sentence never reaches
+the summary prompt; logs are masked before any model sees them; cloud
+escalation is off unless `allow_escalation`, and even then happens only
+when the local model asks for it; every call is audited. Both A2A 1.0
+and 0.3 method names are served. Setup, the full settings table, and
+how to put it behind LiteLLM's Agent Gateway or run it as a kagent BYO
+agent: **[docs/a2a.md](docs/a2a.md)**.
+
 ## Running
 
 ```bash
@@ -3510,6 +3539,21 @@ Prompts, log lines and summaries are never put on spans. A collector
 that's down doesn't stop or slow the gateway: spans are batched and
 dropped if they can't be sent. `doctor` sends an empty OTLP export (no
 spans) to the traces URL and reports whether the collector accepted it.
+
+## Unreleased
+
+- **Experimental:** `victoria-gateway a2a`, an A2A agent with two skills,
+  `triage_alert` and `search_incidents` (with RAG). Off by default,
+  bearer-token callers with per-skill access, namespace/host allowlists
+  (empty refuses everything), masked error-line excerpt (off by default,
+  at most 2,000 characters), cloud escalation only when allowed and only
+  when the local model asks, per-caller rate limit, audit to Postgres or
+  stdout, A2A 1.0 and 0.3 method names on one URL. See
+  [docs/a2a.md](docs/a2a.md). The interface may change.
+- New alert source id `a2a` for `allowed_sources`, present when
+  `a2a.enabled`.
+- The webhook's log lookup moved into a shared function the A2A path
+  also uses; webhook behavior is unchanged.
 
 ## v1.25.1
 

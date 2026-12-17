@@ -246,6 +246,36 @@ gcloud projects get-iam-policy $PROJECT_ID --format=json | grep -c "ns/victoria-
 
 The first four should list nothing; the last should print `0`.
 
+## Optional: let an agent ask victoria-gateway too
+
+The same image also serves an A2A agent (experimental, see
+[docs/a2a.md](../../../docs/a2a.md)): another agent — or an agent gateway
+such as LiteLLM, or kagent — sends a question and gets the triage back,
+no alert needed. Add to `my-config.yaml` and re-create the config secret:
+
+```yaml
+a2a:
+  enabled: true
+  listen_addr: ":8096"
+  allowed_namespaces: ["demo"]   # what agents may ask about
+  include_log_excerpt: true
+  audit_stdout: true
+```
+
+Then run a second Deployment from the same image with
+`args: ["a2a"]`, the env var `VICTORIA_GATEWAY_A2A_BEARER_TOKEN` from a
+Secret (32+ random characters), `containerPort: 8096` and a Service in
+front. Check it from inside the cluster:
+
+```sh
+kubectl -n victoria-gateway port-forward deploy/victoria-gateway-a2a 8096 &
+curl -s localhost:8096/ -H "Authorization: Bearer $A2A_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"m1","role":"ROLE_USER","parts":[{"text":"namespace=demo, last 15 minutes"}]}}}' \
+  | jq -r '.result.task.artifacts[0].parts[0].text'
+```
+
+Keep the A2A port internal: let only the gateway in with a NetworkPolicy.
+
 ## What bit me
 
 - **`doctor --probe-cloud` says `empty reply` for Vertex AI.** The probe
