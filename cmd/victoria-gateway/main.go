@@ -214,7 +214,12 @@ func runServe(args []string) {
 		if h.judgeEscalateThreshold == 0 {
 			h.judgeEscalateThreshold = 0.70
 		}
-		log.Printf("judge: enabled, endpoint=%s model=%q escalate_threshold=%.2f (additive only — see pkg/judge's package doc)", h.judgeClient.Endpoint(), h.judgeClient.Model(), h.judgeEscalateThreshold)
+		h.judgeTimeout = 10 * time.Second
+		if cfg.Judge.TimeoutSec > 0 {
+			h.judgeTimeout = time.Duration(cfg.Judge.TimeoutSec) * time.Second
+		}
+		h.judgeAlwaysEscalate = cfg.Judge.AlwaysEscalate()
+		log.Printf("judge: enabled, endpoint=%s model=%q escalate_threshold=%.2f timeout=%s always_escalate=%v (additive only — see pkg/judge's package doc)", h.judgeClient.Endpoint(), h.judgeClient.Model(), h.judgeEscalateThreshold, h.judgeTimeout, h.judgeAlwaysEscalate)
 	}
 
 	notifier, err := buildNotifier(cfg, h.metrics)
@@ -670,7 +675,9 @@ type handler struct {
 	// pkg/judge's package doc. Jev is additive only: it can turn a
 	// non-escalating alert into an escalating one, never the reverse.
 	judgeClient            *judge.Client
-	judgeEscalateThreshold float64 // config.JudgeConfig.EscalateThreshold, defaulted to 0.70 if unset
+	judgeEscalateThreshold float64       // config.JudgeConfig.EscalateThreshold, defaulted to 0.70 if unset
+	judgeTimeout           time.Duration // config.JudgeConfig.TimeoutSec, defaulted to 10s; bounds applyJudge's context
+	judgeAlwaysEscalate    []string      // config.JudgeConfig.AlwaysEscalate(): alertnames that escalate whatever the judge says
 
 	// maintenanceMu guards maintenanceWindows and maintenanceWindowDefs.
 	// Both were write-once-at-startup, read-only-after fields until PUT
@@ -1367,17 +1374,27 @@ func (h *handler) applyJudge(alertName string, local aiops.SummarizeResult, exis
 	if h.judgeClient == nil {
 		return existing, existingReason
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	// The context used to be a fixed 8s, which silently cut off a
+	// self-hosted model configured with timeout_sec: 30 (Nemotron on a Mac
+	// Studio needs ~9s for a long summary). Follow the configured timeout
+	// instead, with a second of slack so the HTTP client's own timeout
+	// fires first and reports the clearer error.
+	timeout := h.judgeTimeout
+	if timeout <= 0 {
+		timeout = 10 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout+time.Second)
 	defer cancel()
 
+	always, _ := aiops.MatchAlwaysCloud(alertName, h.judgeAlwaysEscalate)
 	judgment, err := h.judgeClient.JudgeEscalation(ctx, alertName, local.Summary)
 	if err != nil {
 		log.Printf("judge: evaluation failed for alert %q, falling back to the existing escalation signal: %v", alertName, err)
 	} else {
-		log.Printf("judge: alert=%q severity=%.2f/3(conf=%.2f) escalate_probability=%.2f threshold=%.2f local_model_escalate=%v",
-			alertName, judgment.Severity, judgment.SeverityConfidence, judgment.EscalateProbability, h.judgeEscalateThreshold, local.Escalate)
+		log.Printf("judge: alert=%q severity=%.2f/3(conf=%.2f) escalate_probability=%.2f threshold=%.2f local_model_escalate=%v always_escalate=%v",
+			alertName, judgment.Severity, judgment.SeverityConfidence, judgment.EscalateProbability, h.judgeEscalateThreshold, local.Escalate, always)
 	}
-	return combineEscalation(existing, existingReason, judgment, err, h.judgeEscalateThreshold)
+	return combineEscalation(existing, existingReason, always, judgment, err, h.judgeEscalateThreshold)
 }
 
 // combineEscalation is applyJudge's pure decision logic, split out so the
@@ -1389,9 +1406,20 @@ func (h *handler) applyJudge(alertName string, local aiops.SummarizeResult, exis
 // (any failure: timeout, non-2xx, malformed response) is treated
 // identically to Jev being disabled — falls back to existing unchanged,
 // never blocks it.
-func combineEscalation(existing bool, existingReason string, judgment judge.EscalationJudgment, judgeErr error, threshold float64) (bool, string) {
+//
+// alwaysEscalate (the alertname is in judge.always_escalate_alerts) wins
+// over the judge's number and over a failed judge call: the reason says
+// reason=always_escalate and carries the probability when there is one,
+// so the judge's miss stays visible for calibration.
+func combineEscalation(existing bool, existingReason string, alwaysEscalate bool, judgment judge.EscalationJudgment, judgeErr error, threshold float64) (bool, string) {
 	if existing {
 		return existing, existingReason
+	}
+	if alwaysEscalate {
+		if judgeErr != nil {
+			return true, "reason=always_escalate: alertname is in judge.always_escalate_alerts (judge call failed)"
+		}
+		return true, fmt.Sprintf("reason=always_escalate: alertname is in judge.always_escalate_alerts (judge escalate_probability %.2f, threshold %.2f)", judgment.EscalateProbability, threshold)
 	}
 	if judgeErr != nil {
 		return false, ""

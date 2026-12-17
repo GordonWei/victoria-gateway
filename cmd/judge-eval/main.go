@@ -14,7 +14,7 @@
 // Against a self-hosted System One server (e.g. Nemotron 3.5 Decision on
 // llama.cpp) no key is needed:
 //
-//	go run ./cmd/judge-eval --endpoint http://192.0.2.69:8092/v1/systemone \
+//	go run ./cmd/judge-eval --endpoint http://judge.example:8092/v1/systemone \
 //	  --postgres-dsn ... --limit 50
 package main
 

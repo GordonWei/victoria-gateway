@@ -2319,9 +2319,27 @@ decisions you trust (`--endpoint`, `--model`, `--timeout` select the
 server). On this deployment's 135 past incidents, Nemotron 3.5 Decision
 Q8_0 (community GGUF) gave lower escalate probabilities than Jev (median
 0.53 vs 0.81, correlation 0.82); at 0.20 it made the same escalate call
-as Jev-at-0.70 on 127 of 135 (94%), the 8 differences all near Jev's own
-threshold or benign certificate-expiry alerts. On a Mac Studio it takes
-about 3s per typical summary, against Jev's ~0.2s.
+as Jev-at-0.70 on 127 of 135 (94%). Of the 8 differences, 7 sat near
+Jev's own threshold (Jev 0.64 to 0.73). The eighth was a plain miss:
+`SSLCertExpiringSoon`, Jev 0.90, Nemotron 0.19. That's why
+`judge.always_escalate_alerts` exists (see below). On a Mac Studio it
+takes about 3s per typical summary, against Jev's ~0.2s.
+
+**Alerts that always escalate.** A judge can be confidently wrong on an
+alert that's cheap to check and expensive to miss. List those alertnames
+and they escalate whatever the judge says:
+
+```yaml
+judge:
+  always_escalate_alerts: ["SSLCertExpiringSoon"]   # key absent = this default; [] = off
+```
+
+The local model and the judge still run first, so the judge's
+probability goes into the log and the escalation reason
+(`reason=always_escalate ... judge escalate_probability 0.19`) and you
+can keep checking its calibration. That's the difference from
+`escalation.always_cloud`, which skips the local model and the judge and
+goes straight to the cloud model.
 
 `cmd/judge-eval` is a separate, standalone tool (not part of the running
 service) for checking Jev's calibration against this deployment's own
@@ -3492,6 +3510,24 @@ Prompts, log lines and summaries are never put on spans. A collector
 that's down doesn't stop or slow the gateway: spans are batched and
 dropped if they can't be sent. `doctor` sends an empty OTLP export (no
 spans) to the traces URL and reports whether the collector accepted it.
+
+## v1.25.1
+
+Released 2026-12-17.
+
+- New `judge.always_escalate_alerts`: alertnames that escalate no matter
+  what probability the judge returns. Left out, it defaults to
+  `SSLCertExpiringSoon`, the one alert Nemotron 3.5 Decision clearly
+  missed in our comparison (0.19 against Jev's 0.90). `[]` turns it off.
+  The judge still runs and its probability is kept in the reason, so the
+  miss stays visible.
+- The judge call's deadline now follows `judge.timeout_sec`. It was a
+  fixed 8 seconds, which cut off a slower self-hosted judge set to 30:
+  a long summary on Nemotron takes about 9 seconds, timed out, and
+  quietly fell back to "no extra escalation".
+
+Rollback: retag the previous image (`v1.25.0`) as latest. To keep v1.25.1
+but drop the new list, set `always_escalate_alerts: []`.
 
 ## v1.25.0
 

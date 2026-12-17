@@ -848,7 +848,7 @@ type JudgeConfig struct {
 	// Endpoint is the System One URL. Empty means TypeSafe's hosted Jev
 	// (https://api.typesafe.ai/v1/systemone). Set it to a self-hosted
 	// decision model that speaks the same protocol, e.g. NVIDIA Nemotron
-	// 3.5 Decision under llama.cpp: "http://192.0.2.69:8092/v1/systemone".
+	// 3.5 Decision under llama.cpp: "http://judge.example:8092/v1/systemone".
 	// The judge is enabled when either APIKey or Endpoint is set.
 	Endpoint string `yaml:"endpoint"`
 	// Model is sent as the request's "model" field. Empty means
@@ -867,6 +867,34 @@ type JudgeConfig struct {
 	// mix, so revisit it once enough real Confirmed incidents exist to
 	// check Jev's calibration against actual outcomes.
 	EscalateThreshold float64 `yaml:"escalate_threshold"`
+	// AlwaysEscalateAlerts lists alertnames (case-insensitive exact match)
+	// that escalate no matter what probability the judge returns. The
+	// local model and the judge still run first, so the judge's
+	// probability is logged for calibration; the alert then escalates
+	// with reason always_escalate. Unlike escalation.always_cloud, which
+	// skips the local model and the judge entirely, this keeps the
+	// judge's opinion on record. Leaving the key out means
+	// DefaultAlwaysEscalateAlerts; an explicit empty list [] turns it off.
+	// It exists because a self-hosted decision model can be confidently
+	// wrong on a cheap-to-check, expensive-to-miss alert: Nemotron 3.5
+	// Decision scored SSLCertExpiringSoon 0.19 where Jev scored 0.90.
+	AlwaysEscalateAlerts []string `yaml:"always_escalate_alerts"`
+}
+
+// DefaultAlwaysEscalateAlerts is used when judge.always_escalate_alerts is
+// not set at all.
+var DefaultAlwaysEscalateAlerts = []string{"SSLCertExpiringSoon"}
+
+// AlwaysEscalate returns the effective always-escalate list: the
+// configured one, or DefaultAlwaysEscalateAlerts when the key is absent.
+func (j *JudgeConfig) AlwaysEscalate() []string {
+	if j == nil {
+		return nil
+	}
+	if j.AlwaysEscalateAlerts == nil {
+		return append([]string(nil), DefaultAlwaysEscalateAlerts...)
+	}
+	return j.AlwaysEscalateAlerts
 }
 
 // Enabled reports whether the judge should run at all: a TypeSafe key, or

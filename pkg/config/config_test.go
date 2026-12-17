@@ -705,10 +705,10 @@ func TestJudgeEnabled(t *testing.T) {
 
 func TestValidate_JudgeEndpoint(t *testing.T) {
 	for ep, ok := range map[string]bool{
-		"http://192.0.2.69:8092/v1/systemone":  true,
-		"https://api.typesafe.ai/v1/systemone": true,
-		"192.0.2.69:8092":                      false,
-		"ftp://h/x":                            false,
+		"http://judge.example:8092/v1/systemone": true,
+		"https://api.typesafe.ai/v1/systemone":   true,
+		"judge.example:8092":                     false,
+		"ftp://h/x":                              false,
 	} {
 		c := validConfig()
 		c.Judge = &JudgeConfig{Endpoint: ep}
@@ -725,7 +725,7 @@ func TestValidate_JudgeEndpoint(t *testing.T) {
 func TestLoad_ParsesJudgeEndpointModel(t *testing.T) {
 	dir := t.TempDir()
 	path := dir + "/config.yaml"
-	yaml := "loki:\n  endpoint: \"http://loki:3100\"\nsummarizer:\n  endpoint: \"http://llm:1234\"\n  model: \"m\"\njudge:\n  endpoint: \"http://192.0.2.69:8092/v1/systemone\"\n  model: \"nemotron-3.5-decision\"\n"
+	yaml := "loki:\n  endpoint: \"http://loki:3100\"\nsummarizer:\n  endpoint: \"http://llm:1234\"\n  model: \"m\"\njudge:\n  endpoint: \"http://judge.example:8092/v1/systemone\"\n  model: \"nemotron-3.5-decision\"\n"
 	if err := os.WriteFile(path, []byte(yaml), 0o600); err != nil {
 		t.Fatalf("write temp config: %v", err)
 	}
@@ -733,7 +733,7 @@ func TestLoad_ParsesJudgeEndpointModel(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if !cfg.Judge.Enabled() || cfg.Judge.Endpoint != "http://192.0.2.69:8092/v1/systemone" || cfg.Judge.Model != "nemotron-3.5-decision" || cfg.Judge.APIKey != "" {
+	if !cfg.Judge.Enabled() || cfg.Judge.Endpoint != "http://judge.example:8092/v1/systemone" || cfg.Judge.Model != "nemotron-3.5-decision" || cfg.Judge.APIKey != "" {
 		t.Errorf("Judge = %+v", cfg.Judge)
 	}
 }
@@ -743,5 +743,39 @@ func TestValidate_JudgeTimeoutNegative(t *testing.T) {
 	c.Judge = &JudgeConfig{Endpoint: "http://h:8092/v1/systemone", TimeoutSec: -1}
 	if err := c.Validate(); err == nil {
 		t.Error("expected an error for negative judge.timeout_sec")
+	}
+}
+
+func TestJudgeAlwaysEscalate(t *testing.T) {
+	base := "loki:\n  endpoint: \"http://loki:3100\"\nsummarizer:\n  endpoint: \"http://llm:1234\"\n  model: \"m\"\njudge:\n  endpoint: \"http://judge.example:8092/v1/systemone\"\n"
+	tests := []struct {
+		name  string
+		extra string
+		want  []string
+	}{
+		{"key absent -> default list", "", []string{"SSLCertExpiringSoon"}},
+		{"explicit empty list -> off", "  always_escalate_alerts: []\n", []string{}},
+		{"explicit list replaces default", "  always_escalate_alerts: [\"NodeDown\", \"BackupFailed\"]\n", []string{"NodeDown", "BackupFailed"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg, err := Load(writeTempConfig(t, base+tt.extra))
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			got := cfg.Judge.AlwaysEscalate()
+			if len(got) != len(tt.want) {
+				t.Fatalf("AlwaysEscalate() = %v, want %v", got, tt.want)
+			}
+			for i := range got {
+				if got[i] != tt.want[i] {
+					t.Fatalf("AlwaysEscalate() = %v, want %v", got, tt.want)
+				}
+			}
+		})
+	}
+	var nilJudge *JudgeConfig
+	if nilJudge.AlwaysEscalate() != nil {
+		t.Error("nil JudgeConfig must give no always-escalate list")
 	}
 }
