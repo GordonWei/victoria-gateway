@@ -220,7 +220,7 @@ All three should print `[]`.
 
 ## Optional: let an agent ask victoria-gateway too
 
-The same image also serves an A2A agent (experimental, see
+The same image also serves an A2A agent (see
 [docs/a2a.md](../../../docs/a2a.md)): another agent — or an agent gateway
 such as LiteLLM, or kagent — sends a question and gets the triage back,
 no alert needed. Add to `my-config.yaml` and re-create the config secret:

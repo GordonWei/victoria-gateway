@@ -3341,9 +3341,9 @@ requests and bodies over 1 MiB. There is no TLS of its own: bind it to
 loopback or a private interface, or put it behind a TLS-terminating
 proxy, since the token travels in a header.
 
-## A2A agent: other agents can ask for a triage (experimental)
+## A2A agent: other agents can ask for a triage
 
-*(Experimental, since v1.26.0.)* `victoria-gateway a2a` serves an
+*(Since v1.26.0.)* `victoria-gateway a2a` serves an
 [Agent2Agent (A2A)](https://a2a-protocol.org) agent, so another agent —
 or an agent gateway such as LiteLLM's, or kagent — can hand Victoria
 Gateway one question ("anything wrong with `payments/api-0` around
@@ -3539,6 +3539,12 @@ Prompts, log lines and summaries are never put on spans. A collector
 that's down doesn't stop or slow the gateway: spans are batched and
 dropped if they can't be sent. `doctor` sends an empty OTLP export (no
 spans) to the traces URL and reports whether the collector accepted it.
+
+## Unreleased
+
+- The A2A agent (`victoria-gateway a2a`) is no longer marked
+  experimental. Docs, the agent card description and the startup line
+  drop the label; behaviour and config are unchanged.
 
 ## v1.26.0
 

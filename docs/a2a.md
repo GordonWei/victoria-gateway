@@ -1,4 +1,4 @@
-# A2A agent: let other agents ask Victoria Gateway (experimental)
+# A2A agent: let other agents ask Victoria Gateway
 
 `victoria-gateway a2a` serves an [Agent2Agent (A2A)](https://a2a-protocol.org)
 agent. Another agent — a coding assistant, an incident bot, an agent
@@ -6,9 +6,6 @@ platform such as kagent — sends one question ("is something wrong with
 `payments/api-0` around 01:05 UTC?"), and gets back the same kind of log
 triage the webhook pushes to chat: a summary, a confidence, optionally the
 masked error lines, and similar past incidents.
-
-> **Experimental.** The skill names, input fields and the shape of the
-> structured result may still change between minor versions.
 
 It is a third entry point to the same binary and the same config:
 

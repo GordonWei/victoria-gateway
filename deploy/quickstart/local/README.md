@@ -193,7 +193,7 @@ docker compose rm -sfv alertmanager && docker compose up -d alertmanager
 
 ## Optional: let an agent ask victoria-gateway too
 
-The same image also serves an A2A agent (experimental, see
+The same image also serves an A2A agent (see
 [docs/a2a.md](../../../docs/a2a.md)): another agent sends a question and
 gets the triage back as a task result, no alert needed. To try it here,
 append to `config.template.yaml`:

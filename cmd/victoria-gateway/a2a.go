@@ -5,7 +5,7 @@ package main
 // question — an Alertmanager-style alert, or a sentence naming a
 // namespace/pod or host and a time — and gets back the same kind of log
 // triage the webhook path pushes to chat, without any of the webhook's
-// side effects. Experimental: the interface may change.
+// side effects.
 //
 // What it hands out is bounded the same way the MCP server is:
 //
@@ -155,7 +155,7 @@ func (s *a2aServer) card() *a2a.AgentCard {
 	}
 	return &a2a.AgentCard{
 		Name:        "Victoria Gateway",
-		Description: "Read-only log triage: looks up the logs around an alert or a named workload and time, summarizes them with a local model and compares them with past incidents. It never changes anything. Experimental.",
+		Description: "Read-only log triage: looks up the logs around an alert or a named workload and time, summarizes them with a local model and compares them with past incidents. It never changes anything.",
 		Version:     version,
 		Provider:    &a2a.AgentProvider{Org: "victoria-gateway", URL: "https://github.com/GordonWei/victoria-gateway"},
 		SupportedInterfaces: []*a2a.AgentInterface{
@@ -820,7 +820,7 @@ func runA2A(configPath string) error {
 	srv := newHTTPServer(cfg.A2A.EffectiveListenAddr(), s.httpHandler())
 	errc := make(chan error, 1)
 	go func() { errc <- srv.ListenAndServe() }()
-	fmt.Printf("🤝 victoria-gateway a2a (experimental) on %s — card at %s%s, skills %v, %d caller(s), %d namespace(s) and %d host(s) allowed, cloud escalation %v\n",
+	fmt.Printf("🤝 victoria-gateway a2a on %s — card at %s%s, skills %v, %d caller(s), %d namespace(s) and %d host(s) allowed, cloud escalation %v\n",
 		srv.Addr, s.cfg.EffectivePublicURL(), a2asrv.WellKnownAgentCardPath, s.skills(), len(s.callers), len(cfg.A2A.AllowedNamespaces), len(cfg.A2A.AllowedHosts), cfg.A2A.AllowEscalation)
 	if len(cfg.A2A.AllowedNamespaces)+len(cfg.A2A.AllowedHosts) == 0 {
 		fmt.Println("   ⚠️  a2a.allowed_namespaces and a2a.allowed_hosts are both empty: every triage request will be refused")

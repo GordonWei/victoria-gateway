@@ -39,7 +39,7 @@ var A2ASkills = []string{A2ASkillTriageAlert, A2ASkillSearchIncidents}
 // A2AConfig turns on `victoria-gateway a2a`, an Agent2Agent (A2A) server
 // that lets another agent hand victoria-gateway one question ("is
 // something wrong with this workload around this time?") and get back a
-// summary of the logs. Experimental: the interface may change.
+// summary of the logs.
 //
 // Nil or Enabled false: the subcommand refuses to run. Every default is
 // the closed one: no namespace or host may be queried until listed, cloud

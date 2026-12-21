@@ -164,7 +164,7 @@ type Config struct {
 	MCP *MCPConfig `yaml:"mcp"`
 	// A2A, if enabled, lets `victoria-gateway a2a` serve an Agent2Agent
 	// (A2A) agent: other agents send a question and get a log triage
-	// back. Experimental. See A2AConfig.
+	// back. See A2AConfig.
 	A2A *A2AConfig `yaml:"a2a"`
 	// TelegramActions, if enabled, adds action buttons to Telegram
 	// notifications. See TelegramActionsConfig.
