@@ -3343,7 +3343,7 @@ proxy, since the token travels in a header.
 
 ## A2A agent: other agents can ask for a triage (experimental)
 
-*(Unreleased, experimental.)* `victoria-gateway a2a` serves an
+*(Experimental, since v1.26.0.)* `victoria-gateway a2a` serves an
 [Agent2Agent (A2A)](https://a2a-protocol.org) agent, so another agent —
 or an agent gateway such as LiteLLM's, or kagent — can hand Victoria
 Gateway one question ("anything wrong with `payments/api-0` around
@@ -3540,7 +3540,9 @@ that's down doesn't stop or slow the gateway: spans are batched and
 dropped if they can't be sent. `doctor` sends an empty OTLP export (no
 spans) to the traces URL and reports whether the collector accepted it.
 
-## Unreleased
+## v1.26.0
+
+Released 2026-12-21.
 
 - **Experimental:** `victoria-gateway a2a`, an A2A agent with two skills,
   `triage_alert` and `search_incidents` (with RAG). Off by default,
@@ -3554,6 +3556,9 @@ spans) to the traces URL and reports whether the collector accepted it.
   `a2a.enabled`.
 - The webhook's log lookup moved into a shared function the A2A path
   also uses; webhook behavior is unchanged.
+
+Rollback: retag the previous image (`v1.25.1`) as latest. With `a2a`
+left out of the config (the default), v1.26.0 behaves like v1.25.1.
 
 ## v1.25.1
 
