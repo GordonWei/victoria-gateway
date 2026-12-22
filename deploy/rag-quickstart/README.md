@@ -1,6 +1,6 @@
 # RAG quickstart
 
-Standalone Postgres+pgvector for victoria-gateway's [RAG store](../../README.md#rag-grounding-the-summary-in-past-incidents).
+Standalone Postgres+pgvector for victoria-gateway's [RAG store](../../docs/rag.md#rag-grounding-the-summary-in-past-incidents).
 Skips the manual "install the pgvector OS package, run schema.sql by hand"
 setup — `pgvector/pgvector:pg16` ships the extension binary already built
 in, and `schema.sql` is applied automatically on first start.

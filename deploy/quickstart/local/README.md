@@ -19,8 +19,8 @@ demo-shop logs errors and counts them on /metrics
 
 There's no Loki, Promtail or Alloy here: `log_source: docker` reads logs the
 same way `docker logs` does. If your logs already live in Loki,
-Elasticsearch/OpenSearch, CloudWatch or Cloud Logging, see **Log source** in
-the main README; the rest of this setup is the same.
+Elasticsearch/OpenSearch, CloudWatch or Cloud Logging, see [Log source](../../../docs/configuration.md#log-source-loki-cloudwatch-gcp-cloud-logging-docker-elasticsearchopensearch-or-none)
+in the docs; the rest of this setup is the same.
 
 ## What you need
 
@@ -185,7 +185,7 @@ docker compose rm -sfv alertmanager && docker compose up -d alertmanager
   rules for them. Give each alert a `host` label, and a `container` label
   when it's about one container (the Compose service name works).
 - Replace the `receiver` channel with Telegram, Slack or Teams (see
-  **Notification routing** in the main README).
+  [Notification routing](../../../docs/notifications.md#notification-routing-multiple-channels)).
 - Add `webhook_auth` before anything other than this Alertmanager can reach
   port 8090.
 - `config.template.yaml` is filled in with `sed` when victoria-gateway
