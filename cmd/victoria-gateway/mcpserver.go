@@ -96,18 +96,18 @@ type mcpTools struct {
 }
 
 type searchIncidentsIn struct {
-	Query string `json:"query" jsonschema:"free-text description of the problem, e.g. an alert name plus a log line (at most 1000 characters)"`
-	TopK  int    `json:"top_k,omitempty" jsonschema:"how many similar confirmed incidents to return (default 3, capped by the server)"`
+	Query string `json:"query" jsonschema:"required free-text description of the problem, e.g. an alert name plus a log line; matched by meaning (embedding similarity), not keywords; at most 1000 characters"`
+	TopK  int    `json:"top_k,omitempty" jsonschema:"how many similar confirmed incidents to return; 0 or omitted means 3, values above the server cap (mcp.max_results, default 5, never more than 20) are cut to the cap, negative is an error"`
 }
 
 type getIncidentIn struct {
-	ID int64 `json:"id" jsonschema:"incident id (a positive integer)"`
+	ID int64 `json:"id" jsonschema:"incident id, a positive integer taken from the id field of a search_incidents or list_pending result; works for both confirmed and pending incidents"`
 }
 
 type listPendingIn struct {
-	Limit     int    `json:"limit,omitempty" jsonschema:"how many pending incidents to return, newest first (capped by the server)"`
-	AlertName string `json:"alert_name,omitempty" jsonschema:"only incidents whose alert name contains this text"`
-	Host      string `json:"host,omitempty" jsonschema:"only incidents whose host contains this text"`
+	Limit     int    `json:"limit,omitempty" jsonschema:"how many pending incidents to return, newest first; 0 or omitted means the server cap (mcp.max_results, default 5, never more than 20); larger values are cut to the cap, negative is an error"`
+	AlertName string `json:"alert_name,omitempty" jsonschema:"optional filter: case-insensitive substring of the alert name (e.g. diskfull matches NodeDiskFull); at most 200 characters"`
+	Host      string `json:"host,omitempty" jsonschema:"optional filter: case-insensitive substring of the host; combined with alert_name using AND; at most 200 characters"`
 }
 
 // mcpIncident is one incident as handed to a client.
@@ -141,17 +141,17 @@ func newMCPServer(t *mcpTools) *mcp.Server {
 	}
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "search_incidents",
-		Description: "Find confirmed past incidents similar to a description. Returns summaries and the confirmed resolutions, most similar first.",
+		Description: "Find confirmed past incidents similar to a problem description, most similar first, each with its human-confirmed resolution and a similarity score (0-1); no log lines. Use this first to ask \"have we seen this before and how was it fixed\". Use list_pending instead to see recent, not yet confirmed incidents, and get_incident when you already have an id and need its log excerpt. Returns at most top_k results, no pagination; truncated=true means the output size cap cut the list.",
 		Annotations: ro("Search similar incidents"),
 	}, t.searchIncidents)
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "get_incident",
-		Description: "Get one incident (confirmed or pending) by id, including a masked, shortened log excerpt.",
+		Description: "Get one incident by id, confirmed or pending, including its status and a masked log excerpt (last 2,000 characters). Use this to drill into an id returned by search_incidents or list_pending; use search_incidents instead when you have no id. An unknown id returns the error \"no incident with id N\".",
 		Annotations: ro("Get incident"),
 	}, t.getIncident)
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_pending",
-		Description: "List incidents captured but not yet confirmed by a human, newest first. These are unverified model summaries.",
+		Description: "List incidents captured from alerts but not yet confirmed by a human, newest first, optionally filtered by alert name and host. Summaries are unverified model output and there is no resolution yet; use search_incidents instead for confirmed fixes. Returns at most the server cap (default 5, max 20), no pagination or offset; narrow the filters to see others. This server is read-only by design: confirming happens outside MCP (a person in the victoria-gateway web UI at /pending, the note CLI, or closing the linked tracker issue), so report findings to a person rather than trying to confirm.",
 		Annotations: ro("List pending incidents"),
 	}, t.listPending)
 	return s

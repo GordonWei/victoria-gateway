@@ -2,6 +2,21 @@
 
 [← Back to the README](README.md)
 
+## v1.26.3
+
+Released 2026-12-22.
+Rollback: retag the previous image (`v1.26.2`) as latest. Text only; tool
+names, parameters and behaviour are unchanged from v1.26.2.
+
+- MCP tool and parameter descriptions now say what the code actually does,
+  so an agent can pick the right tool without trial calls: when to use
+  each of `search_incidents`, `get_incident` and `list_pending` instead of
+  the other two, where an `id` comes from and what an unknown one returns,
+  that `alert_name`/`host` are case-insensitive substrings combined with
+  AND, the defaults and caps for `top_k`/`limit` (no pagination), and that
+  the server is read-only by design: incidents are confirmed in the web UI
+  (`/pending`), with `note`, or by closing the linked tracker issue.
+
 ## v1.26.2
 
 Released 2026-12-22.
