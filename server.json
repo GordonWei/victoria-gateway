@@ -1,0 +1,41 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.GordonWei/victoria-gateway",
+  "title": "Victoria Gateway",
+  "description": "Read-only search over past incidents a human has confirmed, with how each was resolved.",
+  "repository": {
+    "url": "https://github.com/GordonWei/victoria-gateway",
+    "source": "github"
+  },
+  "version": "1.26.1",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/gordonwei/victoria-gateway:1.26.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "-v",
+          "value": "{config_dir}:/etc/victoria-gateway:ro",
+          "description": "Directory holding config.yaml with the rag and mcp blocks",
+          "variables": {
+            "config_dir": {
+              "description": "Absolute path to your victoria-gateway config directory",
+              "isRequired": true
+            }
+          }
+        }
+      ],
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp",
+          "valueHint": "subcommand"
+        }
+      ]
+    }
+  ]
+}

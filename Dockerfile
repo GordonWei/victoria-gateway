@@ -22,6 +22,9 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags "-X main.version=${VERSION} -X ma
 # `docker exec sh` to poke at the mounted config beats reaching for a debug
 # sidecar. The image is still small (Alpine base + one static binary).
 FROM alpine:3.23
+# Ownership marker for the official MCP Registry: it reads this label from
+# the published image and checks it matches the server.json name.
+LABEL io.modelcontextprotocol.server.name="io.github.GordonWei/victoria-gateway"
 RUN apk add --no-cache ca-certificates
 RUN adduser -D -H -u 10001 victoriagw
 COPY --from=builder /out/victoria-gateway /usr/local/bin/victoria-gateway

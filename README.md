@@ -6,6 +6,7 @@
 
 [![CI](https://github.com/GordonWei/victoria-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/GordonWei/victoria-gateway/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/gordonwei/victoria-gateway.svg)](https://pkg.go.dev/github.com/gordonwei/victoria-gateway)
+<!-- Glama MCP server badge goes here once the listing exists. -->
 
 **English** ｜ [繁體中文快速開始](docs/quickstart.zh-TW.md) ｜ [简体中文快速开始](docs/quickstart.zh-CN.md)
 
