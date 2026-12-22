@@ -18,9 +18,9 @@ and prompts stay on your own model unless an alert is worth escalating.
 
 ## How it works
 
-![Victoria Gateway architecture](docs/images/architecture-overview.png)
+![Victoria Gateway architecture](docs/images/architecture.svg)
 
-The same overview as an editable Mermaid diagram is in [docs/architecture.md](docs/architecture.md).
+A Mermaid version of the same flow is in [docs/architecture.md](docs/architecture.md).
 
 - **Alert sources**: Alertmanager, Grafana, CloudWatch (via SNS), Google
   Cloud Monitoring, Azure Monitor, PagerDuty, or any JSON webhook.

@@ -1,9 +1,8 @@
 # Architecture
 
-The overview image in the README is the same diagram used in the
-[introduction post](https://www.kmp.tw/post/victoria-gateway-intro/).
-Below is the same flow as a Mermaid diagram, kept here because it renders as
-text on GitHub and is easy to edit.
+The README shows [images/architecture.svg](images/architecture.svg)
+(a PNG copy sits next to it). Below is the same flow as a Mermaid diagram,
+kept here because it renders as text on GitHub and is easy to edit.
 
 ```mermaid
 flowchart TB

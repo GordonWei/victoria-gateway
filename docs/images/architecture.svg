@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="860" viewBox="0 0 1600 860" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"><defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+<marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker>
+<marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker>
+<marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4f46e5"/></marker>
+</defs>
+<rect x="0" y="0" width="1600" height="860" rx="28" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+<text x="1552" y="822" text-anchor="end" font-size="15" font-weight="600" fill="#64748b" >Local LLM first · cloud only for the hard cases · remembers what a human confirmed</text>
+<rect x="560" y="40" width="400" height="96" rx="14" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+<text x="760" y="74" text-anchor="middle" font-size="20" font-weight="700" fill="#312e81" >Other agents</text>
+<text x="760" y="101" text-anchor="middle" font-size="16" font-weight="400" fill="#3730a3" >MCP · read-only incident search</text>
+<text x="760" y="124" text-anchor="middle" font-size="16" font-weight="400" fill="#3730a3" >A2A · ask Victoria for a triage</text>
+<path d="M760,138 L760,186" stroke="#4f46e5" stroke-width="2.5" fill="none" stroke-dasharray="7 6" marker-start="url(#ai)" marker-end="url(#ai)"/>
+<text x="772" y="168" text-anchor="start" font-size="14" font-weight="600" fill="#4f46e5" >for agents</text>
+<rect x="360" y="190" width="800" height="290" rx="22" fill="#f0fdfa" stroke="#0f766e" stroke-width="2.5"/>
+<text x="760.0" y="234" text-anchor="middle" font-size="22" font-weight="700" fill="#134e4a" >Victoria Gateway</text>
+<text x="760.0" y="260" text-anchor="middle" font-size="15" font-weight="400" fill="#0f766e" >one Go binary on your side</text>
+<rect x="40" y="202" width="240" height="320" rx="16" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+<text x="160" y="242" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a" >Alert sources</text>
+<text x="160" y="280" text-anchor="middle" font-size="16" font-weight="400" fill="#334155" >Alertmanager</text>
+<text x="160" y="313" text-anchor="middle" font-size="16" font-weight="400" fill="#334155" >Grafana</text>
+<text x="160" y="346" text-anchor="middle" font-size="16" font-weight="400" fill="#334155" >CloudWatch</text>
+<text x="160" y="379" text-anchor="middle" font-size="16" font-weight="400" fill="#334155" >Cloud Monitoring</text>
+<text x="160" y="412" text-anchor="middle" font-size="16" font-weight="400" fill="#334155" >Azure Monitor</text>
+<text x="160" y="445" text-anchor="middle" font-size="16" font-weight="400" fill="#334155" >PagerDuty</text>
+<text x="160" y="478" text-anchor="middle" font-size="16" font-weight="400" fill="#334155" >any JSON webhook</text>
+<path d="M280,362 L378,362" stroke="#475569" stroke-width="2.5" fill="none"   marker-end="url(#a)"/>
+<text x="320" y="350" text-anchor="middle" font-size="14" font-weight="600" fill="#64748b" >webhook</text>
+<rect x="380.0" y="300" width="136" height="124" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+<circle cx="448.0" cy="324" r="11" fill="#0f766e"/>
+<text x="448.0" y="329" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" >1</text>
+<text x="448.0" y="362" text-anchor="middle" font-size="18" font-weight="700" fill="#134e4a" >Intake</text>
+<text x="448.0" y="388" text-anchor="middle" font-size="14" font-weight="400" fill="#475569" >auth · dedup</text>
+<text x="448.0" y="407" text-anchor="middle" font-size="14" font-weight="400" fill="#475569" >maintenance</text>
+<rect x="536.0" y="300" width="136" height="124" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+<circle cx="604.0" cy="324" r="11" fill="#0f766e"/>
+<text x="604.0" y="329" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" >2</text>
+<text x="604.0" y="362" text-anchor="middle" font-size="18" font-weight="700" fill="#134e4a" >Read logs</text>
+<text x="604.0" y="388" text-anchor="middle" font-size="14" font-weight="400" fill="#475569" >around the alert</text>
+<text x="604.0" y="407" text-anchor="middle" font-size="14" font-weight="400" fill="#475569" >errors first</text>
+<path d="M517.0,362 L534.0,362" stroke="#0f766e" stroke-width="2.5" fill="none"   marker-end="url(#at)"/>
+<rect x="692.0" y="300" width="136" height="124" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+<circle cx="760.0" cy="324" r="11" fill="#0f766e"/>
+<text x="760.0" y="329" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" >3</text>
+<text x="760.0" y="362" text-anchor="middle" font-size="18" font-weight="700" fill="#134e4a" >Recall</text>
+<text x="760.0" y="388" text-anchor="middle" font-size="14" font-weight="400" fill="#475569" >similar confirmed</text>
+<text x="760.0" y="407" text-anchor="middle" font-size="14" font-weight="400" fill="#475569" >incidents (RAG)</text>
+<path d="M673.0,362 L690.0,362" stroke="#0f766e" stroke-width="2.5" fill="none"   marker-end="url(#at)"/>
+<rect x="848.0" y="300" width="136" height="124" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+<circle cx="916.0" cy="324" r="11" fill="#0f766e"/>
+<text x="916.0" y="329" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" >4</text>
+<text x="916.0" y="362" text-anchor="middle" font-size="18" font-weight="700" fill="#134e4a" >Local LLM</text>
+<text x="916.0" y="388" text-anchor="middle" font-size="14" font-weight="400" fill="#475569" >writes the</text>
+<text x="916.0" y="407" text-anchor="middle" font-size="14" font-weight="400" fill="#475569" >first triage</text>
+<path d="M829.0,362 L846.0,362" stroke="#0f766e" stroke-width="2.5" fill="none"   marker-end="url(#at)"/>
+<rect x="1004.0" y="300" width="136" height="124" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+<circle cx="1072.0" cy="324" r="11" fill="#0f766e"/>
+<text x="1072.0" y="329" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" >5</text>
+<text x="1072.0" y="362" text-anchor="middle" font-size="18" font-weight="700" fill="#134e4a" >Escalate?</text>
+<text x="1072.0" y="388" text-anchor="middle" font-size="14" font-weight="400" fill="#475569" >rules · model flag</text>
+<text x="1072.0" y="407" text-anchor="middle" font-size="14" font-weight="400" fill="#475569" >or a judge</text>
+<path d="M985.0,362 L1002.0,362" stroke="#0f766e" stroke-width="2.5" fill="none"   marker-end="url(#at)"/>
+<rect x="1230" y="145" width="330" height="140" rx="16" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+<text x="1395.0" y="181" text-anchor="middle" font-size="20" font-weight="700" fill="#78350f" >Cloud model or agent</text>
+<text x="1395.0" y="206" text-anchor="middle" font-size="15" font-weight="600" fill="#b45309" font-style="italic">hard cases only</text>
+<text x="1395.0" y="235" text-anchor="middle" font-size="16" font-weight="400" fill="#92400e" >Gemini · Anthropic · Bedrock</text>
+<text x="1395.0" y="259" text-anchor="middle" font-size="16" font-weight="400" fill="#92400e" >Azure OpenAI · AWS DevOps Agent</text>
+<rect x="1230" y="320" width="330" height="110" rx="16" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+<text x="1395.0" y="358" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a" >People</text>
+<text x="1395.0" y="386" text-anchor="middle" font-size="16" font-weight="400" fill="#334155" >Telegram · Slack · webhook</text>
+<text x="1395.0" y="410" text-anchor="middle" font-size="16" font-weight="400" fill="#334155" >Gitea / GitHub issue</text>
+<path d="M1072.0,300 L1072.0,215 L1226,215" stroke="#b45309" stroke-width="2.5" fill="none"   marker-end="url(#aa)"/>
+<text x="1082.0" y="270" text-anchor="start" font-size="15" font-weight="700" fill="#b45309" >yes</text>
+<path d="M1140.0,362 L1226,362" stroke="#475569" stroke-width="2.5" fill="none"   marker-end="url(#a)"/>
+<text x="1185.0" y="352" text-anchor="middle" font-size="15" font-weight="700" fill="#475569" >no</text>
+<path d="M1395.0,285 L1395.0,314" stroke="#b45309" stroke-width="2.5" fill="none"   marker-end="url(#aa)"/>
+<path d="M419.0,600 a145.0,16 0 0 1 290,0 v104 a145.0,16 0 0 1 -290,0 z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+<path d="M419.0,600 a145.0,16 0 0 0 290,0" fill="none" stroke="#94a3b8" stroke-width="2"/>
+<text x="564.0" y="646" text-anchor="middle" font-size="19" font-weight="700" fill="#0f172a" >Logs</text>
+<text x="564.0" y="674" text-anchor="middle" font-size="15" font-weight="400" fill="#475569" >Loki · Elasticsearch · CloudWatch</text>
+<text x="564.0" y="696" text-anchor="middle" font-size="15" font-weight="400" fill="#475569" >Cloud Logging · Docker</text>
+<path d="M785.0,600 a125.0,16 0 0 1 250,0 v104 a125.0,16 0 0 1 -250,0 z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+<path d="M785.0,600 a125.0,16 0 0 0 250,0" fill="none" stroke="#94a3b8" stroke-width="2"/>
+<text x="910.0" y="646" text-anchor="middle" font-size="19" font-weight="700" fill="#0f172a" >Confirmed memory</text>
+<text x="910.0" y="674" text-anchor="middle" font-size="15" font-weight="400" fill="#475569" >Postgres + pgvector</text>
+<text x="910.0" y="696" text-anchor="middle" font-size="15" font-weight="400" fill="#475569" >fixes a human confirmed</text>
+<path d="M604.0,428 L604.0,580" stroke="#475569" stroke-width="2" fill="none" stroke-dasharray="7 6" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M760.0,428 L760.0,552 L910.0,552 L910.0,580" stroke="#475569" stroke-width="2" fill="none" stroke-dasharray="7 6" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M1395.0,430 L1395.0,652 L1039.0,652" stroke="#0f766e" stroke-width="2.5" fill="none" stroke-dasharray="7 6"  marker-end="url(#at)"/>
+<text x="1217.0" y="640" text-anchor="middle" font-size="15" font-weight="700" fill="#0f766e" >a human confirms the fix</text>
+<path d="M48,816 L92,816" stroke="#475569" stroke-width="2.5"/>
+<text x="102" y="822" text-anchor="start" font-size="14" font-weight="400" fill="#64748b" >request path</text>
+<path d="M220,816 L264,816" stroke="#475569" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="274" y="822" text-anchor="start" font-size="14" font-weight="400" fill="#64748b" >lookup / feedback</text>
+</svg>
