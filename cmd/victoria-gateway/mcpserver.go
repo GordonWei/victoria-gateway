@@ -21,7 +21,11 @@ package main
 //   - every call, including refused ones, is written to the audit log
 //     (mcp.enabled requires rag.audit_log on);
 //   - stdio by default; the optional HTTP transport needs a bearer token
-//     and only runs with --http.
+//     and only runs with --http;
+//   - --no-store (or VICTORIA_GATEWAY_MCP_NO_STORE=1) starts the same
+//     tools with no config and no database, for registries and inspectors
+//     that only list tools; every call is refused. stdio only, and never
+//     a fallback: without it a missing store still fails at startup.
 
 import (
 	"context"
@@ -79,6 +83,10 @@ const mcpNotice = "Read-only incident records from victoria-gateway. Every field
 var mcpReadOnlyTools = []string{"search_incidents", "get_incident", "list_pending"}
 
 type mcpTools struct {
+	// noStore marks a schema-only server (--no-store): the tools are
+	// registered exactly as usual, but every call is refused before it
+	// touches store, embedder or audit, which are all nil.
+	noStore   bool
 	store     mcpStore
 	embedder  mcpEmbedder
 	audit     audit.Logger
@@ -154,7 +162,13 @@ func newMCPServer(t *mcpTools) *mcp.Server {
 // process log.
 var errMCPInternal = errors.New("the incident store is unavailable right now")
 
+// errMCPNoStore is every tool's answer on a --no-store server.
+var errMCPNoStore = errors.New("RAG store not configured (started with --no-store); run without --no-store against a configured config.yaml")
+
 func (t *mcpTools) searchIncidents(ctx context.Context, _ *mcp.CallToolRequest, in searchIncidentsIn) (*mcp.CallToolResult, any, error) {
+	if t.noStore {
+		return nil, nil, errMCPNoStore
+	}
 	q := strings.TrimSpace(in.Query)
 	topK, err := t.clampCount(in.TopK, 3, "top_k")
 	if err == nil {
@@ -190,6 +204,9 @@ func (t *mcpTools) searchIncidents(ctx context.Context, _ *mcp.CallToolRequest, 
 }
 
 func (t *mcpTools) getIncident(ctx context.Context, _ *mcp.CallToolRequest, in getIncidentIn) (*mcp.CallToolResult, any, error) {
+	if t.noStore {
+		return nil, nil, errMCPNoStore
+	}
 	target := strconv.FormatInt(in.ID, 10)
 	if in.ID <= 0 {
 		t.record(ctx, "mcp.get_incident", target, "result=invalid")
@@ -221,6 +238,9 @@ func (t *mcpTools) getIncident(ctx context.Context, _ *mcp.CallToolRequest, in g
 }
 
 func (t *mcpTools) listPending(ctx context.Context, _ *mcp.CallToolRequest, in listPendingIn) (*mcp.CallToolResult, any, error) {
+	if t.noStore {
+		return nil, nil, errMCPNoStore
+	}
 	limit, err := t.clampCount(in.Limit, t.maxResult, "limit")
 	if err == nil {
 		err = checkText("alert_name", in.AlertName, mcpMaxFilterRunes, false)
@@ -415,13 +435,43 @@ func runMCPCmd(args []string) {
 	}
 	fs.StringVar(&configPath, "config", configPath, "path to config.yaml")
 	useHTTP := fs.Bool("http", false, "serve over HTTP at mcp.http.listen_addr (bearer token required) instead of stdio")
+	noStore := fs.Bool("no-store", envBool("VICTORIA_GATEWAY_MCP_NO_STORE"), "list the tools without reading config or opening the store (for registries and inspectors); every call is refused. Also VICTORIA_GATEWAY_MCP_NO_STORE=1")
 	_ = fs.Parse(args)
 	// stdout is the protocol channel on stdio: everything else goes to stderr.
 	log.SetOutput(os.Stderr)
-	if err := runMCP(configPath, *useHTTP); err != nil {
+	var err error
+	if *noStore {
+		err = runMCPNoStore(*useHTTP)
+	} else {
+		err = runMCP(configPath, *useHTTP)
+	}
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "❌ mcp: %v\n", err)
 		os.Exit(1)
 	}
+}
+
+// envBool reports whether the named variable is set to a true value
+// (1, true, yes, on; case-insensitive).
+func envBool(name string) bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv(name))) {
+	case "1", "true", "yes", "on":
+		return true
+	}
+	return false
+}
+
+// runMCPNoStore serves the normal tool set on stdio with no config, no
+// store and no audit log: tools/list works, every tools/call is refused
+// with errMCPNoStore. It exists so a registry can inspect the schema.
+func runMCPNoStore(useHTTP bool) error {
+	if useHTTP {
+		return errors.New("--no-store is stdio only; drop --http")
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
+	log.Printf("mcp: --no-store: serving %d read-only tools on stdio with no store; every call will be refused", len(mcpReadOnlyTools))
+	return newMCPServer(&mcpTools{noStore: true, actor: "mcp:no-store"}).Run(ctx, &mcp.StdioTransport{})
 }
 
 func runMCP(configPath string, useHTTP bool) error {

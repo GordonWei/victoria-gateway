@@ -77,6 +77,23 @@ requests and bodies over 1 MiB. There is no TLS of its own: bind it to
 loopback or a private interface, or put it behind a TLS-terminating
 proxy, since the token travels in a header.
 
+**Schema-only mode (`--no-store`).** `victoria-gateway mcp --no-store`
+(or `VICTORIA_GATEWAY_MCP_NO_STORE=1`) starts the same three tools on
+stdio without reading a config file or opening the database. `tools/list`
+returns exactly what a configured server returns; every `tools/call` is
+refused with "RAG store not configured". It is for MCP registries and
+inspectors that start the server only to read its tool schema, and for
+a quick look at the tools before you set up Postgres:
+
+```bash
+npx @modelcontextprotocol/inspector --cli victoria-gateway mcp --no-store --method tools/list
+```
+
+Do not use it for a real client: there is nothing behind the tools. It is
+stdio only (`--http --no-store` is refused), and it is never a fallback;
+without the flag a missing config or store still stops the process at
+startup.
+
 ## A2A agent: other agents can ask for a triage
 
 *(Since v1.26.0.)* `victoria-gateway a2a` serves an

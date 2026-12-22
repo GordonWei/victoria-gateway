@@ -2,6 +2,18 @@
 
 [← Back to the README](README.md)
 
+## v1.26.2
+
+Released 2026-12-22.
+Rollback: retag the previous image (`v1.26.1`) as latest. Nothing changes
+unless you pass the new flag.
+
+- `victoria-gateway mcp --no-store` (or `VICTORIA_GATEWAY_MCP_NO_STORE=1`)
+  serves the read-only MCP tools on stdio with no config and no database,
+  so registries and inspectors can read the tool schema. Every tool call
+  is refused with a message that says why. stdio only; without the flag a
+  missing config or store still fails at startup, as before.
+
 ## v1.26.1
 
 Released 2026-12-22.

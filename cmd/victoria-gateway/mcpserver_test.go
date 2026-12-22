@@ -487,3 +487,72 @@ func TestRunMCP_RefusesWhenDisabled(t *testing.T) {
 		t.Fatalf("mcp without rag: %v", err)
 	}
 }
+
+// --no-store must advertise exactly the same tools (names, descriptions,
+// annotations, input schemas) as a normal server: both come from
+// newMCPServer, and this pins that nobody forks the definitions.
+func TestMCP_NoStoreListsTheSameToolsAsNormal(t *testing.T) {
+	normal, _, _ := newTestMCPTools(testMCPRecords())
+	want, err := connectMCP(t, normal).ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := connectMCP(t, &mcpTools{noStore: true, actor: "mcp:no-store"}).ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wj, _ := json.Marshal(want.Tools)
+	gj, _ := json.Marshal(got.Tools)
+	if string(wj) != string(gj) {
+		t.Fatalf("--no-store tools differ from normal tools:\nnormal:   %s\nno-store: %s", wj, gj)
+	}
+	if len(got.Tools) != len(mcpReadOnlyTools) {
+		t.Fatalf("got %d tools, want %d", len(got.Tools), len(mcpReadOnlyTools))
+	}
+}
+
+// Every call on a --no-store server is a tool error that says why, and
+// nothing behind it is touched (store, embedder and audit are all nil, so
+// reaching them would panic).
+func TestMCP_NoStoreRefusesEveryCall(t *testing.T) {
+	cs := connectMCP(t, &mcpTools{noStore: true, actor: "mcp:no-store"})
+	calls := map[string]map[string]any{
+		"search_incidents": {"query": "disk full"},
+		"get_incident":     {"id": 1},
+		"list_pending":     {},
+	}
+	for _, name := range mcpReadOnlyTools {
+		res, text := callTool(t, cs, name, calls[name])
+		if !res.IsError {
+			t.Errorf("%s: want a tool error, got %s", name, text)
+		}
+		if !strings.Contains(text, "--no-store") || !strings.Contains(text, "not configured") {
+			t.Errorf("%s: error does not explain --no-store: %q", name, text)
+		}
+	}
+}
+
+func TestMCP_NoStoreIsStdioOnly(t *testing.T) {
+	err := runMCPNoStore(true)
+	if err == nil || !strings.Contains(err.Error(), "stdio only") {
+		t.Fatalf("--no-store --http: err = %v, want a stdio-only refusal", err)
+	}
+}
+
+// Without --no-store a missing config or store still fails at startup;
+// --no-store is never a silent fallback.
+func TestMCP_NormalModeStillFailsWithoutConfig(t *testing.T) {
+	err := runMCP(filepath.Join(t.TempDir(), "missing.yaml"), false)
+	if err == nil {
+		t.Fatal("runMCP with no config file succeeded; it must fail")
+	}
+}
+
+func TestEnvBool(t *testing.T) {
+	for v, want := range map[string]bool{"1": true, "true": true, "YES": true, " on ": true, "": false, "0": false, "false": false, "no": false} {
+		t.Setenv("VG_TEST_ENVBOOL", v)
+		if got := envBool("VG_TEST_ENVBOOL"); got != want {
+			t.Errorf("envBool(%q) = %v, want %v", v, got, want)
+		}
+	}
+}
