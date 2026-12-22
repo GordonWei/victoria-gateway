@@ -7,7 +7,7 @@
 [![CI](https://github.com/GordonWei/victoria-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/GordonWei/victoria-gateway/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/gordonwei/victoria-gateway.svg)](https://pkg.go.dev/github.com/gordonwei/victoria-gateway)
 [![Mentioned in Awesome A2A](https://awesome.re/mentioned-badge.svg)](https://github.com/ai-boost/awesome-a2a)
-<!-- Glama MCP server badge goes here once the listing exists. -->
+[![GordonWei/victoria-gateway MCP server](https://glama.ai/mcp/servers/GordonWei/victoria-gateway/badges/score.svg)](https://glama.ai/mcp/servers/GordonWei/victoria-gateway)
 
 **English** ｜ [繁體中文快速開始](docs/quickstart.zh-TW.md) ｜ [简体中文快速开始](docs/quickstart.zh-CN.md)
 
@@ -178,6 +178,7 @@ link unfurls do not crop it.
 
 - [Awesome A2A](https://github.com/ai-boost/awesome-a2a) (Platforms & Integrated Solutions)
 - [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.GordonWei/victoria-gateway): `io.github.GordonWei/victoria-gateway`
+- [Glama MCP directory](https://glama.ai/mcp/servers/GordonWei/victoria-gateway)
 
 ## License
 
