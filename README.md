@@ -3542,11 +3542,19 @@ that's down doesn't stop or slow the gateway: spans are batched and
 dropped if they can't be sent. `doctor` sends an empty OTLP export (no
 spans) to the traces URL and reports whether the collector accepted it.
 
-## Unreleased
+## v1.26.1
+
+Released 2026-12-22.
+Rollback: retag the previous image (`v1.26.0`) as latest. Behaviour and
+config are unchanged from v1.26.0.
 
 - The A2A agent (`victoria-gateway a2a`) is no longer marked
   experimental. Docs, the agent card description and the startup line
   drop the label; behaviour and config are unchanged.
+- Release tags now publish a multi-arch image (amd64, arm64) to
+  `ghcr.io/gordonwei/victoria-gateway`. The image carries the
+  `io.modelcontextprotocol.server.name` label, and `server.json` describes
+  the read-only MCP server for the official MCP Registry.
 
 ## v1.26.0
 
