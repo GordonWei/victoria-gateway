@@ -18,7 +18,7 @@ and prompts stay on your own model unless an alert is worth escalating.
 
 ## How it works
 
-![Victoria Gateway architecture](https://img.kmp.tw/vg-overview.png)
+![Victoria Gateway architecture](docs/images/architecture-overview.png)
 
 The same overview as an editable Mermaid diagram is in [docs/architecture.md](docs/architecture.md).
 
