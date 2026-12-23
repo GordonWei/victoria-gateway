@@ -7,11 +7,11 @@
     "url": "https://github.com/GordonWei/victoria-gateway",
     "source": "github"
   },
-  "version": "1.26.1",
+  "version": "1.26.3",
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/gordonwei/victoria-gateway:1.26.1",
+      "identifier": "ghcr.io/gordonwei/victoria-gateway:1.26.3",
       "transport": {
         "type": "stdio"
       },
