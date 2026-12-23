@@ -177,7 +177,7 @@ link unfurls do not crop it.
 ## Listed in
 
 - [Awesome A2A](https://github.com/ai-boost/awesome-a2a) (Platforms & Integrated Solutions)
-- [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.GordonWei/victoria-gateway): `io.github.GordonWei/victoria-gateway`
+- [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.GordonWei/victoria-gateway): `io.github.GordonWei/victoria-gateway`
 - [Glama MCP directory](https://glama.ai/mcp/servers/GordonWei/victoria-gateway)
 
 ## License
