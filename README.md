@@ -20,6 +20,8 @@ agent, and pushes the result to chat — and remembers what a human confirmed
 as the fix, so the next one starts from there.** One Go binary. Your logs
 and prompts stay on your own model unless an alert is worth escalating.
 
+<img src="docs/images/example-triage.png" alt="Triage for a slow-response alert: the log line says the db pool is exhausted, and the summary names connection pool exhaustion as the likely cause" width="720">
+
 ## How it works
 
 ![Victoria Gateway architecture](docs/images/architecture.svg)
