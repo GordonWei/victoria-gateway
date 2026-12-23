@@ -8,6 +8,7 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/gordonwei/victoria-gateway.svg)](https://pkg.go.dev/github.com/gordonwei/victoria-gateway)
 [![Mentioned in Awesome A2A](https://awesome.re/mentioned-badge.svg)](https://github.com/ai-boost/awesome-a2a)
 [![GordonWei/victoria-gateway MCP server](https://glama.ai/mcp/servers/GordonWei/victoria-gateway/badges/score.svg)](https://glama.ai/mcp/servers/GordonWei/victoria-gateway)
+<a href="https://serverdex.io/server/io-github-gordonwei-victoria-gateway?utm_source=badge"><img src="https://serverdex.io/brand/badge.svg" alt="Victoria Gateway — listed on Serverdex" height="20"></a>
 
 [![Victoria Gateway MCP server](https://mcprush.com/badge/victoria-gateway-mcp/card.svg)](https://mcprush.com/to/victoria-gateway-mcp?ref=badge)
 
