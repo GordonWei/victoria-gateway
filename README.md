@@ -182,6 +182,8 @@ link unfurls do not crop it.
 - [Awesome A2A](https://github.com/ai-boost/awesome-a2a) (Platforms & Integrated Solutions)
 - [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.GordonWei/victoria-gateway): `io.github.GordonWei/victoria-gateway`
 - [Glama MCP directory](https://glama.ai/mcp/servers/GordonWei/victoria-gateway)
+- [mcprush](https://mcprush.com/gordonwei/victoria-gateway-mcp)
+- [Serverdex](https://serverdex.io/server/io-github-gordonwei-victoria-gateway)
 
 ## License
 
