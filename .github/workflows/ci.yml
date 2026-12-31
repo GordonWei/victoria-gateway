@@ -16,7 +16,7 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.26.12"
+          go-version: "1.27.5"
 
       - name: gofmt
         run: |
@@ -48,4 +48,4 @@ jobs:
           # "latest" release was built with an older Go toolchain than
           # this module's go.mod requires and refuses to run at all.
           # v7 of the action is needed for the v2 line of golangci-lint.
-          version: v2.13.1
+          version: v2.16.0

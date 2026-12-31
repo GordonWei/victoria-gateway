@@ -2,6 +2,12 @@
 
 [← Back to the README](README.md)
 
+## Unreleased
+
+- Release binaries and the container image are now built with Go 1.27.5
+  (was 1.26.12); CI uses golangci-lint v2.16.0. `go.mod` still requires
+  Go 1.26.
+
 ## v1.27.0
 
 Released 2026-12-31.
