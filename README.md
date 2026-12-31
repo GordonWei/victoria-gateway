@@ -5,15 +5,15 @@
 # Victoria Gateway
 
 [![CI](https://github.com/GordonWei/victoria-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/GordonWei/victoria-gateway/actions/workflows/ci.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/GordonWei/victoria-gateway/badge)](https://scorecard.dev/viewer/?uri=github.com/GordonWei/victoria-gateway)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19102/badge)](https://www.bestpractices.dev/projects/19102)
 [![Go Reference](https://pkg.go.dev/badge/github.com/gordonwei/victoria-gateway.svg)](https://pkg.go.dev/github.com/gordonwei/victoria-gateway)
 [![Mentioned in Awesome A2A](https://awesome.re/mentioned-badge.svg)](https://github.com/ai-boost/awesome-a2a)
 [![GordonWei/victoria-gateway MCP server](https://glama.ai/mcp/servers/GordonWei/victoria-gateway/badges/score.svg)](https://glama.ai/mcp/servers/GordonWei/victoria-gateway)
-[![Canopii Trust Score](https://index.canopii.dev/api/badge/io.github.GordonWei/victoria-gateway)](https://index.canopii.dev/server/io.github.GordonWei/victoria-gateway)
 <a href="https://serverdex.io/server/io-github-gordonwei-victoria-gateway?utm_source=badge"><img src="https://serverdex.io/brand/badge.svg" alt="Victoria Gateway — listed on Serverdex" height="20"></a>
-
 [![Victoria Gateway MCP server](https://mcprush.com/badge/victoria-gateway-mcp/card.svg)](https://mcprush.com/to/victoria-gateway-mcp?ref=badge)
+
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/GordonWei/victoria-gateway/badge)](https://scorecard.dev/viewer/?uri=github.com/GordonWei/victoria-gateway)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19102/badge)](https://www.bestpractices.dev/projects/19102)
+[![Canopii Trust Score](https://index.canopii.dev/api/badge/io.github.GordonWei/victoria-gateway)](https://index.canopii.dev/server/io.github.GordonWei/victoria-gateway)
 
 **English** ｜ [繁體中文快速開始](docs/quickstart.zh-TW.md) ｜ [简体中文快速开始](docs/quickstart.zh-CN.md)
 
