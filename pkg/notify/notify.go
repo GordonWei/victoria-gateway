@@ -82,6 +82,9 @@ type Message struct {
 type Action struct {
 	Label string
 	Data  string
+	// Row groups buttons on Telegram: consecutive actions with the same
+	// Row share a keyboard row. Slack wraps buttons by itself.
+	Row int
 }
 
 // SimilarIncident is one past confirmed incident reference attached to a

@@ -25,7 +25,7 @@ import (
 )
 
 // maxSlackButtons bounds the Slack nonce store, like maxTelegramButtons.
-const maxSlackButtons = 3000
+const maxSlackButtons = 5000
 
 // slackActionTimeout bounds one press's work after Slack has been
 // answered: the silence call (15s) plus the response_url post and its

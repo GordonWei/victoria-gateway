@@ -24,6 +24,10 @@ type Outcome struct {
 	// Release makes the button usable again (the press was refused for a
 	// reason that can pass later).
 	Release bool
+	// Keep makes the button usable again after a press that was carried
+	// out: for an action that is safe to repeat and can be changed (a
+	// verdict). Reply should be empty when the press changed nothing.
+	Keep bool
 }
 
 // Executor carries out a verified press. It runs on the polling goroutine,
@@ -95,7 +99,7 @@ func (p *Processor) Handle(ctx context.Context, cq CallbackQuery) {
 		return
 	}
 	out := p.Exec(ctx, kind, payload, cq.From)
-	if out.Release {
+	if out.Release || out.Keep {
 		p.Store.Release(nonce)
 	}
 	detail := "result=" + out.Result

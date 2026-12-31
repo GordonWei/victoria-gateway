@@ -173,7 +173,7 @@ func (p *Processor) Handle(ctx context.Context, pl *Payload) {
 		return
 	}
 	out := p.Exec(ctx, kind, payload, pl.User)
-	if out.Release {
+	if out.Release || out.Keep {
 		p.Store.Release(nonce)
 	}
 	detail := "result=" + out.Result
@@ -183,9 +183,10 @@ func (p *Processor) Handle(ctx context.Context, pl *Payload) {
 	p.audit(ctx, actor, "slack."+string(kind), target, detail)
 	p.count(string(kind), out.Result)
 
-	if out.Release {
+	if out.Release || (out.Keep && out.Reply == "") {
 		// Refused for a reason that can pass (rate limit, a failed
-		// silence): the button stays, the presser is told why.
+		// silence), or nothing changed (the same verdict again): the
+		// message stays as it is, only the presser is told why.
 		p.ephemeral(ctx, pl, out.Toast)
 		return
 	}
@@ -200,7 +201,12 @@ func (p *Processor) Handle(ctx context.Context, pl *Payload) {
 		p.respond(ctx, pl, map[string]any{"response_type": "in_channel", "replace_original": false, "text": line})
 		return
 	}
-	blocks := RewriteBlocks(pl.Message.Blocks, act.Value, line)
+	var blocks []json.RawMessage
+	if out.Keep {
+		blocks = SetVerdictBlock(pl.Message.Blocks, line)
+	} else {
+		blocks = RewriteBlocks(pl.Message.Blocks, act.Value, line)
+	}
 	p.respond(ctx, pl, map[string]any{"replace_original": true, "text": pl.Message.Text, "blocks": blocks})
 }
 
@@ -248,6 +254,54 @@ func RewriteBlocks(blocks []json.RawMessage, used, line string) []json.RawMessag
 	}
 	if !placed {
 		out = append(out, outcome)
+	}
+	return out
+}
+
+// verdictBlockID marks the context block holding the current verdict, so
+// a changed verdict replaces the line instead of adding another one.
+const verdictBlockID = "vg_verdict"
+
+// SetVerdictBlock returns a message's blocks with line as the current
+// verdict: an earlier verdict line is replaced, otherwise it is added just
+// above the buttons. No button is removed.
+func SetVerdictBlock(blocks []json.RawMessage, line string) []json.RawMessage {
+	verdict, _ := notify.MarshalSlackJSON(map[string]any{
+		"type":     "context",
+		"block_id": verdictBlockID,
+		"elements": []map[string]any{{"type": "plain_text", "text": clip(line, 3000), "emoji": true}},
+	})
+	blockID := func(b json.RawMessage) string {
+		var head struct {
+			BlockID string `json:"block_id"`
+		}
+		if json.Unmarshal(b, &head) != nil {
+			return ""
+		}
+		return head.BlockID
+	}
+	replace := false
+	for _, b := range blocks {
+		replace = replace || blockID(b) == verdictBlockID
+	}
+	out := make([]json.RawMessage, 0, len(blocks)+1)
+	placed := false
+	for _, b := range blocks {
+		switch id := blockID(b); {
+		case id == verdictBlockID:
+			if !placed {
+				out = append(out, verdict)
+				placed = true
+			}
+			continue
+		case id == notify.SlackActionsBlockID && !replace && !placed:
+			out = append(out, verdict)
+			placed = true
+		}
+		out = append(out, b)
+	}
+	if !placed {
+		out = append(out, verdict)
 	}
 	return out
 }

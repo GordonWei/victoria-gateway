@@ -70,7 +70,9 @@ right row. Only appears when RAG capture actually produced a record
 ### Was it right? Verdicts and `/quality`
 
 Every `/pending/{id}` and `/incidents/{id}` page has two buttons, right and
-wrong (and a third to clear the mark). `GET /quality?days=30` (`days=0`
+wrong (and a third to clear the mark). Telegram and Slack notifications
+can carry the same two marks as
+[buttons](notifications.md#verdict-buttons). `GET /quality?days=30` (`days=0`
 for everything) adds them up by when the alert was analyzed:
 
 - **Accuracy**: right ÷ judged, shown separately for answers kept local and
@@ -330,6 +332,7 @@ authenticated by `webui_auth` the same as `/incidents` and `/pending`:
 | `escalation.source_denied` | an escalation skipped one or more targets because the alert's source isn't in their `allowed_sources`: `source=...`, `targets=...` |
 | `escalation.skipped_recently_confirmed` | `escalation.skip_if_recently_confirmed` kept an alert local: the confirmed incident's id and `confirmed_at` |
 | `telegram.ack`, `telegram.escalate`, `telegram.silence` | a Telegram action button was pressed and carried out, with `result=ok` / `rate_limited` / `no_target` / `error`; silence entries carry the Alertmanager silence id. Actor `telegram:<user id>` (v1.14.0; see **Action buttons on Telegram notifications**) |
+| `telegram.judge_correct`, `telegram.judge_wrong` (and the `slack.` ones) | a [verdict button](notifications.md#verdict-buttons) was pressed, with `result=ok` / `unchanged` / `error` / `no_target`, the incident id and the verdict. A change also writes `judgment.set` |
 | `telegram.action_denied` | a button press was refused: `reason=user_not_allowed` / `wrong_chat` / `bad_signature` / `expired` / `already_used` |
 | `mcp.search_incidents`, `mcp.get_incident`, `mcp.list_pending` | an MCP tool was called, including refused calls (`result=invalid`/`not_found`/`error`); search records the query's length, never its text. Actor `mcp:stdio` or `mcp:http` (v1.14.0; see **Read-only MCP server**) |
 

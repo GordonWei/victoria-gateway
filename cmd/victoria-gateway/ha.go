@@ -417,10 +417,11 @@ func haCleanupLoop(ctx context.Context, db *sql.DB) {
 // handling the press rebuilds it from the labels, the same way
 // summarizeOne picked it.
 type storedActionPayload struct {
-	AlertName string            `json:"alert_name"`
-	Host      string            `json:"host"`
-	Labels    map[string]string `json:"labels"`
-	Esc       *storedEscalation `json:"esc,omitempty"`
+	AlertName  string            `json:"alert_name"`
+	Host       string            `json:"host"`
+	Labels     map[string]string `json:"labels"`
+	Esc        *storedEscalation `json:"esc,omitempty"`
+	IncidentID int64             `json:"incident_id,omitempty"`
 }
 
 type storedEscalation struct {
@@ -436,7 +437,7 @@ func (h *handler) actionPayloadCodec() hastate.Codec {
 			if !ok {
 				return "", fmt.Errorf("unexpected button payload %T", payload)
 			}
-			sp := storedActionPayload{AlertName: p.alertName, Host: p.host, Labels: p.labels}
+			sp := storedActionPayload{AlertName: p.alertName, Host: p.host, Labels: p.labels, IncidentID: p.incidentID}
 			if p.esc != nil {
 				sp.Esc = &storedEscalation{Alert: p.esc.alert, Logs: p.esc.logs, RAGContext: p.esc.ragContext}
 			}
@@ -448,7 +449,7 @@ func (h *handler) actionPayloadCodec() hastate.Codec {
 			if err := json.Unmarshal([]byte(data), &sp); err != nil {
 				return nil, err
 			}
-			p := &actionPayload{alertName: sp.AlertName, host: sp.Host, labels: sp.Labels}
+			p := &actionPayload{alertName: sp.AlertName, host: sp.Host, labels: sp.Labels, incidentID: sp.IncidentID}
 			if sp.Esc != nil {
 				p.esc = &escalationInput{
 					alert: sp.Esc.Alert, logs: sp.Esc.Logs, ragContext: sp.Esc.RAGContext,

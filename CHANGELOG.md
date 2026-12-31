@@ -10,6 +10,11 @@
   [Was it right?](docs/incidents-ui.md#was-it-right-verdicts-and-quality).
   Upgrading: re-run `pkg/rag/schema.sql` (adds `incident_judgments`); without
   it everything else works as before.
+- **Verdict buttons** on Telegram and Slack notifications (with
+  `telegram_actions` / `slack_actions` on): mark the analysis right or
+  wrong without opening the web page, and change it by pressing the other
+  one. Shown only when the analysis was captured and `incident_judgments`
+  exists. See [Verdict buttons](docs/notifications.md#verdict-buttons).
 
 ## v1.26.5
 

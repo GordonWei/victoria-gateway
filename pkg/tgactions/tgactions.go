@@ -40,6 +40,11 @@ const (
 	KindAck      Kind = "ack"
 	KindEscalate Kind = "escalate"
 	KindSilence  Kind = "silence"
+	// KindJudgeCorrect and KindJudgeWrong record a person's verdict on
+	// the analysis. Unlike the others they stay usable after a press (see
+	// Outcome.Keep), so a verdict can be changed.
+	KindJudgeCorrect Kind = "judge_correct"
+	KindJudgeWrong   Kind = "judge_wrong"
 )
 
 // Errors returned by Signer.Verify and Store.Claim.

@@ -42,8 +42,9 @@ A Mermaid version of the same flow is in [docs/architecture.md](docs/architectur
   never remove them.
 - **Memory** (optional): incidents a human confirmed are stored in
   Postgres + pgvector and fed back into the next similar alert. People can
-  also mark each analysis right or wrong; `/quality` shows accuracy and
-  missed escalations.
+  also mark each analysis right or wrong, on the web page or with buttons on
+  the Telegram and Slack notification; `/quality` shows accuracy and missed
+  escalations.
 - **For agents**: a read-only MCP server (`search_incidents`,
   `get_incident`, `list_pending`, HTTP + bearer token) and an A2A endpoint
   that lets another agent ask for a triage.
@@ -121,6 +122,7 @@ below that points to where the section moved.
     - <a id="getting-a-telegram-bot-token-and-chat-id"></a>[Getting a Telegram bot token and chat ID](docs/notifications.md#getting-a-telegram-bot-token-and-chat-id)
     - <a id="action-buttons-on-telegram-notifications"></a>[Action buttons on Telegram notifications](docs/notifications.md#action-buttons-on-telegram-notifications)
     - <a id="action-buttons-on-slack-notifications"></a>[Action buttons on Slack notifications](docs/notifications.md#action-buttons-on-slack-notifications)
+    - <a id="verdict-buttons"></a>[Verdict buttons](docs/notifications.md#verdict-buttons)
 - **[Similar incidents and the /incidents pages](docs/incidents-ui.md)**
   - <a id="similar-incidents-in-notifications-and-the-incidents-pages"></a>[Similar incidents in notifications, and the /incidents pages](docs/incidents-ui.md#similar-incidents-in-notifications-and-the-incidents-pages)
     - <a id="what-data-this-stores-and-where-it-goes"></a>[What data this stores, and where it goes](docs/incidents-ui.md#what-data-this-stores-and-where-it-goes)

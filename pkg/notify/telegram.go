@@ -83,13 +83,17 @@ func (t *TelegramChannel) Send(msg Message) error {
 	})
 }
 
-// inlineKeyboard lays the buttons out in one row.
+// inlineKeyboard lays the buttons out in rows, starting a new one where
+// Action.Row changes.
 func inlineKeyboard(actions []Action) map[string]any {
-	row := make([]map[string]string, len(actions))
+	var rows [][]map[string]string
 	for i, a := range actions {
-		row[i] = map[string]string{"text": a.Label, "callback_data": a.Data}
+		if i == 0 || a.Row != actions[i-1].Row {
+			rows = append(rows, nil)
+		}
+		rows[len(rows)-1] = append(rows[len(rows)-1], map[string]string{"text": a.Label, "callback_data": a.Data})
 	}
-	return map[string]any{"inline_keyboard": [][]map[string]string{row}}
+	return map[string]any{"inline_keyboard": rows}
 }
 
 // post does one sendMessage attempt. The bool return classifies the

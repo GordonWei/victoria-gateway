@@ -202,7 +202,8 @@ before this existed was "long cloud analysis = no notification at all".
 ### Action buttons on Telegram notifications
 
 *(v1.14.0.)* With `telegram_actions` on, each notification
-to the top-level `telegram` chat carries up to three buttons:
+to the top-level `telegram` chat carries up to three action buttons, plus
+two [verdict buttons](#verdict-buttons) on a second row:
 
 | Button | What it does | Shown when |
 |---|---|---|
@@ -242,7 +243,8 @@ else happens:
 4. **The nonce.** Which action a button is, and which alert it is for,
    live only in the server's memory under that nonce, with an expiry. The
    first press uses it up; a second press, a replayed callback or a
-   double click gets "already handled". Buttons expire after
+   double click gets "already handled" (the verdict buttons are the
+   exception, see [below](#verdict-buttons)). Buttons expire after
    `button_ttl_sec`, and all of them stop working on a restart (nothing
    is persisted).
 
@@ -265,7 +267,8 @@ that, `telegram_actions` needs the audit log: `rag.enabled: true` with
 
 With `slack_actions` on, every notification sent through a [`type: slack`
 channel](#slack-through-an-apps-bot-token-type-slack) carries the same
-three buttons as Telegram (✅ ack, ☁️ escalate now, 🔕 silence), shown on
+buttons as Telegram (✅ ack, ☁️ escalate now, 🔕 silence, and the two
+[verdict buttons](#verdict-buttons)), shown on
 the same conditions and doing exactly the same thing: the actions are one
 implementation shared by both transports. A Slack incoming webhook
 (`type: webhook` to `hooks.slack.com`) can't have buttons: Slack only
@@ -347,7 +350,8 @@ How a request is checked, in this order:
    the Telegram buttons' (its own store; a restart makes old buttons
    answer "expired"; with `ha` on it is kept in Postgres instead, shared
    by all replicas). A double click, or the same signed request replayed
-   within the five minutes, finds it used.
+   within the five minutes, finds it used (except for the
+   [verdict buttons](#verdict-buttons)).
 
 Refusals at steps 3 to 6 are answered with an ephemeral message only the
 presser sees, audited as `slack.action_denied`, and counted. A carried-out
@@ -377,6 +381,39 @@ the same message at the same moment can each see the other's button come
 back in their update (each update is built from the message as Slack sent
 it with the press); pressing a used button again only gets "already
 handled".
+
+### Verdict buttons
+
+Notifications on Telegram and Slack also carry **✅ 判對** and **❌ 判錯**
+(labels follow `summary_language`). A press records the same
+[verdict](incidents-ui.md#was-it-right-verdicts-and-quality) the web
+pages do, so it shows up on `/pending/{id}`, `/quality` and `/metrics`.
+
+They appear only when there is something to mark: the analysis was
+captured (RAG on and the capture succeeded), it didn't fail, and the
+`incident_judgments` table exists (re-run `pkg/rag/schema.sql` when
+upgrading). Otherwise the notification is as before. The follow-up
+message from "escalate now" has no buttons; the verdict is about the
+first analysis, the one the gateway chose by itself.
+
+A press goes through the same checks as the other buttons (chat or
+channel, user allowlist, signature, nonce), with one difference: the
+nonce is **not** used up, so the verdict can be changed.
+
+- Pressing the verdict already recorded changes nothing: only the presser
+  is told, and nothing is posted to the chat.
+- Pressing the other one changes it. Telegram gets a reply saying who
+  marked what; on Slack the message's verdict line is replaced.
+- Every press is audited (`telegram.judge_correct` / `judge_wrong`, or
+  `slack.`, with `result=ok` / `unchanged` / `error` / `no_target`), and a
+  change also writes `judgment.set`, as the web page does. The verdict is
+  attributed to `telegram:<user id>` or `slack:<user id>`.
+
+The buttons expire after `button_ttl_sec` like the rest; after that, use
+the web page. Because they can be pressed again, a signed Slack request
+replayed within its five-minute window, or a Telegram press delivered
+again after an `ha` leader change, would be applied a second time and could
+undo a change made in between.
 
 **What is and is not verified:** everything above is tested against fake
 Slack servers on loopback (`httptest`): correctly signed `block_actions`

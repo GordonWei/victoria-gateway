@@ -10,6 +10,7 @@ import (
 	"github.com/gordonwei/victoria-gateway/pkg/i18n"
 
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"time"
@@ -19,12 +20,13 @@ import (
 	"github.com/gordonwei/victoria-gateway/pkg/audit"
 	"github.com/gordonwei/victoria-gateway/pkg/config"
 	"github.com/gordonwei/victoria-gateway/pkg/notify"
+	"github.com/gordonwei/victoria-gateway/pkg/rag"
 	"github.com/gordonwei/victoria-gateway/pkg/tgactions"
 )
 
-// maxTelegramButtons bounds the nonce store: with three buttons per
+// maxTelegramButtons bounds the nonce store: with up to five buttons per
 // notification, the last thousand notifications keep working buttons.
-const maxTelegramButtons = 3000
+const maxTelegramButtons = 5000
 
 // silencer is the part of the Alertmanager client the silence button uses.
 type silencer interface {
@@ -57,6 +59,9 @@ type actionPayload struct {
 	host      string
 	labels    map[string]string
 	esc       *escalationInput // nil: no escalate button was offered
+	// incidentID is the captured record the verdict buttons mark; 0 when
+	// they weren't offered.
+	incidentID int64
 }
 
 // newTelegramActions builds the button machinery for h. apiBase "" means
@@ -134,7 +139,8 @@ func (ta *telegramActions) env() actionEnv {
 // them signed with signer — the same decision for every transport:
 // nothing for a suppressed alert, escalate only for a local result on a
 // route with an escalation target, silence only with an alertmanager
-// block and an alertname.
+// block and an alertname, and the two verdict buttons only when the
+// analysis was captured and the incident_judgments table exists.
 func (h *handler) issueButtons(logPrefix string, store buttonStore, signer *tgactions.Signer, env actionEnv, res alertResult, labels map[string]string) []notify.Action {
 	if res.AnalyzedBy == "suppressed" {
 		return nil
@@ -148,6 +154,10 @@ func (h *handler) issueButtons(logPrefix string, store buttonStore, signer *tgac
 	if env.silencer != nil && labels["alertname"] != "" {
 		kinds = append(kinds, tgactions.KindSilence)
 	}
+	if h.judgments != nil && res.pendingID != 0 && res.Error == "" {
+		p.incidentID = res.pendingID
+		kinds = append(kinds, tgactions.KindJudgeCorrect, tgactions.KindJudgeWrong)
+	}
 	nonces, err := store.Issue(kinds, p)
 	if err != nil {
 		log.Printf("%s: could not issue buttons, sending without them: %v", logPrefix, err)
@@ -158,10 +168,17 @@ func (h *handler) issueButtons(logPrefix string, store buttonStore, signer *tgac
 		tgactions.KindAck:      i18n.T(lang, "✅ 確認"),
 		tgactions.KindEscalate: i18n.T(lang, "☁️ 立即升級"),
 		tgactions.KindSilence:  i18n.T(lang, "🔕 靜默 ") + shortDuration(env.silenceFor),
+
+		tgactions.KindJudgeCorrect: i18n.T(lang, "✅ 判對"),
+		tgactions.KindJudgeWrong:   i18n.T(lang, "❌ 判錯"),
 	}
 	out := make([]notify.Action, 0, len(kinds))
 	for _, k := range kinds {
-		out = append(out, notify.Action{Label: label[k], Data: signer.Sign(nonces[k])})
+		row := 0
+		if k == tgactions.KindJudgeCorrect || k == tgactions.KindJudgeWrong {
+			row = 1
+		}
+		out = append(out, notify.Action{Label: label[k], Data: signer.Sign(nonces[k]), Row: row})
 	}
 	return out
 }
@@ -218,6 +235,10 @@ func (h *handler) execAction(ctx context.Context, kind tgactions.Kind, payload a
 		return h.actionEscalate(p, who, subject)
 	case tgactions.KindSilence:
 		return h.actionSilence(ctx, p, who, env, subject)
+	case tgactions.KindJudgeCorrect:
+		return h.actionJudge(ctx, p, who, rag.VerdictCorrect, subject)
+	case tgactions.KindJudgeWrong:
+		return h.actionJudge(ctx, p, who, rag.VerdictWrong, subject)
 	}
 	return tgactions.Outcome{Result: "error", Detail: subject, Toast: i18n.T(lang, "不支援的動作。")}
 }
@@ -259,6 +280,53 @@ func (h *handler) actionEscalate(p *actionPayload, who actionActor, subject stri
 		Result: "ok", Detail: subject + " started=true", Toast: i18n.T(lang, "已送出升級，結果會另外推播。"),
 		Reply: i18n.Tf(lang, "☁️ %s 要求立即升級 %s（%s），分析中…", who.who, p.alertName, p.host),
 	}
+}
+
+// actionJudge records the presser's verdict on the analysis. Pressing the
+// verdict already recorded changes nothing; pressing the other one changes
+// it. The buttons stay usable either way.
+func (h *handler) actionJudge(ctx context.Context, p *actionPayload, who actionActor, verdict, subject string) tgactions.Outcome {
+	lang := h.summaryLanguage()
+	if h.judgments == nil || p.incidentID == 0 {
+		return tgactions.Outcome{Result: "no_target", Detail: subject, Release: true, Toast: i18n.T(lang, "目前無法標記判斷。")}
+	}
+	subject = fmt.Sprintf("%s id=%d verdict=%s", subject, p.incidentID, verdict)
+	failed := tgactions.Outcome{Result: "error", Detail: subject, Release: true, Toast: i18n.T(lang, "記錄判斷失敗，請稍後再試或到 /pending 頁面標記。")}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	current, err := h.judgments.GetJudgment(ctx, p.incidentID)
+	if err != nil {
+		log.Printf("%s_actions: get verdict %d: %v", who.transport, p.incidentID, err)
+		return failed
+	}
+	if current.Verdict == verdict {
+		toast := i18n.T(lang, "已經標記為判對。")
+		if verdict == rag.VerdictWrong {
+			toast = i18n.T(lang, "已經標記為判錯。")
+		}
+		return tgactions.Outcome{Result: "unchanged", Detail: subject, Keep: true, Toast: toast}
+	}
+	actor := who.transport + ":" + who.id
+	switch err := h.judgments.SetVerdict(ctx, p.incidentID, verdict, actor); {
+	case errors.Is(err, rag.ErrNotFound):
+		return tgactions.Outcome{Result: "no_target", Detail: subject, Release: true, Toast: i18n.T(lang, "找不到這筆紀錄。")}
+	case err != nil:
+		log.Printf("%s_actions: set verdict %d: %v", who.transport, p.incidentID, err)
+		return failed
+	}
+	// The same entry the web page writes, so verdict changes can be read
+	// from one action whichever way they were made.
+	h.recordAudit(ctx, audit.Entry{
+		Actor:  actor,
+		Action: "judgment.set",
+		Target: fmt.Sprintf("id=%d", p.incidentID),
+		Detail: "verdict=" + verdict,
+	})
+	reply := i18n.Tf(lang, "✅ %s 把 %s（%s）的分析標記為判對", who.who, p.alertName, p.host)
+	if verdict == rag.VerdictWrong {
+		reply = i18n.Tf(lang, "❌ %s 把 %s（%s）的分析標記為判錯", who.who, p.alertName, p.host)
+	}
+	return tgactions.Outcome{Result: "ok", Detail: subject, Keep: true, Toast: i18n.T(lang, "已記錄。"), Reply: reply}
 }
 
 // silenceIdentityLabels are the labels, besides alertname, that a silence
