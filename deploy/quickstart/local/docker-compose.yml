@@ -12,7 +12,7 @@ services:
   victoria-gateway:
     # The published release image. To build from this checkout instead, add
     # docker-compose.build.yml (see README.md). Bump the tag at each release.
-    image: ghcr.io/gordonwei/victoria-gateway:1.26.5
+    image: ghcr.io/gordonwei/victoria-gateway:1.27.0
     environment:
       VICTORIA_GATEWAY_CONFIG: /tmp/config.yaml
       VG_LOCAL_MODEL: ${VG_LOCAL_MODEL:-qwen2.5:1.5b}
