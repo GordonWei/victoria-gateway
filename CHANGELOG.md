@@ -2,6 +2,18 @@
 
 [← Back to the README](README.md)
 
+## v1.26.5
+
+Released 2026-12-31.
+Rollback: retag the previous image (`v1.26.4`) as latest. No behaviour or
+config change.
+
+- Dependencies: MCP Go SDK v1.9.1, pgx v5.14.1, AWS SDK for Go v1.51.2
+  (CloudWatch Logs v1.96.1), `golang.org/x/oauth2` v0.38.0.
+- Image: Alpine 3.25, base images pinned by digest.
+- CI: GitHub Actions pinned by commit SHA with least-privilege permissions,
+  CodeQL, OpenSSF Scorecard and Dependabot added.
+
 ## v1.26.4
 
 Released 2026-12-31.
