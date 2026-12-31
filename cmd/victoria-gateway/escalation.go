@@ -292,7 +292,7 @@ func securityWarnings(cfg *config.Config) []string {
 	ragOn := cfg.RAG != nil && cfg.RAG.Enabled
 	if cfg.Cloud != nil || len(cfg.EscalationTargets) > 0 {
 		if cfg.WebhookAuth == nil {
-			w = append(w, "⚠️  cloud escalation is configured but webhook_auth is not set — anyone who can reach /webhook/alertmanager can trigger paid cloud calls")
+			w = append(w, "⚠️  cloud escalation is configured but webhook_auth is not set — anyone who can reach /webhook/alertmanager can trigger calls to the escalation model (billed, if it is a paid API)")
 		}
 		if cfg.Escalation.MaxPerHour == 0 {
 			w = append(w, "⚠️  cloud escalation is configured with escalation.max_per_hour 0 (unlimited) — nothing caps how many alerts go to a paid model")

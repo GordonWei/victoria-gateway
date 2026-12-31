@@ -102,10 +102,18 @@ services:
       - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
     restart: unless-stopped
 
-  # Stand-in for a real app: logs to stdout, counts errors on /metrics.
+  # Stand-ins for two services of a real app: they log to stdout and count
+  # their faults on /metrics. One script, two roles.
   demo-shop:
     image: python:3.13-alpine
     command: ["python", "-u", "/demo_shop.py"]
+    volumes: [./demo_shop.py:/demo_shop.py:ro]
+    restart: unless-stopped
+
+  demo-search:
+    image: python:3.13-alpine
+    command: ["python", "-u", "/demo_shop.py"]
+    environment: { ROLE: search }
     volumes: [./demo_shop.py:/demo_shop.py:ro]
     restart: unless-stopped
 

@@ -1,13 +1,18 @@
-# Stand-in for a real app: logs to stdout like any container would, and
-# exposes Prometheus counters on :8000/metrics. Mostly normal requests, a
-# checkout error every ~15s and a slow search every ~20s. Prometheus alerts
-# on the counters; victoria-gateway then reads this container's logs to
-# explain why.
+# Stand-in for two services of a real app, picked by the ROLE variable:
+# "shop" (default) logs a checkout error every ~15s, "search" logs a slow
+# search every ~20s; both log normal requests too and expose Prometheus
+# counters on :8000/metrics. Prometheus alerts on the counters;
+# victoria-gateway then reads that service's container logs to explain why.
+#
+# They are two containers on purpose: with both faults in one container's
+# log, the small first-pass model blames one for the other (see README.md).
 import datetime
 import http.server
+import os
 import threading
 import time
 
+ROLE = os.environ.get("ROLE", "shop")
 counts = {"requests": 0, "checkout_errors": 0, "slow_requests": 0}
 lock = threading.Lock()
 
@@ -23,12 +28,12 @@ def traffic():
         i += 1
         with lock:
             counts["requests"] += 1
-        log("INFO", "GET /api/cart 200 12ms")
-        if i % 3 == 0:
+        log("INFO", f"GET /api/{'cart' if ROLE == 'shop' else 'search'} 200 12ms")
+        if ROLE == "shop" and i % 3 == 0:
             with lock:
                 counts["checkout_errors"] += 1
             log("ERROR", f"checkout failed: payment-gateway 192.0.2.12:8443 connection refused (order={i}, retries=3)")
-        if i % 4 == 0:
+        if ROLE == "search" and i % 4 == 0:
             with lock:
                 counts["slow_requests"] += 1
             log("WARN", "GET /api/search took 4870ms: db pool exhausted (20/20 in use)")
