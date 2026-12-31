@@ -21,7 +21,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags "-X main.version=${VERSION} -X ma
 # Alpine, not distroless: when this misbehaves in a home lab at 11pm, a
 # `docker exec sh` to poke at the mounted config beats reaching for a debug
 # sidecar. The image is still small (Alpine base + one static binary).
-FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 # Ownership marker for the official MCP Registry: it reads this label from
 # the published image and checks it matches the server.json name.
 LABEL io.modelcontextprotocol.server.name="io.github.GordonWei/victoria-gateway"
