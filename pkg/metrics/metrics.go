@@ -97,6 +97,9 @@ type Counters struct {
 
 	// ha is ha.enabled's leader/fallback series; see ha.go.
 	ha haMetrics
+
+	// judgments reads victoria_gateway_judgments; see SetJudgmentSource.
+	judgments atomic.Pointer[func() ([]JudgmentSample, error)]
 }
 
 // SetBuildInfo records the binary's version and commit for the
@@ -702,6 +705,7 @@ func (c *Counters) Handler() http.Handler {
 		c.writeTelegramActions(w)
 		c.writeSlackActions(w)
 		c.writeHA(w)
+		c.writeJudgments(w)
 		if c == nil {
 			return
 		}

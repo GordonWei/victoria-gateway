@@ -41,7 +41,9 @@ A Mermaid version of the same flow is in [docs/architecture.md](docs/architectur
   (AWS DevOps Agent). An optional independent judge can add escalations,
   never remove them.
 - **Memory** (optional): incidents a human confirmed are stored in
-  Postgres + pgvector and fed back into the next similar alert.
+  Postgres + pgvector and fed back into the next similar alert. People can
+  also mark each analysis right or wrong; `/quality` shows accuracy and
+  missed escalations.
 - **For agents**: a read-only MCP server (`search_incidents`,
   `get_incident`, `list_pending`, HTTP + bearer token) and an A2A endpoint
   that lets another agent ask for a triage.

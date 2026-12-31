@@ -74,7 +74,7 @@ var incidentListTmpl = newPageTemplates("list", `<!doctype html>
 
 var incidentDetailTmpl = newPageTemplates("detail", `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>incident/{{.ID}} — {{.AlertName}}</title><style>`+incidentsBaseCSS+`</style></head>
+<title>incident/{{.ID}} — {{.AlertName}}</title><style>`+incidentsBaseCSS+verdictCSS+`</style></head>
 <body>
 <h1>incident/{{.ID}} — {{.AlertName}}</h1>
 <table>
@@ -87,7 +87,7 @@ var incidentDetailTmpl = newPageTemplates("detail", `<!doctype html>
 <div class="resolution">{{.Resolution}}</div>
 <h1>當時的分析摘要</h1>
 <div class="mono">{{.Summary}}</div>
-{{if .LogExcerpt}}<h1>當時的 log 片段</h1><div class="mono">{{.LogExcerpt}}</div>{{end}}
+{{if .LogExcerpt}}<h1>當時的 log 片段</h1><div class="mono">{{.LogExcerpt}}</div>{{end}}`+verdictSection+`
 <p class="muted"><a href="/incidents">← 全部事件</a></p>
 </body></html>`)
 
@@ -155,7 +155,10 @@ func (h *handler) handleIncidentDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := incidentDetailTmpl.For(h.summaryLanguage()).Execute(w, rec); err != nil {
+	if err := incidentDetailTmpl.For(h.summaryLanguage()).Execute(w, struct {
+		rag.Record
+		V verdictView
+	}{rec, h.verdictView(r, id, "incidents")}); err != nil {
 		log.Printf("incidents: render detail: %v", err)
 	}
 }

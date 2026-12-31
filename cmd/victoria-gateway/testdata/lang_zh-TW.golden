@@ -560,6 +560,8 @@ form.confirm textarea { width: 100%; box-sizing: border-box; background: #1d2430
 form.confirm button { margin-top: .6rem; background: #2f5d3a; border: 1px solid #3f7a4e; color: #d7dae0; padding: .5rem 1.2rem; border-radius: 4px; cursor: pointer; font-size: 1rem; }
 form.confirm button:hover { background: #386f46; }
 .warn { background: #3a2a1d; border-left: 3px solid #d18b3a; padding: .6rem .8rem; margin: 1rem 0; }
+
+form.verdict button { background:#2a2e37; border:1px solid #3a3f4c; color:#d7dae0; padding:.45rem 1rem; margin-right:.5rem; border-radius:4px; cursor:pointer; font-size:.95rem; }
 </style></head>
 <body>
 <h1>⚠️ pending/5 — DiskSpace</h1>
@@ -578,6 +580,7 @@ form.confirm button:hover { background: #386f46; }
   <textarea name="resolution" placeholder="實際原因是什麼、怎麼處理的（會存進去，供未來類似告警參考）" required></textarea>
   <br><button type="submit">確認</button>
 </form>
+
 
 <p class="muted"><a href="/pending">← 全部待確認事件</a></p>
 </body></html>
@@ -602,6 +605,8 @@ form.confirm textarea { width: 100%; box-sizing: border-box; background: #1d2430
 form.confirm button { margin-top: .6rem; background: #2f5d3a; border: 1px solid #3f7a4e; color: #d7dae0; padding: .5rem 1.2rem; border-radius: 4px; cursor: pointer; font-size: 1rem; }
 form.confirm button:hover { background: #386f46; }
 .warn { background: #3a2a1d; border-left: 3px solid #d18b3a; padding: .6rem .8rem; margin: 1rem 0; }
+
+form.verdict button { background:#2a2e37; border:1px solid #3a3f4c; color:#d7dae0; padding:.45rem 1rem; margin-right:.5rem; border-radius:4px; cursor:pointer; font-size:.95rem; }
 </style></head>
 <body>
 <h1>⚠️ pending/5 — DiskSpace</h1>
@@ -616,6 +621,7 @@ form.confirm button:hover { background: #386f46; }
 <h1>當時的 log 片段</h1><div class="mono">log</div>
 
 <div class="warn" style="border-left-color:#3a7a4e;background:#1d2f22;">✅ 已確認，感謝回報。</div>
+
 
 <p class="muted"><a href="/pending">← 全部待確認事件</a></p>
 </body></html>
@@ -640,6 +646,8 @@ form.confirm textarea { width: 100%; box-sizing: border-box; background: #1d2430
 form.confirm button { margin-top: .6rem; background: #2f5d3a; border: 1px solid #3f7a4e; color: #d7dae0; padding: .5rem 1.2rem; border-radius: 4px; cursor: pointer; font-size: 1rem; }
 form.confirm button:hover { background: #386f46; }
 .warn { background: #3a2a1d; border-left: 3px solid #d18b3a; padding: .6rem .8rem; margin: 1rem 0; }
+
+form.verdict button { background:#2a2e37; border:1px solid #3a3f4c; color:#d7dae0; padding:.45rem 1rem; margin-right:.5rem; border-radius:4px; cursor:pointer; font-size:.95rem; }
 </style></head>
 <body>
 <h1>⚠️ pending/5 — DiskSpace</h1>
@@ -654,6 +662,7 @@ form.confirm button:hover { background: #386f46; }
 <h1>當時的 log 片段</h1><div class="mono">log</div>
 
 <div class="warn">這筆已經被別人確認過了，沒有東西可以再確認。</div>
+
 
 <p class="muted"><a href="/pending">← 全部待確認事件</a></p>
 </body></html>
@@ -772,6 +781,8 @@ th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
 .resolution { background: #1d2430; border-left: 3px solid #7aa2f7; padding: .6rem .8rem; white-space: pre-wrap; }
 .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .85em; white-space: pre-wrap; word-break: break-word; }
 .muted { color: #6a6f7f; font-size: .85em; }
+
+form.verdict button { background:#2a2e37; border:1px solid #3a3f4c; color:#d7dae0; padding:.45rem 1rem; margin-right:.5rem; border-radius:4px; cursor:pointer; font-size:.95rem; }
 </style></head>
 <body>
 <h1>incident/1 — InstanceDown</h1>
@@ -786,6 +797,7 @@ th { color: #8b90a0; font-weight: 600; white-space: nowrap; }
 <h1>當時的分析摘要</h1>
 <div class="mono">s</div>
 <h1>當時的 log 片段</h1><div class="mono">log</div>
+
 <p class="muted"><a href="/incidents">← 全部事件</a></p>
 </body></html>
 ===== page/pending-empty =====

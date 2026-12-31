@@ -88,6 +88,7 @@ unlabeled `0`.
 | `victoria_gateway_mitigation_plan_total` (mitigation plans requested alongside a successful escalation; only `aws-devops-agent` with `mitigation_plan: true` today) | `target`, `result` (`ok`, `none`, `error`) | as for `escalations_total` |
 | `victoria_gateway_telegram_actions_total` (Telegram button presses, v1.14.0) | `action` (`ack`, `escalate`, `silence`, `denied`), `result` (outcome, or the refusal reason for `denied`) | same |
 | `victoria_gateway_slack_actions_total` (Slack button presses and refused requests to `/slack/interactions`) | `action` (`ack`, `escalate`, `silence`, `denied`), `result` (outcome; for `denied` the reason: `wrong_channel`, `user_not_allowed`, `bad_signature`, `expired`, `already_used`, or request-level `request_signature`, `request_stale`, `request_too_large`, `bad_payload`) | same |
+| `victoria_gateway_judgments` (gauge; captured analyses by human verdict, read from Postgres at each scrape, so with several replicas use `max`, not `sum`). Present only when [verdicts](incidents-ui.md#was-it-right-verdicts-and-quality) are on | `scope` (`local`, `escalated`, `unknown`), `verdict` (`correct`, `wrong`, `unlabeled`); missed escalations are `scope="local",verdict="wrong"` | same |
 
 Label values are written with the text format's own escaping (only `\`,
 `"` and newline), so a route, target or channel name comes back from a

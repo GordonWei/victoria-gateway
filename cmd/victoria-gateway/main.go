@@ -289,6 +289,7 @@ func runServe(args []string) {
 			log.Printf("rag: incidents has no dup_of column — batch confirm is off. " +
 				"Run pkg/rag/migrate_0003_dup_of.sql and restart to enable it.")
 		}
+		h.enableJudgments(store)
 		h.ragTopK = cfg.RAG.TopK
 		if h.ragTopK <= 0 {
 			h.ragTopK = 3
@@ -388,6 +389,10 @@ func runServe(args []string) {
 		// tracker (or neither) is actually configured.
 		mux.HandleFunc("/webhook/gitea-issues", h.handleGiteaIssueWebhook)
 		mux.HandleFunc("/webhook/github-issues", h.handleGitHubIssueWebhook)
+		if h.judgments != nil {
+			mux.Handle("/judgment/", webUI(http.HandlerFunc(h.handleJudgment)))
+			mux.Handle("/quality", webUI(http.HandlerFunc(h.handleQuality)))
+		}
 		if cfg.RAG.AuditEnabled() {
 			mux.Handle("/audit", webUI(http.HandlerFunc(h.handleAuditLog)))
 		}
@@ -640,6 +645,8 @@ type handler struct {
 	async        bool // respond 202 and analyze in the background (config.webhook_async)
 
 	rag rag.Store // nil if RAG is disabled
+	// judgments is nil when RAG is off or incident_judgments is missing.
+	judgments judgmentStore
 	// batchConfirm is true only when the store supports grouping *and*
 	// the incidents table actually has dup_of (migrate_0003). Checked
 	// once at startup rather than per request: a missing column is a
@@ -1520,6 +1527,7 @@ func (h *handler) captureIncident(alert aiops.Alert, logs []aiops.LogEntry, resu
 		return 0, issueNumber
 	}
 	h.metrics.IncRAGCaptureTotal()
+	h.recordAnalysis(id, escalatedTo != "")
 	if issueNumber != 0 {
 		log.Printf("aiops: captured pending incident id=%d, filed gitea issue #%d", id, issueNumber)
 	} else {

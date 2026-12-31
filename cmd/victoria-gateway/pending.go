@@ -100,7 +100,7 @@ form.confirm textarea { width: 100%; box-sizing: border-box; background: #1d2430
 form.confirm button { margin-top: .6rem; background: #2f5d3a; border: 1px solid #3f7a4e; color: #d7dae0; padding: .5rem 1.2rem; border-radius: 4px; cursor: pointer; font-size: 1rem; }
 form.confirm button:hover { background: #386f46; }
 .warn { background: #3a2a1d; border-left: 3px solid #d18b3a; padding: .6rem .8rem; margin: 1rem 0; }
-`+`</style></head>
+`+verdictCSS+`</style></head>
 <body>
 <h1>⚠️ pending/{{.Record.ID}} — {{.Record.AlertName}}</h1>
 <div class="warn">尚未確認：以下摘要是 LLM 當時的分析猜測，不是驗證過的結論。</div>
@@ -122,7 +122,7 @@ form.confirm button:hover { background: #386f46; }
   <textarea name="resolution" placeholder="實際原因是什麼、怎麼處理的（會存進去，供未來類似告警參考）" required></textarea>
   <br><button type="submit">確認</button>
 </form>
-{{end}}
+{{end}}`+verdictSection+`
 <p class="muted"><a href="/pending">← 全部待確認事件</a></p>
 </body></html>`)
 
@@ -373,7 +373,8 @@ func (h *handler) handlePendingDetail(w http.ResponseWriter, r *http.Request) {
 		Record           rag.Record
 		JustConfirmed    bool
 		AlreadyConfirmed bool
-	}{rec, justConfirmed, alreadyConfirmed}
+		V                verdictView
+	}{rec, justConfirmed, alreadyConfirmed, h.verdictView(r, id, "pending")}
 	if err := pendingDetailTmpl.For(h.summaryLanguage()).Execute(w, page); err != nil {
 		log.Printf("pending: render detail: %v", err)
 	}

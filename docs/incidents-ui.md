@@ -67,6 +67,35 @@ about is one tap, not a detour through `/pending`'s list to find the
 right row. Only appears when RAG capture actually produced a record
 (RAG off, or the capture itself failed, means no link).
 
+### Was it right? Verdicts and `/quality`
+
+Every `/pending/{id}` and `/incidents/{id}` page has two buttons, right and
+wrong (and a third to clear the mark). `GET /quality?days=30` (`days=0`
+for everything) adds them up by when the alert was analyzed:
+
+- **Accuracy**: right ÷ judged, shown separately for answers kept local and
+  answers escalated to a cloud target.
+- **Missed escalation**: an analysis the gateway did *not* escalate that a
+  person marked wrong. **Miss rate** = missed escalations ÷ judged local
+  answers. An alert that wanted to escalate but was stopped (rate limit,
+  `allowed_sources`, recently confirmed) counts as kept local. Pressing the
+  "escalate now" button later doesn't change that: the number measures the
+  automatic decision.
+- Incidents captured before this existed can be judged too, but show as
+  "not recorded" and stay out of the miss rate.
+
+Only judged analyses count. If people only mark the ones that look off,
+accuracy reads lower than it is. A verdict is separate from confirming: it
+says whether the first answer was right, confirming records what the
+incident really was.
+
+Verdicts are written to the audit log (`judgment.set`) and exported as
+`victoria_gateway_judgments` (see [operations](operations.md)). They need
+the `incident_judgments` table: **when upgrading, re-run
+`pkg/rag/schema.sql` and restart**. Without it the gateway runs as before
+and says so at startup. Rolling back is just running the previous version,
+which ignores the table.
+
 ### What data this stores, and where it goes
 
 Enabling RAG means every analyzed alert's log excerpt (up to 4,000

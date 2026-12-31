@@ -2,6 +2,15 @@
 
 [← Back to the README](README.md)
 
+## Unreleased
+
+- **Verdicts**: mark an analysis right or wrong on `/pending/{id}` or
+  `/incidents/{id}`; `GET /quality` shows accuracy and missed escalations,
+  and `/metrics` gains `victoria_gateway_judgments`. See
+  [Was it right?](docs/incidents-ui.md#was-it-right-verdicts-and-quality).
+  Upgrading: re-run `pkg/rag/schema.sql` (adds `incident_judgments`); without
+  it everything else works as before.
+
 ## v1.26.5
 
 Released 2026-12-31.

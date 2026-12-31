@@ -178,3 +178,18 @@ CREATE TABLE IF NOT EXISTS ha_maintenance_windows (
     version     BIGINT NOT NULL DEFAULT 1,
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Was the analysis right? One row per incident: whether it was escalated
+-- (written at capture time; NULL for incidents captured before this
+-- table existed) and a person's verdict from /pending/{id} or
+-- /incidents/{id}. Kept apart from incidents so a binary running without
+-- this table, or an older binary running with it, behaves as before.
+-- To roll back: run the previous version; DROP TABLE incident_judgments
+-- only if the verdicts themselves are no longer wanted.
+CREATE TABLE IF NOT EXISTS incident_judgments (
+    incident_id BIGINT PRIMARY KEY REFERENCES incidents(id) ON DELETE CASCADE,
+    escalated   BOOLEAN,
+    verdict     TEXT NOT NULL DEFAULT '' CHECK (verdict IN ('', 'correct', 'wrong')),
+    verdict_by  TEXT NOT NULL DEFAULT '',
+    verdict_at  TIMESTAMPTZ
+);

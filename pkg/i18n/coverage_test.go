@@ -47,6 +47,19 @@ func repoKeys(t *testing.T) []string {
 			return err
 		}
 		ast.Inspect(f, func(n ast.Node) bool {
+			// Page fragments shared between templates are consts named
+			// *Section, concatenated into a newPageTemplates source.
+			if spec, ok := n.(*ast.ValueSpec); ok && len(spec.Names) == 1 && strings.HasSuffix(spec.Names[0].Name, "Section") && len(spec.Values) == 1 {
+				if lit, ok := spec.Values[0].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+					src, err := strconv.Unquote(lit.Value)
+					if err != nil {
+						t.Fatalf("%s: %v", fset.Position(lit.Pos()), err)
+					}
+					for _, k := range Snippets(src) {
+						set[k] = true
+					}
+				}
+			}
 			call, ok := n.(*ast.CallExpr)
 			if !ok {
 				return true
