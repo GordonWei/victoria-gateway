@@ -3,7 +3,7 @@
 # summarize what's going on, and pushes the summary to Telegram. See
 # deploy/ for docker-compose wiring.
 
-FROM golang:1.26.12 AS builder
+FROM golang:1.26.12@sha256:32e4116251cf38ec753a68834050bf4c973d3fd6678ffc02a0d932d1bcd4b0f3 AS builder
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -21,7 +21,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags "-X main.version=${VERSION} -X ma
 # Alpine, not distroless: when this misbehaves in a home lab at 11pm, a
 # `docker exec sh` to poke at the mounted config beats reaching for a debug
 # sidecar. The image is still small (Alpine base + one static binary).
-FROM alpine:3.23
+FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
 # Ownership marker for the official MCP Registry: it reads this label from
 # the published image and checks it matches the server.json name.
 LABEL io.modelcontextprotocol.server.name="io.github.GordonWei/victoria-gateway"
