@@ -2,15 +2,6 @@
 
 [← Back to the README](README.md)
 
-## Unreleased
-
-- Local quickstart: runs the published image instead of building one
-  (`docker-compose.build.yml` builds from source), splits the demo into two
-  services, and documents what the small model gets wrong when one log holds
-  two unrelated faults. Disk figure corrected to about 15 GB.
-- The `doctor`/startup warning about an unauthenticated alert webhook no
-  longer says the escalation calls are necessarily paid.
-
 ## v1.27.0
 
 Released 2026-12-31.
@@ -19,6 +10,17 @@ table. **Check before upgrading:** an unknown or misspelt key in
 `config.yaml` is now a startup error.
 
 
+- **Log lines sent to the model**: error lines no longer take every place.
+  A quarter of the limit is held for other lines, so a flood of one error
+  can't push out the warning that explains it. When `loki.limit` is above
+  the 80-line prompt cap, the 80 are now chosen the same way instead of
+  taking the end of the list.
+- Local quickstart: runs the published image instead of building one
+  (`docker-compose.build.yml` builds from source), splits the demo into two
+  services, and documents what the small model gets wrong when one log holds
+  two unrelated faults. Disk figure corrected to about 15 GB.
+- The `doctor`/startup warning about an unauthenticated alert webhook no
+  longer says the escalation calls are necessarily paid.
 - **Verdicts**: mark an analysis right or wrong on `/pending/{id}` or
   `/incidents/{id}`; `GET /quality` shows accuracy and missed escalations,
   and `/metrics` gains `victoria_gateway_judgments`. See

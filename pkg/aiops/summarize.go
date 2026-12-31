@@ -18,8 +18,8 @@ import (
 
 // maxLogLinesInPrompt caps how many log lines get sent to the LLM. Local
 // models have small context windows and this is a summarizer, not a log
-// viewer — if there are more lines than this, keep the most recent ones
-// (closest to when the alert fired) and note how many were dropped.
+// viewer — if there are more lines than this, SelectLogLines chooses which
+// to keep and the prompt says how many were left out.
 const maxLogLinesInPrompt = 80
 
 const systemPromptZhTW = `你是一個地端基礎設施的 AIOps 助理，負責把一則告警跟它相關的 log 整理成給值班工程師看的簡短摘要。
@@ -127,7 +127,7 @@ var promptZhTW = &promptText{
 	ragHeading:    "\n過去類似事件（供參考，不代表這次一定是同樣原因）：\n",
 	logHeading:    "\n相關 log：\n",
 	noLogs:        "（沒有可用的 log：這個時間窗內查無資料，或沒有設定 log 來源。沒有 log 不代表沒有錯誤）\n",
-	truncatedLogs: "（log 總共 %d 行，只顯示最近的 %d 行，省略較早的 %d 行）\n",
+	truncatedLogs: "（log 總共 %d 行，顯示其中 %d 行（優先保留 error 行與較新的行），省略 %d 行）\n",
 }
 
 var promptZhCN = &promptText{
@@ -148,7 +148,7 @@ var promptZhCN = &promptText{
 	ragHeading:    "\n过去类似事件（仅供参考，不代表这次一定是同样原因）：\n",
 	logHeading:    "\n相关日志：\n",
 	noLogs:        "（没有可用的日志：这个时间窗口内查无数据，或没有配置日志来源。没有日志不代表没有错误）\n",
-	truncatedLogs: "（日志共 %d 行，只显示最近的 %d 行，省略较早的 %d 行）\n",
+	truncatedLogs: "（日志共 %d 行，显示其中 %d 行（优先保留 error 行与较新的行），省略 %d 行）\n",
 }
 
 var promptEN = &promptText{
@@ -169,7 +169,7 @@ var promptEN = &promptText{
 	ragHeading:    "\nSimilar past incidents (for reference only; this one may have a different cause):\n",
 	logHeading:    "\nRelated logs:\n",
 	noLogs:        "(no logs available: none found in this time window, or no log source is configured. No logs does not mean no errors)\n",
-	truncatedLogs: "(%d log lines in total; showing the most recent %d, %d earlier lines omitted)\n",
+	truncatedLogs: "(%d log lines in total; showing %d, chosen error lines first and newest first, %d omitted)\n",
 }
 
 // promptTextFor maps a summary_language value to its prompt text; nil
@@ -839,17 +839,17 @@ func buildPromptText(t *promptText, alert Alert, logs []LogEntry, ragContext str
 	if len(logs) == 0 {
 		b.WriteString(t.noLogs)
 	} else {
-		start := 0
-		dropped := 0
+		// More lines than fit (loki.limit above the cap): choose them the
+		// way the log query did, not by position — a plain tail would drop
+		// the errors, or the newest lines when the backend returns them
+		// newest first.
+		shown := logs
 		if len(logs) > maxLogLinesInPrompt {
-			dropped = len(logs) - maxLogLinesInPrompt
-			start = dropped
-		}
-		if dropped > 0 {
-			fmt.Fprintf(&b, t.truncatedLogs, len(logs), maxLogLinesInPrompt, dropped)
+			shown, _ = SelectLogLines(logs, maxLogLinesInPrompt)
+			fmt.Fprintf(&b, t.truncatedLogs, len(logs), len(shown), len(logs)-len(shown))
 		}
 		b.WriteString(t.logOpen + "\n")
-		for _, entry := range logs[start:] {
+		for _, entry := range shown {
 			fmt.Fprintf(&b, "[%s] %s\n", entry.Timestamp.Format("15:04:05"), neutralizeData(entry.Line))
 		}
 		b.WriteString(t.logClose + "\n")

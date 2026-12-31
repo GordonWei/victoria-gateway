@@ -154,7 +154,7 @@ func (h *handler) triage(ctx context.Context, q triageQuery, opt triageOptions) 
 func errorExcerpt(logs []aiops.LogEntry, max int) string {
 	var b strings.Builder
 	for _, l := range logs {
-		if !errorLine.MatchString(l.Line) {
+		if !aiops.IsErrorLine(l.Line) {
 			continue
 		}
 		line := mask.RedactLikelyCredentials(strings.TrimRight(l.Line, "\r\n"))

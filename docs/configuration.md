@@ -133,12 +133,15 @@ annotations:
 ```
 
 Within the window VG fetches up to 5 × `limit` lines (at most 5000) and keeps
-`limit` of them: every error-looking line first (`error`, `fatal`, `panic`,
-`[E]`, `level=error`, `500 Internal Server Error`, tracebacks…), newest
-first if there are more than `limit`, then the newest other lines, in the
-order the backend returned them. On a busy pod the errors that fired the
-alert are no longer pushed out by newer info lines. The `logs.query` span
-carries `logs.error_lines`.
+`limit` of them, error-looking lines first (`error`, `fatal`, `panic`,
+`[E]`, `level=error`, `500 Internal Server Error`, tracebacks…). A quarter
+of `limit` is held for the other lines, so a flood of one error can't push
+out the warning that explains it; whatever one kind doesn't need goes to the
+other. Within each kind the newest win, and the kept lines stay in the order
+the backend returned them. On a busy pod the errors that fired the alert are
+no longer pushed out by newer info lines. The prompt holds at most 80 lines;
+a larger `limit` is cut down the same way. The `logs.query` span carries
+`logs.error_lines`.
 
 ### Log source: Loki, CloudWatch, GCP Cloud Logging, Docker, Elasticsearch/OpenSearch, or none
 

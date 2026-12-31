@@ -128,10 +128,12 @@ benchmark, but the lesson carries over: treat a first pass as a pointer to
 the lines, not a verdict.
 
 With one container per service, this mostly doesn't come up. It can when an
-alert only names a host and many things log to it, and there is a second
-effect there: error lines get first claim on the `loki.limit` lines sent to
-the model, so a flood of one error can push out the `WARN` line that
-mattered (see [Log window and error lines first](../../../docs/configuration.md#log-window-and-error-lines-first)).
+alert only names a host and many things log to it. Error lines get first
+claim on the lines sent to the model; from v1.27.0 a quarter of them is held
+for other lines, so a flood of one error no longer pushes out every `WARN`
+(before that it could). A `WARN` can still be crowded out by newer `INFO`
+lines, and getting the line into the prompt doesn't mean a small model reads
+it correctly (see [Log window and error lines first](../../../docs/configuration.md#log-window-and-error-lines-first)).
 Give alerts a `container` label where you can, and use an escalation model
 you trust for the ones that matter.
 
