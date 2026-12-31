@@ -350,6 +350,12 @@ func TestDoctor_Postgres(t *testing.T) {
 	}
 
 	r = newDoctorRig(t)
+	r.store.noJudgments = true
+	if res = onlyResult(t, runDoctorChecks(r.cfg, quick, r.env), "postgres"); res.Status != statusWarn || !strings.Contains(res.Detail, "incident_judgments") {
+		t.Errorf("judgments table missing: got %+v, want WARN naming incident_judgments", res)
+	}
+
+	r = newDoctorRig(t)
 	r.env.openStore = func(dsn string) (doctorStore, error) {
 		return nil, errors.New("ping postgres: cannot connect to " + dsn)
 	}
