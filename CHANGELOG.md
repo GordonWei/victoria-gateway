@@ -2,7 +2,13 @@
 
 [← Back to the README](README.md)
 
-## Unreleased
+## v1.27.0
+
+Released 2026-12-31.
+Rollback: retag the previous image (`v1.26.5`) as latest; it ignores the new
+table. **Check before upgrading:** an unknown or misspelt key in
+`config.yaml` is now a startup error.
+
 
 - **Verdicts**: mark an analysis right or wrong on `/pending/{id}` or
   `/incidents/{id}`; `GET /quality` shows accuracy and missed escalations,
@@ -15,6 +21,17 @@
   wrong without opening the web page, and change it by pressing the other
   one. Shown only when the analysis was captured and `incident_judgments`
   exists. See [Verdict buttons](docs/notifications.md#verdict-buttons).
+- **Security**: a failed Telegram or webhook delivery no longer logs the
+  request URL, which carries the bot token or the webhook secret. If your logs
+  are shipped or shared, rotate those credentials.
+- **Security**: with `ha` on, a stored "escalate now" button now honours
+  `allowed_sources`.
+- **Security**: unknown `config.yaml` keys are rejected instead of ignored, so
+  a misspelt `webui_auth` or `webhook_auth` can no longer leave an endpoint
+  open.
+- **Fix**: a log excerpt cut inside a multi-byte character no longer loses the
+  incident.
+- **Fix**: `doctor` warns when `incident_judgments` is missing.
 
 ## v1.26.5
 

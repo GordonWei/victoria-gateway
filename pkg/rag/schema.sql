@@ -191,5 +191,7 @@ CREATE TABLE IF NOT EXISTS incident_judgments (
     escalated   BOOLEAN,
     verdict     TEXT NOT NULL DEFAULT '' CHECK (verdict IN ('', 'correct', 'wrong')),
     verdict_by  TEXT NOT NULL DEFAULT '',
-    verdict_at  TIMESTAMPTZ
+    verdict_at  TIMESTAMPTZ,
+    -- a person pressed "escalate now", so a wrong verdict is not a missed escalation
+    escalated_by_button BOOLEAN NOT NULL DEFAULT false
 );

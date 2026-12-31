@@ -111,12 +111,16 @@ func (b *doctorBackends) hitCount(fam string) int {
 }
 
 type fakeDoctorStore struct {
-	hasDup   bool
-	noOutbox bool
-	models   []string
-	err      error
+	noJudgments bool
+	hasDup      bool
+	noOutbox    bool
+	models      []string
+	err         error
 }
 
+func (s *fakeDoctorStore) HasJudgments(context.Context) (bool, error) {
+	return !s.noJudgments, s.err
+}
 func (s *fakeDoctorStore) HasOutboxTable(context.Context) (bool, error) { return !s.noOutbox, s.err }
 
 func (s *fakeDoctorStore) HasDupOf(context.Context) (bool, error) { return s.hasDup, s.err }

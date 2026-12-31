@@ -1462,6 +1462,19 @@ func combineEscalation(existing bool, existingReason string, alwaysEscalate bool
 // the alert's own notification — see notifyResult/notify.Message.PendingURL
 // — and the tracker issue it filed (0 if none), which is where a
 // mitigation plan ends up.
+// maxLogExcerpt keeps the stored row a reasonable size; the full log is in Loki anyway.
+const maxLogExcerpt = 4000
+
+// tailExcerpt keeps the last max bytes of s as text Postgres will accept: a
+// cut inside a multi-byte character, or a log line that was never valid UTF-8,
+// would otherwise make the whole incident fail to insert.
+func tailExcerpt(s string, max int) string {
+	if len(s) > max {
+		s = s[len(s)-max:]
+	}
+	return strings.ReplaceAll(strings.ToValidUTF8(s, ""), "\x00", "")
+}
+
 func (h *handler) captureIncident(alert aiops.Alert, logs []aiops.LogEntry, result aiops.SummarizeResult, analyzedBy, escalatedTo string) (id, issueNumber int64) {
 	if h.rag == nil || h.ragEmbedder == nil {
 		return 0, 0
@@ -1498,11 +1511,7 @@ func (h *handler) captureIncident(alert aiops.Alert, logs []aiops.LogEntry, resu
 		}
 	}
 
-	logExcerpt := strings.Join(logLines, "\n")
-	const maxLogExcerpt = 4000 // keep the stored row a reasonable size; the full log is in Loki anyway
-	if len(logExcerpt) > maxLogExcerpt {
-		logExcerpt = logExcerpt[len(logExcerpt)-maxLogExcerpt:]
-	}
+	logExcerpt := tailExcerpt(strings.Join(logLines, "\n"), maxLogExcerpt)
 	// Opt-in only (rag.mask_log_excerpt) — off by default because the
 	// actual content of a log line is usually the root-cause signal, not
 	// noise. summarizeOne already hands this function redacted logs (see

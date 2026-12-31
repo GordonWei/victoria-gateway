@@ -23,6 +23,7 @@ import (
 // interface for the same reason as pendingGrouper.
 type judgmentStore interface {
 	RecordAnalysis(ctx context.Context, id int64, escalated bool) error
+	RecordButtonEscalation(ctx context.Context, id int64) error
 	SetVerdict(ctx context.Context, id int64, verdict, by string) error
 	GetJudgment(ctx context.Context, id int64) (rag.Judgment, error)
 	QualityCounts(ctx context.Context, since time.Time) (rag.QualityCounts, error)
@@ -76,6 +77,18 @@ func (h *handler) recordAnalysis(id int64, escalated bool) {
 	}
 	if err := h.judgments.RecordAnalysis(context.Background(), id, escalated); err != nil {
 		log.Printf("quality: record analysis for id=%d: %v", id, err)
+	}
+}
+
+// recordButtonEscalation notes that a person sent this incident to the cloud
+// with the "escalate now" button. The verdict stays about the automatic
+// analysis; this only keeps it out of the missed escalations.
+func (h *handler) recordButtonEscalation(id int64) {
+	if h.judgments == nil || id == 0 {
+		return
+	}
+	if err := h.judgments.RecordButtonEscalation(context.Background(), id); err != nil {
+		log.Printf("quality: record button escalation for id=%d: %v", id, err)
 	}
 }
 
@@ -160,6 +173,12 @@ func (h *handler) handleJudgment(w http.ResponseWriter, r *http.Request) {
 	back := "/pending/"
 	if r.PostFormValue("back") == "incidents" {
 		back = "/incidents/"
+	} else if h.rag != nil {
+		// /pending/{id} of a confirmed record says someone else confirmed it,
+		// which is wrong for the person who just marked their own.
+		if _, err := h.rag.GetPending(r.Context(), id); errors.Is(err, rag.ErrNotFound) {
+			back = "/incidents/"
+		}
 	}
 	http.Redirect(w, r, back+strconv.FormatInt(id, 10), http.StatusSeeOther)
 }
@@ -179,7 +198,7 @@ var qualityTmpl = newPageTemplates("quality", `<!doctype html>
 </table>
 <h1>漏升級</h1>
 <p>{{.Missed}} / {{.LocalLabeled}} · {{.MissRate}}</p>
-<p class="muted">漏升級＝閘道只用本地模型回答（沒有升級雲端），而有人標記判錯。漏升級率＝漏升級 ÷ 本地回答中已標記的筆數。<br>
+<p class="muted">漏升級＝閘道只用本地模型回答（沒有升級雲端，也沒有人按「立即升級」），而有人標記判錯。漏升級率＝漏升級 ÷ 本地回答中已標記的筆數。<br>
 只計已標記的紀錄；如果只挑有問題的標，準確率會偏低。</p>
 <h1>判錯的紀錄</h1>
 {{if .Wrong}}<table>
@@ -252,7 +271,7 @@ func (h *handler) handleQuality(w http.ResponseWriter, r *http.Request) {
 		Missed, LocalLabeled int
 		MissRate             string
 		Wrong                []rag.WrongAnalysis
-	}{rows, q.Local.Wrong, q.Local.Labeled(), percent(q.Local.Wrong, q.Local.Labeled()), wrong}
+	}{rows, q.Local.Wrong - q.LocalWrongPressed, q.Local.Labeled(), percent(q.Local.Wrong-q.LocalWrongPressed, q.Local.Labeled()), wrong}
 	if err := qualityTmpl.For(h.summaryLanguage()).Execute(w, page); err != nil {
 		log.Printf("quality: render: %v", err)
 	}

@@ -451,9 +451,12 @@ func (h *handler) actionPayloadCodec() hastate.Codec {
 			}
 			p := &actionPayload{alertName: sp.AlertName, host: sp.Host, labels: sp.Labels, incidentID: sp.IncidentID}
 			if sp.Esc != nil {
+				// allowed_sources applies to a stored button exactly as it
+				// did when the button was issued.
+				allowed, _ := splitBySource(h.route(sp.Labels).escalations, sp.Esc.Alert.Source)
 				p.esc = &escalationInput{
 					alert: sp.Esc.Alert, logs: sp.Esc.Logs, ragContext: sp.Esc.RAGContext,
-					steps: h.route(sp.Labels).escalations,
+					steps: allowed,
 				}
 			}
 			return p, nil

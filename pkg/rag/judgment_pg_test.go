@@ -58,6 +58,15 @@ func TestPGStore_Judgments(t *testing.T) {
 	if err != nil || len(wrong) == 0 {
 		t.Fatalf("wrong = %v, %v", wrong, err)
 	}
+	// A wrong local answer that a person had already escalated by button is
+	// not a missed escalation.
+	if err := s.RecordButtonEscalation(ctx, local); err != nil {
+		t.Fatal(err)
+	}
+	pressed, err := s.QualityCounts(ctx, since)
+	if err != nil || pressed.LocalWrongPressed-before.LocalWrongPressed != 1 || pressed.Local.Wrong != after.Local.Wrong {
+		t.Fatalf("after button escalation: %+v, %v", pressed, err)
+	}
 	// A verdict keeps what was recorded about escalation, and clears cleanly.
 	if err := s.SetVerdict(ctx, local, VerdictNone, "tester"); err != nil {
 		t.Fatal(err)

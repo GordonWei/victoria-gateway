@@ -608,6 +608,12 @@ How to know it actually works, as opposed to merely running:
 
 ## 10. Upgrading
 
+Before building, keep the running image so you can go back to it:
+
+```bash
+docker tag victoria-gateway:latest victoria-gateway:rollback
+```
+
 ```bash
 git pull
 docker build --build-arg VERSION=$(git describe --tags --always) \
@@ -638,7 +644,8 @@ does on Compose.
 Your existing `config.yaml` keeps working: every feature added so far has
 shipped as an optional block that's off unless configured, and the README
 describes each one that way ("omit this whole section to run exactly as
-before"). Diff the new `deploy/config.docker.yaml` against your file
+before"). Since v1.27.0 an unknown or misspelt key is a startup error (it
+used to be ignored); `victoria-gateway doctor` names the line. Diff the new `deploy/config.docker.yaml` against your file
 after pulling to see what new optional blocks exist, rather than assuming
 you need any of them.
 
@@ -650,6 +657,15 @@ before the `embedding_model` column needs
 `pkg/rag/migrate_0001_pending_status.sql` and/or
 `pkg/rag/migrate_0002_embedding_model.sql` run by hand first, and one from
 before batch confirm needs `pkg/rag/migrate_0003_dup_of.sql`.
+
+**Upgrading to v1.27.0 with RAG:** back up the database and create the
+`incident_judgments` table with the same database role the gateway uses:
+either re-run `pkg/rag/schema.sql` (on a database from before batch confirm,
+run `migrate_0003_dup_of.sql` first) or run only its `incident_judgments`
+statement. Restart, then check that `doctor` no longer warns about the table
+and that `/quality` loads. To roll back, `docker tag
+victoria-gateway:rollback victoria-gateway:latest` and recreate the
+container; the older version ignores the table.
 
 `migrate_0003` is the only one you can skip without breaking anything:
 without the `dup_of` column the pending list still works, it just can't

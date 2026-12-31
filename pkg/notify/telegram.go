@@ -117,7 +117,7 @@ func (t *TelegramChannel) post(text string, markup any) (retryable bool, err err
 	url := fmt.Sprintf("%s/bot%s/sendMessage", t.apiBase, t.botToken)
 	resp, err := t.client.Post(url, "application/json", bytes.NewReader(body))
 	if err != nil {
-		return true, fmt.Errorf("telegram sendMessage request: %w", err)
+		return true, fmt.Errorf("telegram sendMessage request: %w", withoutURL(err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 

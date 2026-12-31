@@ -202,7 +202,7 @@ func (w *WebhookChannel) Send(msg Message) error {
 func (w *WebhookChannel) post(payload []byte) (retryable bool, err error) {
 	req, err := http.NewRequest(w.method, w.url, bytes.NewReader(payload))
 	if err != nil {
-		return false, fmt.Errorf("build webhook request: %w", err)
+		return false, fmt.Errorf("build webhook request: %w", withoutURL(err))
 	}
 	req.Header.Set("Content-Type", "application/json")
 	for k, v := range w.headers {
@@ -211,7 +211,7 @@ func (w *WebhookChannel) post(payload []byte) (retryable bool, err error) {
 
 	resp, err := w.client.Do(req)
 	if err != nil {
-		return true, fmt.Errorf("webhook request: %w", err)
+		return true, fmt.Errorf("webhook request: %w", withoutURL(err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 

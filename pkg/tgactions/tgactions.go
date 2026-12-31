@@ -1,6 +1,6 @@
 // Package tgactions handles presses of the inline buttons victoria-gateway
 // can attach to a Telegram notification (acknowledge, escalate now,
-// silence). It is the part that has to be right for the feature to be
+// silence, mark the analysis right or wrong). It is the part that has to be right for the feature to be
 // safe, so it is kept free of the rest of the service:
 //
 //   - Signer puts an HMAC on every button's callback data, so data that
@@ -10,7 +10,8 @@
 //     expiry. The callback data carries only the nonce; which action it
 //     is and what it applies to live here, so a client can't change
 //     either, and a replayed or double-clicked press finds the nonce
-//     already used.
+//     already used. The verdict buttons are the exception: their nonce is
+//     released after each press so the verdict can be changed.
 //   - Client talks to the Bot API (getUpdates long polling — no inbound
 //     webhook — answerCallbackQuery, sendMessage).
 //   - Processor applies the checks in order (chat, user allowlist,

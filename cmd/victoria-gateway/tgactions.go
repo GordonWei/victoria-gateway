@@ -261,6 +261,7 @@ func (h *handler) actionEscalate(p *actionPayload, who actionActor, subject stri
 	// result arrives as a normal notification. Tracked in inFlight so a
 	// shutdown waits for it like any other analysis.
 	esc := p.esc
+	incidentID := p.incidentID
 	h.inFlight.Add(1)
 	go func() {
 		defer h.inFlight.Done()
@@ -269,6 +270,7 @@ func (h *handler) actionEscalate(p *actionPayload, who actionActor, subject stri
 		if err != nil {
 			msg.Error = i18n.T(lang, "立即升級失敗：") + h.maskText(err.Error())
 		} else {
+			h.recordButtonEscalation(incidentID)
 			result = h.maskResult(result)
 			msg.Summary = result.Summary
 			msg.AnalyzedBy = "cloud"

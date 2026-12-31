@@ -5,7 +5,10 @@
 package config
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/netip"
 	"net/url"
@@ -1749,7 +1752,11 @@ func Load(path string) (*Config, error) {
 		ListenAddr: ":8090",
 		Loki:       LokiConfig{LookbackSec: 300, Limit: 200},
 	}
-	if err := yaml.Unmarshal(data, cfg); err != nil {
+	// Unknown keys are an error: a misspelt webui_auth or webhook_auth would
+	// otherwise load fine and leave the endpoint open.
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	if err := dec.Decode(cfg); err != nil && !errors.Is(err, io.EOF) {
 		return nil, fmt.Errorf("parse config %s: %w", path, err)
 	}
 	applyEnvOverrides(cfg)

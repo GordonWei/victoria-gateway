@@ -17,10 +17,16 @@ type fakeJudgments struct {
 	verdicts  map[int64]string
 	escalated map[int64]bool
 	counts    rag.QualityCounts
+	pressed   []int64
 }
 
 func (f *fakeJudgments) RecordAnalysis(_ context.Context, id int64, escalated bool) error {
 	f.escalated[id] = escalated
+	return nil
+}
+
+func (f *fakeJudgments) RecordButtonEscalation(_ context.Context, id int64) error {
+	f.pressed = append(f.pressed, id)
 	return nil
 }
 

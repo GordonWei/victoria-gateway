@@ -80,9 +80,9 @@ for everything) adds them up by when the alert was analyzed:
 - **Missed escalation**: an analysis the gateway did *not* escalate that a
   person marked wrong. **Miss rate** = missed escalations ÷ judged local
   answers. An alert that wanted to escalate but was stopped (rate limit,
-  `allowed_sources`, recently confirmed) counts as kept local. Pressing the
-  "escalate now" button later doesn't change that: the number measures the
-  automatic decision.
+  `allowed_sources`, recently confirmed) counts as kept local. A wrong local
+  answer that someone had already sent to the cloud with the "escalate now"
+  button is not counted as missed.
 - Incidents captured before this existed can be judged too, but show as
   "not recorded" and stay out of the miss rate.
 

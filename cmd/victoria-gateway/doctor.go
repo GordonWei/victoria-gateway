@@ -67,6 +67,7 @@ type doctorOptions struct {
 type doctorStore interface {
 	HasDupOf(ctx context.Context) (bool, error)
 	HasOutboxTable(ctx context.Context) (bool, error)
+	HasJudgments(ctx context.Context) (bool, error)
 	DistinctEmbeddingModels(ctx context.Context) ([]string, error)
 	Close() error
 }
@@ -440,6 +441,13 @@ func probePostgres(ctx context.Context, env doctorEnv, rc *config.RAGConfig, out
 	var warns []string
 	if !hasDup {
 		warns = append(warns, "incidents has no dup_of column (run pkg/rag/migrate_0003_dup_of.sql to enable batch confirm)")
+	}
+	hasJudgments, err := store.HasJudgments(ctx)
+	if err != nil {
+		return statusFail, err.Error()
+	}
+	if !hasJudgments {
+		warns = append(warns, "table incident_judgments does not exist (re-run pkg/rag/schema.sql; until then marking analyses right or wrong is off)")
 	}
 	if msg, ok := rag.CheckEmbeddingModelDrift(rc.EmbeddingModel, models); !ok {
 		warns = append(warns, msg)

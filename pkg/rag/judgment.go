@@ -45,6 +45,9 @@ type QualityCounts struct {
 	Local     Tally
 	Escalated Tally
 	Unknown   Tally
+	// LocalWrongPressed is the part of Local.Wrong that a person had already
+	// sent to the cloud with "escalate now": not a missed escalation.
+	LocalWrongPressed int
 }
 
 // All is the three groups added together.
@@ -83,6 +86,19 @@ func (s *PGStore) RecordAnalysis(ctx context.Context, id int64, escalated bool) 
 		ON CONFLICT (incident_id) DO UPDATE SET escalated = EXCLUDED.escalated`, id, escalated)
 	if err != nil {
 		return fmt.Errorf("rag record analysis: %w", err)
+	}
+	return nil
+}
+
+// RecordButtonEscalation notes that a person sent the incident to the cloud
+// with the "escalate now" button.
+func (s *PGStore) RecordButtonEscalation(ctx context.Context, id int64) error {
+	_, err := s.db.ExecContext(ctx, `
+		INSERT INTO incident_judgments (incident_id, escalated_by_button)
+		SELECT id, true FROM incidents WHERE id = $1
+		ON CONFLICT (incident_id) DO UPDATE SET escalated_by_button = true`, id)
+	if err != nil {
+		return fmt.Errorf("rag record button escalation: %w", err)
 	}
 	return nil
 }
@@ -140,10 +156,10 @@ func (s *PGStore) GetJudgment(ctx context.Context, id int64) (Judgment, error) {
 func (s *PGStore) QualityCounts(ctx context.Context, since time.Time) (QualityCounts, error) {
 	var q QualityCounts
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT j.escalated, COALESCE(j.verdict, ''), count(*)
+		SELECT j.escalated, COALESCE(j.verdict, ''), COALESCE(j.escalated_by_button, false), count(*)
 		  FROM incidents i LEFT JOIN incident_judgments j ON j.incident_id = i.id
 		 WHERE i.created_at >= $1
-		 GROUP BY 1, 2`, since)
+		 GROUP BY 1, 2, 3`, since)
 	if err != nil {
 		return q, fmt.Errorf("rag quality counts: %w", err)
 	}
@@ -152,9 +168,10 @@ func (s *PGStore) QualityCounts(ctx context.Context, since time.Time) (QualityCo
 		var (
 			escalated sql.NullBool
 			verdict   string
+			pressed   bool
 			n         int
 		)
-		if err := rows.Scan(&escalated, &verdict, &n); err != nil {
+		if err := rows.Scan(&escalated, &verdict, &pressed, &n); err != nil {
 			return q, fmt.Errorf("rag quality counts: %w", err)
 		}
 		t := &q.Unknown
@@ -168,6 +185,9 @@ func (s *PGStore) QualityCounts(ctx context.Context, since time.Time) (QualityCo
 			t.Correct += n
 		case VerdictWrong:
 			t.Wrong += n
+			if pressed && t == &q.Local {
+				q.LocalWrongPressed += n
+			}
 		default:
 			t.Unlabeled += n
 		}
