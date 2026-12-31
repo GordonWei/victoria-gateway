@@ -6,6 +6,7 @@
 
 [![CI](https://github.com/GordonWei/victoria-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/GordonWei/victoria-gateway/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/GordonWei/victoria-gateway/badge)](https://scorecard.dev/viewer/?uri=github.com/GordonWei/victoria-gateway)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/19102/badge)](https://www.bestpractices.dev/projects/19102)
 [![Go Reference](https://pkg.go.dev/badge/github.com/gordonwei/victoria-gateway.svg)](https://pkg.go.dev/github.com/gordonwei/victoria-gateway)
 [![Mentioned in Awesome A2A](https://awesome.re/mentioned-badge.svg)](https://github.com/ai-boost/awesome-a2a)
 [![GordonWei/victoria-gateway MCP server](https://glama.ai/mcp/servers/GordonWei/victoria-gateway/badges/score.svg)](https://glama.ai/mcp/servers/GordonWei/victoria-gateway)
