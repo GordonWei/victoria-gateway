@@ -2,6 +2,15 @@
 
 [← Back to the README](README.md)
 
+## Unreleased
+
+- Local quickstart: runs the published image instead of building one
+  (`docker-compose.build.yml` builds from source), splits the demo into two
+  services, and documents what the small model gets wrong when one log holds
+  two unrelated faults. Disk figure corrected to about 15 GB.
+- The `doctor`/startup warning about an unauthenticated alert webhook no
+  longer says the escalation calls are necessarily paid.
+
 ## v1.27.0
 
 Released 2026-12-31.

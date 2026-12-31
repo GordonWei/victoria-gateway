@@ -1,14 +1,14 @@
 # Quickstart: victoria-gateway on one machine, no cloud and no log store
 
 Everything needed to watch two alerts go all the way through, with nothing
-but Docker: a demo app starts failing, Prometheus notices, Alertmanager
-sends the webhook, victoria-gateway reads that app's container logs straight
+but Docker: two demo services start failing, Prometheus notices, Alertmanager
+sends the webhook, victoria-gateway reads each service's container logs straight
 from Docker and the numbers behind the alert from Prometheus, a small model
 writes a first pass, a bigger one writes the escalated analysis, and the
 result is printed by a tiny receiver instead of being sent to Telegram.
 
 ```
-demo-shop logs errors and counts them on /metrics
+demo-shop and demo-search log faults and count them on /metrics
   → Prometheus rule (alert-rules.yml) → Alertmanager
   → victoria-gateway ── Docker container logs, via a read-only socket proxy
                      ── the alert's metric, from Prometheus
@@ -31,9 +31,10 @@ in the docs; the rest of this setup is the same.
     to the `docker-socket-proxy` service.
   - Rootless Docker keeps its socket elsewhere; set `DOCKER_SOCK` to it
     (for example `DOCKER_SOCK=$XDG_RUNTIME_DIR/docker.sock` in `.env`).
-- About 12 GB of disk: 5.7 GB for the two models, 4.3 GB for the Ollama
-  image, and the rest for the other images and for building
-  victoria-gateway.
+- About 15 GB of disk: 5.7 GB for the two models, 8.5 GB for the Ollama
+  image (the size `docker images` reports on a fresh Docker 29 install; the
+  download is about 3.4 GB), and under 1 GB for the other images. Building
+  victoria-gateway from source needs a few GB more.
 - About 6 GB of memory free inside Docker. Ollama keeps one model loaded at
   a time, and the 7B alone takes about 5 GB. Everything runs on the CPU; no
   GPU needed. With less memory the 7B fails to load, and victoria-gateway
@@ -46,7 +47,15 @@ in the docs; the rest of this setup is the same.
 From this directory:
 
 ```bash
-docker compose up -d --build
+docker compose up -d
+```
+
+This runs the published victoria-gateway image. To build it from your
+checkout instead, add the override file (and keep adding it to later
+`docker compose` commands):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
 The first start pulls `qwen2.5:1.5b` and `qwen2.5:7b`, about 6 GB, and the
@@ -76,14 +85,14 @@ retrying until victoria-gateway is up, so they arrive right after the models
 are ready:
 
 - **DemoCheckoutErrors** carries `host` and `container` labels, so
-  victoria-gateway reads exactly that container's logs. It's on the
-  `always_cloud` list, so it goes straight to the escalation model. The
+  victoria-gateway reads exactly the `demo-shop` container's logs. It's on
+  the `always_cloud` list, so it goes straight to the escalation model. The
   receiver shows `analyzed by: cloud (escalated to openai-compatible)`:
   "cloud" is victoria-gateway's name for the escalation slot, which here is
   the local 7B reached through Ollama's OpenAI-compatible API.
-- **DemoSlowResponses** only has `host: demo-shop`. A container is named like
-  that host, so its logs are read; the small local model handles this one
-  (`analyzed by: local`).
+- **DemoSlowResponses** only has `host: demo-search`. A container is named
+  like that host, so its logs are read; the small local model handles this
+  one (`analyzed by: local`).
 
 Each summary sees the log lines (the `ERROR checkout failed ...` and `WARN
 ... db pool exhausted` lines) and what Prometheus returns for the alert's
@@ -91,7 +100,9 @@ expression over the last few minutes. It's slow on a CPU: the two alerts
 queue on one Ollama, so whichever goes second waits for the first. On
 Docker Desktop on an Apple-silicon Mac, the 1.5B took about a minute and
 the 7B three to four minutes, so both summaries were in four to five
-minutes after the models were ready.
+minutes after the models were ready. On a fresh Ubuntu 24.04 VM with 4
+vCPUs and 8 GB, `up` took about 7 minutes (images and models) and both
+summaries were in about 13 minutes after starting it.
 Both model calls are allowed 15 minutes (`timeout_sec: 900`), the wait
 included. On a slower machine, a log line `local summarizer unavailable ...
 escalating instead` or `falling back to the local model` means a call ran
@@ -103,6 +114,26 @@ the reply as it came.
 
 To see what victoria-gateway itself did: `docker compose logs -f
 victoria-gateway`.
+
+## What the small model gets wrong
+
+The demo keeps its two faults in two containers. Put both in one container's
+log and the answer for the slow-search alert goes wrong: it blames the
+checkout errors. We replayed the same prompt, with both kinds of line in it,
+20 times on `qwen2.5:1.5b` and none of the answers named the database pool
+as the cause without also blaming the payment gateway. With only the search
+lines it was right about 9 times in 10. The 7B wasn't reliable on the mixed
+prompt either (1 in 5). This is a handful of runs on one made-up log, not a
+benchmark, but the lesson carries over: treat a first pass as a pointer to
+the lines, not a verdict.
+
+With one container per service, this mostly doesn't come up. It can when an
+alert only names a host and many things log to it, and there is a second
+effect there: error lines get first claim on the `loki.limit` lines sent to
+the model, so a flood of one error can push out the `WARN` line that
+mattered (see [Log window and error lines first](../../../docs/configuration.md#log-window-and-error-lines-first)).
+Give alerts a `container` label where you can, and use an escalation model
+you trust for the ones that matter.
 
 ## Seeing the alerts again
 
@@ -232,5 +263,5 @@ docker builder prune
 
 `-v` also deletes the `ollama` volume holding the models; leave it off to
 keep them for next time. `--rmi all` removes the images this setup pulled
-or built, and `docker builder prune` the build cache from building
-victoria-gateway.
+or built. `docker builder prune` is only needed if you built victoria-gateway
+from source.

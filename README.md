@@ -51,25 +51,27 @@ A Mermaid version of the same flow is in [docs/architecture.md](docs/architectur
 
 ## Quickstart: the whole loop on one machine
 
-Only Docker is needed: no Loki, no cloud account, no API key. A demo app
-starts failing, Prometheus and Alertmanager fire, Victoria Gateway reads the
-app's container logs, two small Ollama models write the triage and the
+Only Docker is needed: no Loki, no cloud account, no API key. Two demo
+services start failing, Prometheus and Alertmanager fire, Victoria Gateway
+reads their container logs, two small Ollama models write the triage and the
 escalation, and a tiny receiver prints the result instead of sending it to
 Telegram.
 
-You need Docker with Compose v2, about 12 GB of disk and 6 GB of memory
+You need Docker with Compose v2, about 15 GB of disk and 6 GB of memory
 free inside Docker. No GPU.
 
 ```bash
 git clone https://github.com/GordonWei/victoria-gateway.git
 cd victoria-gateway/deploy/quickstart/local
-docker compose up -d --build          # first start pulls ~6 GB of models
+docker compose up -d                  # first start pulls images and ~6 GB of models
 docker compose exec victoria-gateway victoria-gateway doctor
 docker compose logs -f receiver       # summaries show up here
 ```
 
-The two demo alerts fire about two minutes after `up`; on a CPU the two
-summaries take a few more minutes. Details, timings and troubleshooting:
+`up` shows no progress while the models download (several minutes); watch it
+with `docker compose logs -f models` in another terminal. The two demo alerts
+fire about two minutes after `up`; on a CPU the two summaries take a few more
+minutes after the models are in. Details, timings and troubleshooting:
 [`deploy/quickstart/local`](deploy/quickstart/local).
 
 Next steps:
