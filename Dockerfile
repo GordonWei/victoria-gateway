@@ -6,7 +6,9 @@
 FROM golang:1.26.12@sha256:32e4116251cf38ec753a68834050bf4c973d3fd6678ffc02a0d932d1bcd4b0f3 AS builder
 WORKDIR /src
 COPY go.mod go.sum ./
-RUN go mod download
+# proxy.golang.org sometimes drops a stream mid-download; what did arrive
+# stays cached, so a retry only fetches the rest.
+RUN go mod download || go mod download || go mod download
 COPY . .
 # VERSION and COMMIT end up in `victoria-gateway version` and the
 # victoria_gateway_build_info metric. Pass them explicitly, e.g.
