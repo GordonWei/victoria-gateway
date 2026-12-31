@@ -2,6 +2,19 @@
 
 [← Back to the README](README.md)
 
+## v1.26.4
+
+Released 2026-12-31.
+Rollback: retag the previous image (`v1.26.3`) as latest. No behaviour or
+config change.
+
+- Security: built with Go 1.26.12 and `golang.org/x/net` v0.64.0, which fix
+  six advisories that `govulncheck` reported as reachable in v1.26.3
+  (GO-2026-6859, 7037, 7039, 7049, 7051, 7052).
+- Added [`SECURITY.md`](SECURITY.md): how to report a vulnerability
+  privately, which versions are supported, and which defaults to change
+  before exposing the gateway.
+
 ## v1.26.3
 
 Released 2026-12-22.

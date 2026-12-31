@@ -3,7 +3,7 @@
 # summarize what's going on, and pushes the summary to Telegram. See
 # deploy/ for docker-compose wiring.
 
-FROM golang:1.26.10 AS builder
+FROM golang:1.26.12 AS builder
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
